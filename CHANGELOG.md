@@ -10,7 +10,7 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
-## 2026-12-01 — Mobile: tap-to-walk map, wall look, reputation and death-penalty wording (DNG-33, DNG-35)
+## 2026-12-01 — Mobile: tap-to-walk map, wall look, reputation and death-penalty wording (`0b5ae5e`, DNG-33, DNG-35)
 ### Changes
 - DNG-33: tap any reachable square to walk there step by step. Each step is a normal move (same energy, effects, warnings, saves). The walk stops on a fight, a warning or dialog, a sanctuary, a treasure, the entrance or out of energy. Any other move or action cancels it. An unexplored square next to the known area can still be tapped.
 - DNG-33: tapping a wall shows "That's a wall" / "Eso es una pared". A square with no known path shows "Can't reach that square" / "No podés llegar a ese casillero". Seen walls are drawn as slate stone with a brick pattern (in code, no new images), so they no longer look like unexplored squares. The how-to-play grid text mentions tapping.
