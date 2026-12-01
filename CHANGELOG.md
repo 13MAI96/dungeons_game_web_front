@@ -10,7 +10,7 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
-## 2026-12-01 — Mobile: map polish, stat labels and XP wording (DNG-20, DNG-23)
+## 2026-12-01 — Mobile: map polish, stat labels and XP wording (`54c71b2`, DNG-20, DNG-23)
 ### Changes
 - DNG-20: tap the square up/down/left/right of the player to move there (same path as the D-pad, 48 px tap target, input cooldown respected). Collect Treasure is drawn on top of the exploration feedback line, which always keeps one button height, so the D-pad, Rest and Retreat no longer move when a treasure appears. Rest/Sanctuary/treasure messages clear on the next move (already true since DNG-16; now tested).
 - DNG-20 follow-up from user test 2: the first version reserved a separate row for Collect Treasure, which shrank the map to about half the screen width on the S23 size; replaced by the overlay above (costs 8 px).
