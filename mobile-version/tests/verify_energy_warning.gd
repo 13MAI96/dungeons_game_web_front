@@ -1,6 +1,7 @@
 extends SceneTree
 ## Verifies the energy-loss-feedback change: a one-time low-energy warning per run, the warning
 ## flag surviving in the saved run, and depletion results stating the dungeon experience lost.
+## Since DNG-30 the warning says that all the run XP is lost, with its current amount.
 ## Run: godot --headless --path . -s res://tests/verify_energy_warning.gd
 
 const SaveGame := preload("res://scripts/save_game.gd")
@@ -101,7 +102,8 @@ func _check_warning_once_per_run() -> bool:
 	main.player_state["current_energy"] = _threshold(main) + 1  # one step lands on the threshold
 	main.move_player("right")
 	var first_shown := _warning_visible(main)
-	var message_ok: bool = main.game_result_message.text.contains(str(_threshold(main))) and main.game_result_message.text.contains("12")
+	# DNG-30: the warning says that all the run XP is lost and gives its current amount.
+	var message_ok: bool = main.game_result_message.text.contains(str(_threshold(main))) and main.game_result_message.text.contains("you lose all your run XP (now 12)")
 	main._hide_game_result()
 	main.move_player("right")
 	var shown_again := _warning_visible(main)
@@ -109,7 +111,7 @@ func _check_warning_once_per_run() -> bool:
 	if not first_shown:
 		return _fail("Dropping to the low-energy threshold should show the low-energy warning.")
 	if not message_ok:
-		return _fail("The warning should state the remaining energy and the dungeon experience at risk.")
+		return _fail("The warning should state the remaining energy and that all the run XP (now 12) is lost.")
 	if shown_again:
 		return _fail("The low-energy warning should appear only once per run.")
 	return true
@@ -142,7 +144,7 @@ func _check_warning_waits_for_feedback_overlay() -> bool:
 	main.player_state["current_energy"] = _threshold(main) + 1
 	main._show_experience_overlay(3)  # e.g. the XP popup of a kill on this same action
 	main.player_state["current_energy"] = _threshold(main)
-	main._warn_if_energy_low()
+	main._warn_about_run_safety()
 	var hidden_during_overlay: bool = not _warning_visible(main)
 	await create_timer(main.LOW_ENERGY_WARNING_DELAY_SECONDS + 0.2).timeout
 	var shown_after: bool = _warning_visible(main)

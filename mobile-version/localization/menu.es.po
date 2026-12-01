@@ -122,10 +122,10 @@ msgid "EXPLORE_REST_RESULT"
 msgstr "+{life} de vida, +{energy} de energía, −{mana} de maná"
 
 msgid "EXPLORE_REST_NEEDS_MANA"
-msgstr "Para descansar necesitás %s de maná."
+msgstr "Necesitás %s de maná"
 
 msgid "EXPLORE_REST_NOT_NEEDED"
-msgstr "Tenés la vida y la energía al máximo."
+msgstr "Vida y energía llenas"
 
 msgid "EXPLORE_RETREAT"
 msgstr "Retirada"
@@ -176,10 +176,10 @@ msgid "STAT_DUNGEON_EXPERIENCE"
 msgstr "XP expedición"
 
 msgid "COMBAT_QUEST_SUCCESS"
-msgstr "Obtuviste experiencia"
+msgstr "¡Tesoro! +{xp} de XP de expedición, +{energy} de energía"
 
 msgid "COMBAT_QUEST_TRAP"
-msgstr "Caíste en una trampa"
+msgstr "Era una trampa: −{life} de vida"
 
 msgid "COMBAT_REST"
 msgstr "Descansaste"
@@ -290,10 +290,40 @@ msgid "LOW_ENERGY_TITLE"
 msgstr "Energía baja"
 
 msgid "LOW_ENERGY_MESSAGE"
-msgstr "Te quedan %s de energía. Cada paso y cada ronda de combate gastan energía. Si llega a 0, la expedición termina y perdés %s de XP de expedición. Volvé a la entrada verde y usá Retirada para sumarla a tu XP de nivel."
+msgstr "Te quedan %s de energía. Cada paso y cada ronda de combate gastan energía. Si llega a 0, la expedición termina y perdés toda tu XP de expedición (ahora %s). Volvé a la entrada verde y usá Retirada para sumarla a tu XP de nivel."
 
 msgid "LOW_ENERGY_MESSAGE_NO_EXPERIENCE"
-msgstr "Te quedan %s de energía. Cada paso y cada ronda de combate gastan energía. Si llega a 0, la expedición termina. Volvé a la entrada verde y usá Retirada para salir a salvo."
+msgstr "Te quedan %s de energía. Cada paso y cada ronda de combate gastan energía. Si llega a 0, la expedición termina y perdés toda la XP de expedición que ganes. Volvé a la entrada verde y usá Retirada para salir a salvo."
+
+msgid "LOW_LIFE_TITLE"
+msgstr "Vida baja"
+
+msgid "LOW_LIFE_MESSAGE"
+msgstr "Te quedan {life} de vida. Si llega a 0, la expedición termina, perdés toda tu XP de expedición (ahora {experience}) y te queda una secuela permanente de vida."
+
+msgid "LOW_LIFE_MESSAGE_NO_EXPERIENCE"
+msgstr "Te quedan {life} de vida. Si llega a 0, la expedición termina, perdés toda la XP de expedición que ganes y te queda una secuela permanente de vida."
+
+msgid "LOW_LIFE_ADVICE_REST"
+msgstr "Descansá, buscá un santuario (sala azul) o volvé a la entrada verde y usá Retirada."
+
+msgid "LOW_LIFE_ADVICE_NO_REST"
+msgstr "Buscá un santuario (sala azul) o volvé a la entrada verde y usá Retirada."
+
+msgid "TURN_BACK_TITLE"
+msgstr "Volvé ahora"
+
+msgid "TURN_BACK_MESSAGE"
+msgstr "Volver a la entrada verde y retirarte cuesta {cost} de energía y te quedan {energy}. Si tu energía llega a 0, la expedición termina y perdés toda tu XP de expedición (ahora {experience}). Volvé ya y usá Retirada para conservarla."
+
+msgid "TURN_BACK_MESSAGE_NO_EXPERIENCE"
+msgstr "Volver a la entrada verde y retirarte cuesta {cost} de energía y te quedan {energy}. Si tu energía llega a 0, la expedición termina y perdés toda la XP de expedición que ganes. Volvé ya y usá Retirada para salir a salvo."
+
+msgid "EXPLORE_RETURN_COST"
+msgstr "Retirate en la entrada verde: {steps} pasos · {energy} energía"
+
+msgid "EXPLORE_RETURN_COST_ONE_STEP"
+msgstr "Retirate en la entrada verde: 1 paso · {energy} energía"
 
 # Main menu branding (DNG-5)
 
@@ -465,7 +495,7 @@ msgid "TUTORIAL_GRID_TITLE"
 msgstr "La mazmorra"
 
 msgid "TUTORIAL_GRID_BODY"
-msgstr "La mazmorra es una grilla de salas vista desde arriba. Usá las flechas para moverte de a una sala. Empezás en la entrada verde. Las salas rojas tienen monstruos, las violetas un tesoro y las azules un santuario. Derrotá a todos los monstruos para completar la mazmorra."
+msgstr "La mazmorra es una grilla de salas vista desde arriba. Usá las flechas para moverte de a una sala. Empezás en la entrada verde. Las salas rojas tienen monstruos, las violetas un tesoro y las azules un santuario. Derrotá a todos los monstruos para completar la mazmorra. El contador Monstruos restantes, arriba, muestra cuántos quedan con vida."
 
 msgid "TUTORIAL_ENERGY_TITLE"
 msgstr "Energía"
@@ -495,7 +525,7 @@ msgid "TUTORIAL_SANCTUARY_TITLE"
 msgstr "Santuario y tesoro"
 
 msgid "TUTORIAL_SANCTUARY_BODY"
-msgstr "Un santuario (sala azul) restaura entre %s y %s%% de tu vida, energía y maná, una vez por expedición. Un tesoro (sala violeta) se abre con Recolectar Tesoro por %s de energía: con una tirada d20 de %s o más ganás %s de XP de expedición; si no, una trampa te hace %s de daño."
+msgstr "Un santuario (sala azul) restaura entre %s y %s%% de tu vida, energía y maná, una vez por expedición. Un tesoro (sala violeta) se abre con Recolectar Tesoro por %s de energía: con una tirada d20 de %s o más ganás %s de XP de expedición y recuperás %s%% de tu energía; si no, una trampa te quita %s de vida."
 
 msgid "STAT_LIFE"
 msgstr "Vida"
@@ -547,6 +577,15 @@ msgstr "XP ganada en esta expedición, todavía sin guardar. Usá Retirada en la
 
 msgid "STAT_HELP_CLOSE_HINT"
 msgstr "Tocá en cualquier lugar para cerrar"
+
+msgid "HUD_MONSTERS_LEFT"
+msgstr "Monstruos restantes: %s"
+
+msgid "HUD_MONSTERS_LEFT_HELP_TITLE"
+msgstr "Monstruos restantes"
+
+msgid "HUD_MONSTERS_LEFT_HELP"
+msgstr "La mazmorra se completa cuando derrotás a todos sus monstruos. Este contador muestra cuántos quedan con vida. Al completarla, tu XP de expedición se suma a tu XP de nivel."
 
 msgid "LEVEL_ALLOCATION_GUIDE_TITLE"
 msgstr "Qué hace cada atributo"

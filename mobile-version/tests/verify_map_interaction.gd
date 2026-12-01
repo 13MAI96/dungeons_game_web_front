@@ -314,8 +314,12 @@ func _check_rest_message_clears_after_tap_move() -> bool:
 	await _tap_cell(main, 3, 1)
 	var after := String(main.explore_message)
 	var feedback := String(main.explore_feedback.text)
-	var expected_feedback: String = main._get_rest_block_hint()
+	# Since DNG-36 the Rest reason is shown inside the Rest button, never in the feedback line.
+	var rest_caption_ok: bool = String(main.rest_hint_label.text) == main._get_rest_block_hint()
+	var expected_feedback := ""
 	_free_main(main)
+	if not rest_caption_ok:
+		return _fail("The Rest reason should be shown inside the Rest button after the move.")
 	if rest_message == "":
 		return _fail("Resting should show a result message.")
 	if after != "" or feedback != expected_feedback:
@@ -330,8 +334,12 @@ func _check_sanctuary_message_clears_on_next_move() -> bool:
 	main.move_player("right")
 	var after := String(main.explore_message)
 	var feedback := String(main.explore_feedback.text)
-	var expected_feedback: String = main._get_rest_block_hint()
+	# Since DNG-36 the Rest reason is shown inside the Rest button, never in the feedback line.
+	var rest_caption_ok: bool = String(main.rest_hint_label.text) == main._get_rest_block_hint()
+	var expected_feedback := ""
 	_free_main(main)
+	if not rest_caption_ok:
+		return _fail("The Rest reason should be shown inside the Rest button after the move.")
 	if on_sanctuary == "":
 		return _fail("Entering a sanctuary should show its message.")
 	if after != "" or feedback != expected_feedback:
@@ -348,8 +356,12 @@ func _check_treasure_message_clears_on_next_move() -> bool:
 	main.move_player("right")
 	var after := String(main.explore_message)
 	var feedback := String(main.explore_feedback.text)
-	var expected_feedback: String = main._get_rest_block_hint()
+	# Since DNG-36 the Rest reason is shown inside the Rest button, never in the feedback line.
+	var rest_caption_ok: bool = String(main.rest_hint_label.text) == main._get_rest_block_hint()
+	var expected_feedback := ""
 	_free_main(main)
+	if not rest_caption_ok:
+		return _fail("The Rest reason should be shown inside the Rest button after the move.")
 	if treasure_message == "":
 		return _fail("Collecting a treasure should show its result.")
 	if after != "" or feedback != expected_feedback:
@@ -360,7 +372,8 @@ func _check_treasure_message_clears_on_next_move() -> bool:
 
 ## On both phones the D-pad, Rest and Retreat keep the same global rects with and without
 ## Collect Treasure, the map cell size does not change, Collect Treasure shows its whole label
-## on screen, and the two-line feedback and the Retreat reason still fit without overlapping.
+## on screen, and a two-line feedback, the Rest reason and the Retreat reason still fit without
+## overlapping (DNG-36: the Rest reason is inside the Rest button, the Retreat reason under the row).
 func _check_layout_does_not_shift(locale: String) -> bool:
 	_reset_files(locale)
 	var original_size := get_root().size
@@ -374,7 +387,7 @@ func _check_layout_does_not_shift(locale: String) -> bool:
 		main.player_state["current_mana"] = CombatRules.REST_MANA_COST
 		main._rest()  # a Rest result line ...
 		main.player_state["current_mana"] = 0
-		main._update_exploration_actions()  # ... plus the Rest reason: two feedback lines
+		main._update_exploration_actions()  # ... and the Rest reason inside the Rest button
 		await process_frame
 		var without_treasure := _fixed_button_rects(main)
 		var cell_size_without: int = main._get_map_cell_size()
@@ -383,13 +396,20 @@ func _check_layout_does_not_shift(locale: String) -> bool:
 		main.player_state["current_life"] = 1
 		main.player_state["current_mana"] = CombatRules.REST_MANA_COST
 		main._rest()
+		var rest_result := String(main.explore_message)
 		main.player_state["current_mana"] = 0
 		main._update_exploration_actions()
 		await process_frame
 		await process_frame
+		var rest_feedback_ok := String(main.explore_feedback.text) == rest_result
+		# Worst case for the feedback line: an action message long enough for both its lines.
+		main._show_explore_message("%s\n%s" % [rest_result, rest_result])
+		await process_frame
 		var with_treasure := _fixed_button_rects(main)
 		var cell_size_with: int = main._get_map_cell_size()
 		failure = _layout_failure(main, screen_size, locale, without_treasure, with_treasure, treasure_hidden, cell_size_without, cell_size_with)
+		if failure == "" and not rest_feedback_ok:
+			failure = "On %s (%s) the feedback line should show only the Rest result, not the Rest reason." % [screen_size, locale]
 		_free_main(main)
 		if failure != "":
 			break
@@ -428,7 +448,7 @@ func _layout_failure(main: Control, screen_size: Vector2i, locale: String, witho
 	var feedback: Label = main.explore_feedback
 	var retreat_hint: Label = main.retreat_hint_label
 	if feedback.get_line_count() < 2 or feedback.get_visible_line_count() < 2:
-		return "%s the feedback line should show both the Rest result and the Rest reason." % where
+		return "%s the feedback line should show both lines of a two-line message." % where
 	# Collect Treasure is drawn on top of the feedback line, which keeps room for it (no extra row).
 	if not feedback.get_global_rect().grow(0.5).encloses(treasure_rect):
 		return "%s Collect Treasure should sit on the feedback line (%s vs %s)." % [where, treasure_rect, feedback.get_global_rect()]
@@ -438,4 +458,8 @@ func _layout_failure(main: Control, screen_size: Vector2i, locale: String, witho
 	var hint_rect := retreat_hint.get_global_rect()
 	if String(retreat_hint.text) == "" or hint_rect.position.y < retreat_rect.end.y - 0.5 or not viewport_rect.encloses(hint_rect):
 		return "%s the Retreat reason should be shown on screen under Retreat." % where
+	var rest_rect: Rect2 = with_treasure["RestButton"]
+	var rest_hint: Label = main.rest_hint_label
+	if String(rest_hint.text) == "" or not rest_hint.is_visible_in_tree() or not rest_rect.grow(0.5).encloses(rest_hint.get_global_rect()):
+		return "%s the Rest reason should be shown inside the Rest button." % where
 	return ""

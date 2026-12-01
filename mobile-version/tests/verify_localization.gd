@@ -31,8 +31,14 @@ const EFFECTS_JSON := "res://data/effects.json"
 const CODE_ABILITY_NAMES := ["Attack", "Claw"]
 ## Sanity floor: the walk must really reach the views (it collects ~1300 texts today).
 const MIN_CAPTURED_TEXTS := 1000
+## Monsters-left counter on the exploration HUD (DNG-34), relative to the main scene.
+const MONSTERS_LEFT_LABEL_PATH := "DungeonExploreView/ExploreHud/MonstersLeftLayer/MonstersLeftChip/MonstersLeftLabel"
+## Caption inside the Rest button with the reason Rest is disabled (DNG-36).
+const REST_HINT_PATH := "DungeonExploreView/ExploreActions/ExploreActionStack/ExploreSecondaryActions/RestButton/RestHint"
 
 var english_po: Dictionary = {}
+## Problems found while walking the UI (e.g. a run-safety warning that did not open as expected).
+var walk_problems: Array[String] = []
 var spanish_po: Dictionary = {}
 
 func _init() -> void:
@@ -143,6 +149,8 @@ func _check_ui_text_is_translated() -> bool:
 	var english: Dictionary = await _capture_ui_texts("en")
 	var launched_spanish: Dictionary = await _capture_ui_texts("es")
 	var switched_spanish: Dictionary = await _capture_ui_texts("en", "es")
+	if not walk_problems.is_empty():
+		return _fail("The UI walk did not reach every state:\n  " + "\n  ".join(walk_problems))
 	for spanish: Dictionary in [launched_spanish, switched_spanish]:
 		if not _spanish_walk_is_translated(english, spanish):
 			return false
@@ -152,7 +160,9 @@ func _check_ui_text_is_translated() -> bool:
 func _spanish_walk_is_translated(english: Dictionary, spanish: Dictionary) -> bool:
 	if spanish.size() < MIN_CAPTURED_TEXTS:
 		return _fail("The UI walk captured only %d texts; it no longer reaches every view." % spanish.size())
-	for required: String in ["level_up|LevelAllocationView/Margin/Layout/Title", "encounter_Rat_info|MonsterInfoModal/Margin/Card/Panel/CloseButton", "menu|MainMenuView/Branding/BrandingStack/GameTitle"]:
+	for required: String in ["level_up|LevelAllocationView/Margin/Layout/Title", "encounter_Rat_info|MonsterInfoModal/Margin/Card/Panel/CloseButton", "menu|MainMenuView/Branding/BrandingStack/GameTitle",
+			"explore|%s" % MONSTERS_LEFT_LABEL_PATH, "monsters_left_help|StatHelpPopup/Margin/Card/Content/Description",
+			"rest_no_mana|%s" % REST_HINT_PATH]:
 		if not spanish.has(required):
 			return _fail("The UI walk should capture %s." % required)
 
@@ -227,14 +237,18 @@ func _capture_ui_texts(locale: String, switch_to: String = "") -> Dictionary:
 	main._show_new_game_view()
 
 	_enter_test_dungeon(main)
-	_collect(main, main, "explore", texts)
+	_collect(main, main, "explore", texts)  # includes the Monsters left counter (DNG-34)
+	# The counter's tap help, which explains how a dungeon is completed (DNG-34).
+	main.stat_help_popup.show_stat(main.MONSTERS_LEFT_HELP_TOPIC)
+	_collect(main, main, "monsters_left_help", texts)
+	main.stat_help_popup.close()
 	main.next_quest_roll = 1.0  # trap: shows the feedback text and the damage overlay
 	main.move_player("right")
 	_collect(main, main, "quest_cell", texts)  # off the entrance: Retreat reason caption (DNG-17)
 	main._collect_treasure()
 	_collect(main, main, "quest_trap", texts)
 	main._hide_damage_overlay()
-	# Rest result line, then the disabled-Rest reasons (DNG-16).
+	# Rest result line, then the disabled-Rest reasons (DNG-16), shown inside Rest (DNG-36).
 	main._rest()
 	_collect(main, main, "rest_result", texts)
 	var mana_before_rest_checks := int(main.player_state["current_mana"])
@@ -251,6 +265,7 @@ func _capture_ui_texts(locale: String, switch_to: String = "") -> Dictionary:
 	main.player_state["current_life"] = life_before_rest_checks
 	main.player_state["current_energy"] = energy_before_rest_checks
 	main._update_exploration_actions()
+	_capture_run_warnings(main, texts)
 
 	_capture_encounters(main, texts)
 
@@ -290,6 +305,42 @@ func _enter_test_dungeon(main: Control) -> void:
 	main._update_direction_buttons()
 	main._update_exploration_actions()
 	main._show_dungeon_explore_view()
+
+## Opens each run-safety warning (DNG-29, DNG-30, DNG-31) one step from the entrance: low life
+## (with and without Rest), low energy and "turn back now" (which also turns the return cost
+## caption to the warning colour), with and without run XP. Restores life, energy, mana, run XP
+## and the warning flags afterwards, so the rest of the walk is unchanged.
+func _capture_run_warnings(main: Control, texts: Dictionary) -> void:
+	var saved := {}
+	for stat: String in ["current_life", "current_energy", "current_mana", "dungeon_experience"]:
+		saved[stat] = main.player_state[stat]
+	var flags := [main.LOW_LIFE_WARNED_FLAG, main.LOW_ENERGY_WARNED_FLAG, main.TURN_BACK_WARNED_FLAG]
+	for experience: int in [0, 5]:
+		main.player_state["dungeon_experience"] = experience
+		# [step name, life, energy, mana, expected title key]: each state meets exactly the
+		# warning it is named after.
+		for state: Array in [
+			["warning_low_life_rest", 1, saved["current_energy"], saved["current_mana"], main.LOW_LIFE_TITLE_KEY],
+			["warning_low_life_no_rest", 1, saved["current_energy"], 0, main.LOW_LIFE_TITLE_KEY],
+			["warning_low_energy", saved["current_life"], 7, saved["current_mana"], main.LOW_ENERGY_TITLE_KEY],
+			["warning_turn_back", saved["current_life"], 3, saved["current_mana"], main.TURN_BACK_TITLE_KEY],
+		]:
+			for flag: String in flags:
+				main.dungeon.erase(flag)
+			main.player_state["current_life"] = state[1]
+			main.player_state["current_energy"] = state[2]
+			main.player_state["current_mana"] = state[3]
+			main._update_exploration_actions()
+			main._warn_about_run_safety()
+			if not main.game_result_modal.visible or main.game_result_title.text != main.tr(String(state[4])):
+				walk_problems.append("%s_%d should open the %s warning." % [state[0], experience, state[4]])
+			_collect(main, main, "%s_%d" % [state[0], experience], texts)
+			main._hide_game_result()
+	for stat: String in saved:
+		main.player_state[stat] = saved[stat]
+	for flag: String in flags:
+		main.dungeon.erase(flag)
+	main._update_exploration_actions()
 
 ## Shows an encounter with every monster in data/monsters.json (all attacks unlocked), writes
 ## a fight-log line for each of its attacks, fights one real round and opens the attack list.

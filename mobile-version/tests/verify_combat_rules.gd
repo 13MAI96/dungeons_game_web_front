@@ -32,8 +32,9 @@ func _verify_player_defaults_and_thresholds() -> void:
 		push_error("Player should start with 5 reserved progression points.")
 		quit(1)
 		return
-	if CombatRules.get_experience_threshold(1) != 100 or CombatRules.get_experience_threshold(10) != 1000:
-		push_error("Experience thresholds through level 10 should increase by 100.")
+	# Level 1 ends at 70 XP (DNG-26); levels 2 to 10 still end at level x 100.
+	if CombatRules.get_experience_threshold(1) != 70 or CombatRules.get_experience_threshold(2) != 200 or CombatRules.get_experience_threshold(10) != 1000:
+		push_error("Level 1 should end at 70 XP and levels 2 to 10 at level x 100.")
 		quit(1)
 		return
 	if CombatRules.get_reputation_threshold(1) != 10 or CombatRules.get_reputation_threshold(10) != 100:
@@ -388,8 +389,9 @@ func _verify_recovery_quest_and_death() -> void:
 
 	var quest := _location("QUEST")
 	CombatRules.resolve_quest(player, quest, 10.0)
-	if not bool(quest["visited"]) or int(player["current_energy"]) != 16 or int(player["current_experience"]) != 5:
-		push_error("Quest success should consume energy, mark visited, and grant experience on D20 rolls from 10 to 20.")
+	# Success (DNG-32): 17 - 1 energy + 10 % of 25 (3) = 19 energy, and 12 XP.
+	if not bool(quest["visited"]) or int(player["current_energy"]) != 19 or int(player["current_experience"]) != 12:
+		push_error("Quest success should consume energy, mark visited, grant 12 experience and restore energy on D20 rolls from 10 to 20.")
 		quit(1)
 		return
 

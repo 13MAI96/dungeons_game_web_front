@@ -10,6 +10,22 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
+## 2026-12-01 — Mobile: balance tuning, run-safety warnings, UI polish (DNG-26 to 28, 29 to 32, 34, 36)
+### Changes
+- Balance (owner decisions, measured with `tools/playtest.gd`, 400 runs per row; see `mobile-version/docs/balance-tuning-2026-12-01.md`):
+  - DNG-26: level 1 → 2 needs 70 XP (was 100); later thresholds unchanged; old saves pick it up on load. Level 2 after 3.2 runs (was 4.3).
+  - DNG-27: each Armor point gives +2 (was +1); class armor growth keeps its ratio (Mage 1, Thief 2, Knight 4). Monster armor unchanged, so player attacks are not blocked more often.
+  - DNG-28: monster levels 5–9 get 2.75 points per level (proposal was 2.5, which left levels 5–9 at 79–87% completed). Completion at levels 5–9: 91.8% → 76.6%; deaths there 1.1%.
+  - DNG-32: a successful treasure gives 12 run XP (was 5) and 10% of max energy; trap chance unchanged; result lines state the real amounts ("Treasure! +12 run XP, +3 energy" / "It was a trap: −2 life").
+  - Combined: level 10 after 20.8 runs (was 23.3). `verify_balance` thresholds unchanged.
+- Warnings: DNG-30 the low-energy warning says all run XP is lost (with the current amount); DNG-31 one-time low-life warning at 30% life; DNG-29 the line under Retreat shows the way back ("Retreat at the green entrance: 6 steps · 7 energy", red when barely enough) plus a one-time "Turn back now" warning (`scripts/dungeon_paths.gd`, BFS over known walkable cells). One warning per action, in priority order.
+- UI: DNG-34 "Monsters left: N" chip on the exploration HUD (tap for help); DNG-36 one-line fight log entries so the fight layout never moves, "Coming soon" hub buttons hidden (`SHOW_COMING_SOON_ACTIONS`), the Rest reason shown inside the disabled Rest button.
+- New tests `verify_balance_tuning`, `verify_run_safety`, `verify_ui_polish`; full suite 35/35. Checked on the S23 emulator (HUD counter, way-back line, fight log, new level-2 threshold on an old save). OpenSpec changes `balance-tuning-2`, `run-safety-warnings`, `ui-polish-user-test-2`.
+### Issues
+- DNG-27 target not met: the pure Armor build is still far behind balanced (5–7% completed vs ~70%); it runs out of energy because fights last as long. Alternatives listed in the tuning doc; owner decision pending.
+- With the "levels 5–9 only" rule, a level-9 monster (22 points) is stronger than a level-10 one (18). Watch in play.
+- OpenSpec changes not validated/archived (CLI missing, DNG-24); archive `energy-loss-feedback` and `retreat-feedback` before `run-safety-warnings`.
+
 ## 2026-12-01 — Mobile: map polish, stat labels and XP wording (`54c71b2`, DNG-20, DNG-23)
 ### Changes
 - DNG-20: tap the square up/down/left/right of the player to move there (same path as the D-pad, 48 px tap target, input cooldown respected). Collect Treasure is drawn on top of the exploration feedback line, which always keeps one button height, so the D-pad, Rest and Retreat no longer move when a treasure appears. Rest/Sanctuary/treasure messages clear on the next move (already true since DNG-16; now tested).

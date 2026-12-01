@@ -22,6 +22,11 @@ const STAT_TEXT_KEYS := {
 	"experience": {"name": "STAT_EXPERIENCE", "description": "STAT_EXPERIENCE_HELP"},
 	"dungeon_experience": {"name": "STAT_DUNGEON_EXPERIENCE", "description": "STAT_DUNGEON_EXPERIENCE_HELP"},
 }
+## Help topics that are not stat bars but share this popup: translation keys and the icon.
+## "monsters_left" is the exploration HUD counter (DNG-34): it explains how a dungeon ends.
+const TOPIC_TEXT_KEYS := {
+	"monsters_left": {"name": "HUD_MONSTERS_LEFT_HELP_TITLE", "description": "HUD_MONSTERS_LEFT_HELP", "icon": "res://assets/icons/monster.svg"},
+}
 const CLOSE_HINT_KEY := "STAT_HELP_CLOSE_HINT"
 ## A press and release further apart than this (logical px) is a drag/scroll, not a tap.
 const TAP_SLOP := 16.0
@@ -46,17 +51,23 @@ func _init() -> void:
 
 ## Localized display name of a stat (for example "Life" / "Vida").
 static func get_stat_name(stat_key: String) -> String:
-	var keys: Dictionary = STAT_TEXT_KEYS.get(stat_key, {})
+	var keys := _get_text_keys(stat_key)
 	return TranslationServer.translate(String(keys.get("name", stat_key)))
 
 ## Localized short description of a stat, with the real rule numbers from CombatRules filled in.
 static func get_stat_description(stat_key: String) -> String:
-	var keys: Dictionary = STAT_TEXT_KEYS.get(stat_key, {})
+	var keys := _get_text_keys(stat_key)
 	if keys.is_empty():
 		return ""
 	var text := TranslationServer.translate(String(keys["description"]))
 	var arguments := _get_description_arguments(stat_key)
 	return text % arguments if not arguments.is_empty() else text
+
+## Translation keys of a stat or of a help topic (TOPIC_TEXT_KEYS); {} when unknown.
+static func _get_text_keys(stat_key: String) -> Dictionary:
+	if STAT_TEXT_KEYS.has(stat_key):
+		return STAT_TEXT_KEYS[stat_key]
+	return TOPIC_TEXT_KEYS.get(stat_key, {})
 
 ## Values substituted into each description, so the help never drifts from the rules.
 static func _get_description_arguments(stat_key: String) -> Array:
@@ -80,9 +91,10 @@ func attach(target: Control, stat_key: String, icon_color: Color = UiTheme.TEXT)
 	_ignore_input_recursive(target)
 	target.gui_input.connect(Callable(self, "_on_target_gui_input").bind(target, stat_key, icon_color))
 
-## Shows the popup with the stat's icon (tinted `icon_color`), name and description.
+## Shows the popup with the stat's (or help topic's) icon (tinted `icon_color`), name and
+## description.
 func show_stat(stat_key: String, icon_color: Color = UiTheme.TEXT) -> void:
-	if not STAT_TEXT_KEYS.has(stat_key):
+	if _get_text_keys(stat_key).is_empty():
 		return
 	shown_stat_key = stat_key
 	icon.texture = _load_stat_icon(stat_key)
@@ -183,7 +195,9 @@ func _ignore_input_recursive(node: Node) -> void:
 			(child as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_ignore_input_recursive(child)
 
-## Icon of a stat; every stat key has a matching SVG in assets/icons.
+## Icon of a stat (every stat key has a matching SVG in assets/icons) or of a help topic.
 func _load_stat_icon(stat_key: String) -> Texture2D:
+	if TOPIC_TEXT_KEYS.has(stat_key):
+		return load(String(TOPIC_TEXT_KEYS[stat_key]["icon"])) as Texture2D
 	return load("res://assets/icons/%s.svg" % stat_key) as Texture2D
 

@@ -8,15 +8,23 @@ extends RefCounted
 
 const CombatRules := preload("res://scripts/combat_rules.gd")
 const DungeonGenerator := preload("res://scripts/dungeon_generator.gd")
+const CombatFeedback := preload("res://scripts/combat_feedback.gd")
 const MAX_ACTIONS_PER_RUN := 3000
+## Per-round counters the bot records from the fight log (DNG-27). They only observe the fight;
+## the bot's decisions do not depend on them. "both_blocked" is a round where the player's
+## attack and the monster's reply were both blocked by armour (no damage either way).
+const ROUND_COUNTER_KEYS := ["rounds", "player_blocked", "monster_blocked", "both_blocked"]
 ## Stat order the bot spends level-up points in, per allocation strategy (cycled from the start
 ## on every Level Up visit). "default" is the original sensible player and is what
 ## tests/verify_balance.gd measures; the others exist to compare builds over the same seeds.
+## "armored" is the tank order with Strength in place of the second Life point: an Armor-heavy
+## build that can still finish fights (added for DNG-27 to measure what an Armor point is worth).
 const ALLOCATION_ORDERS := {
 	"default": ["strength", "life", "energy", "strength", "armor", "life", "speed", "energy"],
 	"strength": ["strength"],
 	"balanced": ["life", "strength", "energy", "armor", "speed", "mana"],
 	"tank": ["life", "armor", "life", "armor", "energy"],
+	"armored": ["life", "armor", "strength", "armor", "energy"],
 }
 
 var tree: SceneTree
@@ -39,6 +47,8 @@ func run_playtest(runs: int, games: int, random_seed: int, dir: String) -> Dicti
 		"runs": 0, "completed": 0, "retreated": 0, "energy_out": 0, "abandoned": 0, "died": 0,
 		"game_over": 0, "stuck": 0, "levels_reached": [], "runs_to_level": {}, "monsters_killed": 0,
 		"fights": 0, "flee_attempts": 0, "actions": 0,
+		"rounds": 0, "player_blocked": 0, "monster_blocked": 0, "both_blocked": 0,
+		"treasures": 0, "treasure_traps": 0,
 	}
 	for game in games:
 		_start_game(dir, game)
@@ -52,6 +62,7 @@ func run_playtest(runs: int, games: int, random_seed: int, dir: String) -> Dicti
 			if not runs_to_level.has(level):
 				runs_to_level[level] = run
 			var experience_before := int(main.player_state.get("current_experience", 0))
+			var rounds_before := _round_counters(totals)
 			main.start_dungeon_exploration()
 			var outcome: String = await _play_dungeon(totals)
 			totals["runs"] += 1
@@ -63,6 +74,9 @@ func run_playtest(runs: int, games: int, random_seed: int, dir: String) -> Dicti
 			stats[outcome] = int(stats.get(outcome, 0)) + 1
 			# Experience the run committed to the permanent total (0 when it was lost).
 			stats["xp"] = int(stats.get("xp", 0)) + int(main.player_state.get("current_experience", 0)) - experience_before
+			# Fight rounds of this run, added to the band so blocked rounds can be read per band.
+			for key: String in ROUND_COUNTER_KEYS:
+				stats[key] = int(stats.get(key, 0)) + int(totals[key]) - int(rounds_before[key])
 			by_band[band] = stats
 			totals["by_level"] = by_band
 		_spend_points()
@@ -81,6 +95,9 @@ func run_playtest(runs: int, games: int, random_seed: int, dir: String) -> Dicti
 	for band: String in totals.get("by_level", {}):
 		var band_stats: Dictionary = totals["by_level"][band]
 		band_stats["xp_per_run"] = snappedf(float(band_stats.get("xp", 0)) / maxf(1.0, float(band_stats["runs"])), 0.1)
+		_add_round_rates(band_stats)
+	_add_round_rates(totals)
+	totals["treasure_trap_rate"] = snappedf(float(totals["treasure_traps"]) / maxf(1.0, float(totals["treasures"])), 0.001)
 	totals["allocation"] = allocation_strategy
 	var levels: Array = totals["levels_reached"]
 	totals["avg_level"] = snappedf(float(levels.reduce(func(a, b): return a + b, 0)) / maxf(1.0, levels.size()), 0.01)
@@ -88,6 +105,19 @@ func run_playtest(runs: int, games: int, random_seed: int, dir: String) -> Dicti
 		var values: Array = totals["runs_to_level"][key]
 		totals["runs_to_level"][key] = snappedf(float(values.reduce(func(a, b): return a + b, 0)) / values.size(), 0.1)
 	return totals
+
+## Snapshot of the per-round counters, so one run's rounds can be added to its level band.
+func _round_counters(totals: Dictionary) -> Dictionary:
+	var snapshot := {}
+	for key: String in ROUND_COUNTER_KEYS:
+		snapshot[key] = int(totals[key])
+	return snapshot
+
+## Adds "<counter>_rate" (share of fight rounds) for every blocked-round counter in `stats`.
+func _add_round_rates(stats: Dictionary) -> void:
+	var rounds := maxf(1.0, float(stats.get("rounds", 0)))
+	for key: String in ["player_blocked", "monster_blocked", "both_blocked"]:
+		stats["%s_rate" % key] = snappedf(float(stats.get(key, 0)) / rounds, 0.001)
 
 func _start_game(dir: String, index: int) -> void:
 	main = (load("res://scenes/main.tscn") as PackedScene).instantiate() as Control
@@ -137,12 +167,13 @@ func _play_dungeon(totals: Dictionary) -> String:
 			await tree.process_frame
 		_settle()
 		# The fight victory screen is an in-run summary, not a run result: press Continue and keep
-		# playing (a low-energy warning from the same fight may follow and is handled below).
+		# playing (a run-safety warning from the same fight may follow and is handled below).
 		if main.fight_victory_modal.visible:
 			main._hide_fight_victory()
 			continue
-		# The low-energy warning is an in-run notice, not a run result: dismiss it and keep playing.
-		if main.game_result_modal.visible and main.game_result_title.text == main.tr(main.LOW_ENERGY_TITLE_KEY):
+		# The run-safety warnings (turn back, low life, low energy) are in-run notices, not run
+		# results: dismiss them and keep playing.
+		if main.is_run_warning_visible():
 			main._hide_game_result()
 			continue
 		if main.game_result_modal.visible:
@@ -154,7 +185,7 @@ func _play_dungeon(totals: Dictionary) -> String:
 			_combat_turn(totals)
 			continue
 		if main.dungeon_explore_view.visible:
-			if not _explore_turn():
+			if not _explore_turn(totals):
 				return _stuck(totals, "no_path")
 			continue
 		return _stuck(totals, "no_view")
@@ -201,13 +232,35 @@ func _combat_turn(totals: Dictionary) -> void:
 	var location: Dictionary = main.active_monster_location
 	totals["fights"] += 1
 	main._fight()
-	if alive_before and not DungeonGenerator.is_monster_alive(location):
+	var monster_died := alive_before and not DungeonGenerator.is_monster_alive(location)
+	if monster_died:
 		totals["monsters_killed"] += 1
+	_count_round(totals, monster_died)
 
-func _explore_turn() -> bool:
+## Reads the round just fought from the fight log: the player's attack is the last entry when the
+## monster died, otherwise the second to last (the monster's reply is the last one).
+func _count_round(totals: Dictionary, monster_died: bool) -> void:
+	var entries: Array[Dictionary] = main.fight_log.entries
+	var round_size := 1 if monster_died else 2
+	if entries.size() < round_size:
+		return  # No attack happened (unaffordable); nothing to count.
+	var player_entry: Dictionary = entries[entries.size() - round_size]
+	var player_blocked := String(player_entry.get("outcome", "")) == CombatFeedback.OUTCOME_BLOCKED
+	var monster_blocked := not monster_died and String(entries[entries.size() - 1].get("outcome", "")) == CombatFeedback.OUTCOME_BLOCKED
+	totals["rounds"] += 1
+	totals["player_blocked"] += int(player_blocked)
+	totals["monster_blocked"] += int(monster_blocked)
+	totals["both_blocked"] += int(player_blocked and monster_blocked)
+
+## One exploration action; treasure outcomes are counted into `totals`.
+func _explore_turn(totals: Dictionary) -> bool:
 	var player: Dictionary = main.player_state
 	if main.collect_treasure_button.visible and not main.collect_treasure_button.disabled:
+		var life_before := int(player["current_life"])
 		main._collect_treasure()
+		# A trap is the only treasure outcome that lowers life.
+		totals["treasures"] += 1
+		totals["treasure_traps"] += int(int(main.player_state["current_life"]) < life_before)
 		return true
 	var at_entrance: bool = main.current_location.get("type") == DungeonGenerator.LOCATION_ENTRANCE
 	var energy := int(player["current_energy"])

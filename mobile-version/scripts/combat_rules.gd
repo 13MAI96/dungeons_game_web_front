@@ -5,7 +5,14 @@ const ENERGY_ATTACK_COST := 1
 const ENERGY_QUEST_COST := 1
 const ENERGY_RETREAT_COST := 1
 const REST_MANA_COST := 5
-const QUEST_REWARD_EXPERIENCE := 5
+## Run XP a successful treasure grants (was 5): about two monster kills, so it is worth the
+## 45 % trap risk (DNG-32). Flat, like monster XP: a level-scaled reward was measured and nearly
+## doubled XP per run from level 10 (see docs/balance-tuning-2026-12-01.md).
+const QUEST_REWARD_EXPERIENCE := 12
+## A successful treasure also restores this percentage of maximum energy (capped at the maximum),
+## which more than pays back the energy spent opening it (DNG-32).
+const QUEST_REWARD_ENERGY_PERCENT := 10
+## Life a treasure trap takes (the trap message states it: "It was a trap: -2 life").
 const QUEST_FAILURE_DAMAGE := 2
 ## A treasure (quest) succeeds on a d20 roll of this value or more; lower rolls trigger the trap.
 const QUEST_SUCCESS_ROLL := 10
@@ -23,6 +30,12 @@ const LEVEL_UP_POINTS := 3
 const INITIAL_PROGRESSION_POINTS := 5
 ## Player level at which the class choice unlocks (also used by the Level Up and hub hints).
 const CLASS_CHOICE_LEVEL := 10
+## Experience needed to leave level 1. Lower than the regular step so the first level-up, the one
+## that teaches the loop, comes in about 3 runs instead of about 5 (DNG-26).
+## Only level 1 changes: level 2 still ends at 200 XP, level 3 at 300 and so on.
+const FIRST_LEVEL_EXPERIENCE_THRESHOLD := 70
+## Cumulative experience threshold step through level 10 (level N ends at N x 100 XP).
+const EXPERIENCE_PER_LEVEL_THROUGH_TEN := 100
 const ATTACK_BASE_DIFFICULTY := 10
 const MIN_REQUIRED_ATTACK_ROLL := 3
 const MAX_REQUIRED_ATTACK_ROLL := 19
@@ -34,11 +47,15 @@ const STRENGTH_DAMAGE_BASELINE := 3
 const THRESHOLD_CAP := 1 << 52
 const PLAYER_ABILITIES_PATH := "res://data/player_abilities.json"
 const PLAYER_CLASSES_PATH := "res://data/player_classes.json"
+## Permanent stat gained per allocated point before a class is chosen. Armor gives 2 per point
+## (DNG-27): with ATTRIBUTE_SCALE_DIVISOR 2, one point now always moves the attacker's d20 target
+## by 1, instead of doing nothing on every odd point. Classes set their own growth in
+## data/player_classes.json (Mage 1, Thief 2, Knight 4 armor per point).
 const STAT_GROWTH := {
 	"life": 5,
 	"energy": 5,
 	"mana": 4,
-	"armor": 1,
+	"armor": 2,
 	"speed": 1,
 	"strength": 1,
 }
@@ -65,10 +82,12 @@ const FALLBACK_PLAYER_ABILITIES := [
 	{"id": "shield_wall", "name": "Shield Wall", "unlock_level": 10, "type": "passive", "active": false, "damage": 0, "critical_threshold": 20, "critical_damage_percent": 0, "energy_cost": 0, "mana_cost": 0, "class_requirements": ["knight"], "simple_skill_group": "level_10_simple", "effects": ["armor_boost"]},
 	{"id": "quick_hands", "name": "Quick Hands", "unlock_level": 10, "type": "passive", "active": false, "damage": 0, "critical_threshold": 20, "critical_damage_percent": 0, "energy_cost": 0, "mana_cost": 0, "class_requirements": ["thief"], "simple_skill_group": "level_10_simple", "effects": ["energy_recovery"]},
 ]
+## Copy of data/player_classes.json used when the file cannot be read. Armor growth keeps the
+## class proportion to the base +2 (DNG-27): Mage half (1), Thief equal (2), Knight double (4).
 const FALLBACK_PLAYER_CLASSES := [
 	{"id": "mage", "name": "Mage", "progression": {"points_per_level": LEVEL_UP_POINTS, "stat_growth": {"life": 3, "energy": 4, "mana": 6, "armor": 1, "speed": 1, "strength": 1}, "automatic_increment_every": 2, "automatic_increments": {"mana": 1}}},
-	{"id": "knight", "name": "Knight", "progression": {"points_per_level": LEVEL_UP_POINTS, "stat_growth": {"life": 7, "energy": 4, "mana": 3, "armor": 2, "speed": 1, "strength": 1}, "automatic_increment_every": 2, "automatic_increments": {"life": 1, "armor": 1}}},
-	{"id": "thief", "name": "Thief", "progression": {"points_per_level": LEVEL_UP_POINTS, "stat_growth": {"life": 4, "energy": 7, "mana": 3, "armor": 1, "speed": 2, "strength": 1}, "automatic_increment_every": 2, "automatic_increments": {"energy": 1, "speed": 1}}},
+	{"id": "knight", "name": "Knight", "progression": {"points_per_level": LEVEL_UP_POINTS, "stat_growth": {"life": 7, "energy": 4, "mana": 3, "armor": 4, "speed": 1, "strength": 1}, "automatic_increment_every": 2, "automatic_increments": {"life": 1, "armor": 1}}},
+	{"id": "thief", "name": "Thief", "progression": {"points_per_level": LEVEL_UP_POINTS, "stat_growth": {"life": 4, "energy": 7, "mana": 3, "armor": 2, "speed": 2, "strength": 1}, "automatic_increment_every": 2, "automatic_increments": {"energy": 1, "speed": 1}}},
 ]
 
 static func create_default_player() -> Dictionary:
@@ -106,15 +125,26 @@ static func create_default_player() -> Dictionary:
 			"attacks": [get_player_ability("basic_attack") if not get_player_ability("basic_attack").is_empty() else DEFAULT_PLAYER_ATTACK.duplicate(true)],
 		}
 
+## Total experience needed to leave `level` (cumulative). Level 1 ends at
+## FIRST_LEVEL_EXPERIENCE_THRESHOLD (70); levels 2 to 10 end at level x 100; after level 10 each
+## step grows by (10 + level / 10) percent.
 static func get_experience_threshold(level: int) -> int:
+	if level <= 1:
+		return FIRST_LEVEL_EXPERIENCE_THRESHOLD
 	if level <= 10:
-		return maxi(1, level) * 100
+		return level * EXPERIENCE_PER_LEVEL_THROUGH_TEN
 	var threshold := 1000.0
 	for current_level in range(11, level + 1):
 		# Grows by (10 + level / 10) percent per level: level 11 needs 1111, level 20 about 2900.
 		threshold += threshold * (10.0 + float(current_level) / 10.0) / 100.0
 	# Capped far beyond any reachable level so the float never overflows into a negative int.
 	return mini(roundi(threshold), THRESHOLD_CAP)
+
+## Recomputes the saved "experience_next_level" from the current rules, so a save written before
+## a threshold change (e.g. a level-1 save that still says 100) shows and uses the new value.
+static func sync_experience_threshold(player: Dictionary) -> void:
+	player["experience_next_level"] = get_experience_threshold(int(player.get("level", 1)))
+	refresh_level_up_state(player)
 
 static func get_reputation_threshold(level: int) -> int:
 	if level <= 10:
@@ -565,15 +595,24 @@ static func apply_sanctuary(player: Dictionary, location: Dictionary, life_perce
 		"message_key": "COMBAT_SANCTUARY",
 	}
 
+## Opens a treasure (quest location): spends ENERGY_QUEST_COST energy and marks it visited, then
+## rolls a d20. On QUEST_SUCCESS_ROLL or more it grants QUEST_REWARD_EXPERIENCE run XP and
+## restores QUEST_REWARD_ENERGY_PERCENT of maximum energy; otherwise the trap takes
+## QUEST_FAILURE_DAMAGE life. The result reports the real amounts ("experience_gained",
+## "energy_restored", "life_lost"), so the UI message states exactly what happened.
 static func resolve_quest(player: Dictionary, location: Dictionary, quest_roll: float = -1.0) -> Dictionary:
 	_consume_energy(player, ENERGY_QUEST_COST)
 	location["visited"] = true
 	var roll := _roll_twenty(quest_roll)
 	if roll >= QUEST_SUCCESS_ROLL:
-		_add_experience(player, QUEST_REWARD_EXPERIENCE)
+		var experience := QUEST_REWARD_EXPERIENCE
+		_add_experience(player, experience)
+		var energy_before := int(player.get("current_energy", 0))
+		_restore_energy(player, QUEST_REWARD_ENERGY_PERCENT)
 		return {
 			"success": true,
-			"experience_gained": QUEST_REWARD_EXPERIENCE,
+			"experience_gained": experience,
+			"energy_restored": int(player["current_energy"]) - energy_before,
 			"message_key": "COMBAT_QUEST_SUCCESS",
 		}
 
@@ -581,6 +620,7 @@ static func resolve_quest(player: Dictionary, location: Dictionary, quest_roll: 
 	return {
 		"success": false,
 		"player_damaged": true,
+		"life_lost": QUEST_FAILURE_DAMAGE,
 		"message_key": "COMBAT_QUEST_TRAP",
 	}
 

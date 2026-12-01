@@ -39,6 +39,10 @@ Main changes: basic attack 3 damage / 1 energy; Strength adds damage; easier lev
 bounded monster count at every level; post-10 thresholds grow ~11% per level instead of 120%; narrower monster
 level ranges. Guarded by `tests/verify_balance.gd`. Known: levels 5–9 are easy (~87% completed).
 
+Update 2026-12-01 (`balance-tuning-2`, DNG-26/27/28/32): level 1 ends at 70 XP (level 2 after ~3.2 runs),
+Armor +2 per point, monster levels 5–9 get 2.75 points per level (levels 5–9 now ~72–77% completed),
+treasures give 12 XP and 10% energy. Details: `docs/balance-tuning-2026-12-01.md`.
+
 ## Step 3 — Scope decisions (owner)
 
 | Item | Options | Effort |

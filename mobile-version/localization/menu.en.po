@@ -122,10 +122,10 @@ msgid "EXPLORE_REST_RESULT"
 msgstr "+{life} life, +{energy} energy, −{mana} mana"
 
 msgid "EXPLORE_REST_NEEDS_MANA"
-msgstr "Rest needs %s mana."
+msgstr "Needs %s mana"
 
 msgid "EXPLORE_REST_NOT_NEEDED"
-msgstr "Life and energy are full."
+msgstr "Life and energy full"
 
 msgid "EXPLORE_RETREAT"
 msgstr "Retreat"
@@ -176,10 +176,10 @@ msgid "STAT_DUNGEON_EXPERIENCE"
 msgstr "Run XP"
 
 msgid "COMBAT_QUEST_SUCCESS"
-msgstr "You obtained experience"
+msgstr "Treasure! +{xp} run XP, +{energy} energy"
 
 msgid "COMBAT_QUEST_TRAP"
-msgstr "You fell into a trap"
+msgstr "It was a trap: −{life} life"
 
 msgid "COMBAT_REST"
 msgstr "You rested"
@@ -290,10 +290,40 @@ msgid "LOW_ENERGY_TITLE"
 msgstr "Low energy"
 
 msgid "LOW_ENERGY_MESSAGE"
-msgstr "You have %s energy left. Every step and every fight round costs energy. If it reaches 0, the expedition ends and you lose %s run XP. Go back to the green entrance and use Retreat to add it to your level XP."
+msgstr "You have %s energy left. Every step and every fight round costs energy. If it reaches 0, the expedition ends and you lose all your run XP (now %s). Go back to the green entrance and use Retreat to add it to your level XP."
 
 msgid "LOW_ENERGY_MESSAGE_NO_EXPERIENCE"
-msgstr "You have %s energy left. Every step and every fight round costs energy. If it reaches 0, the expedition ends. Go back to the green entrance and use Retreat to leave safely."
+msgstr "You have %s energy left. Every step and every fight round costs energy. If it reaches 0, the expedition ends and you lose all the run XP you earn. Go back to the green entrance and use Retreat to leave safely."
+
+msgid "LOW_LIFE_TITLE"
+msgstr "Low life"
+
+msgid "LOW_LIFE_MESSAGE"
+msgstr "You have {life} life left. If it reaches 0, the expedition ends, you lose all your run XP (now {experience}) and you keep a permanent life penalty."
+
+msgid "LOW_LIFE_MESSAGE_NO_EXPERIENCE"
+msgstr "You have {life} life left. If it reaches 0, the expedition ends, you lose all the run XP you earn and you keep a permanent life penalty."
+
+msgid "LOW_LIFE_ADVICE_REST"
+msgstr "Rest, find a sanctuary (blue room) or go back to the green entrance and use Retreat."
+
+msgid "LOW_LIFE_ADVICE_NO_REST"
+msgstr "Find a sanctuary (blue room) or go back to the green entrance and use Retreat."
+
+msgid "TURN_BACK_TITLE"
+msgstr "Turn back now"
+
+msgid "TURN_BACK_MESSAGE"
+msgstr "Walking back to the green entrance and retreating needs {cost} energy and you have {energy}. If your energy reaches 0, the expedition ends and you lose all your run XP (now {experience}). Head back now and use Retreat to keep it."
+
+msgid "TURN_BACK_MESSAGE_NO_EXPERIENCE"
+msgstr "Walking back to the green entrance and retreating needs {cost} energy and you have {energy}. If your energy reaches 0, the expedition ends and you lose all the run XP you earn. Head back now and use Retreat to leave safely."
+
+msgid "EXPLORE_RETURN_COST"
+msgstr "Retreat at the green entrance: {steps} steps · {energy} energy"
+
+msgid "EXPLORE_RETURN_COST_ONE_STEP"
+msgstr "Retreat at the green entrance: 1 step · {energy} energy"
 
 # Main menu branding (DNG-5)
 
@@ -465,7 +495,7 @@ msgid "TUTORIAL_GRID_TITLE"
 msgstr "The dungeon"
 
 msgid "TUTORIAL_GRID_BODY"
-msgstr "The dungeon is a grid of rooms seen from above. Use the arrow buttons to move one room at a time. You start on the green entrance. Red rooms hold monsters, purple rooms a treasure and blue rooms a sanctuary. Defeat every monster to complete the dungeon."
+msgstr "The dungeon is a grid of rooms seen from above. Use the arrow buttons to move one room at a time. You start on the green entrance. Red rooms hold monsters, purple rooms a treasure and blue rooms a sanctuary. Defeat every monster to complete the dungeon. The Monsters left counter at the top shows how many are still alive."
 
 msgid "TUTORIAL_ENERGY_TITLE"
 msgstr "Energy"
@@ -495,7 +525,7 @@ msgid "TUTORIAL_SANCTUARY_TITLE"
 msgstr "Sanctuary and treasure"
 
 msgid "TUTORIAL_SANCTUARY_BODY"
-msgstr "A sanctuary (blue room) restores %s to %s%% of your life, energy and mana, once per expedition. A treasure (purple room) is opened with Collect Treasure for %s energy: on a d20 roll of %s or more you gain %s run XP, otherwise a trap deals %s damage."
+msgstr "A sanctuary (blue room) restores %s to %s%% of your life, energy and mana, once per expedition. A treasure (purple room) is opened with Collect Treasure for %s energy: on a d20 roll of %s or more you gain %s run XP and recover %s%% of your energy; otherwise a trap takes %s life."
 
 msgid "STAT_LIFE"
 msgstr "Life"
@@ -547,6 +577,15 @@ msgstr "XP earned in this expedition, not saved yet. Retreat at the entrance or 
 
 msgid "STAT_HELP_CLOSE_HINT"
 msgstr "Tap anywhere to close"
+
+msgid "HUD_MONSTERS_LEFT"
+msgstr "Monsters left: %s"
+
+msgid "HUD_MONSTERS_LEFT_HELP_TITLE"
+msgstr "Monsters left"
+
+msgid "HUD_MONSTERS_LEFT_HELP"
+msgstr "The dungeon is complete when every monster in it is defeated. This counter shows how many are still alive. Completing the dungeon adds your run XP to your level XP."
 
 msgid "LEVEL_ALLOCATION_GUIDE_TITLE"
 msgstr "What each stat does"

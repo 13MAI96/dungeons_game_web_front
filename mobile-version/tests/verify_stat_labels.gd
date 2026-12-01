@@ -47,13 +47,19 @@ const HELP_MUST_MENTION := {
 	},
 }
 ## Texts outside the stat bars that talk about run XP: retreat summary, abandon and depletion
-## results, low-energy warning, victory screen and tutorial pages.
+## results, low-energy, low-life and turn-back warnings (DNG-29 to DNG-31), victory screen and
+## tutorial pages.
 const RUN_XP_TEXT_KEYS := [
 	"RESULT_RETREATED_KEPT",
 	"CONFIRM_ABANDON_MESSAGE",
 	"RESULT_ABANDONED_MESSAGE",
 	"DUNGEON_EXPERIENCE_LOST",
 	"LOW_ENERGY_MESSAGE",
+	"LOW_ENERGY_MESSAGE_NO_EXPERIENCE",
+	"LOW_LIFE_MESSAGE",
+	"LOW_LIFE_MESSAGE_NO_EXPERIENCE",
+	"TURN_BACK_MESSAGE",
+	"TURN_BACK_MESSAGE_NO_EXPERIENCE",
 	"FIGHT_VICTORY_EXPERIENCE",
 	"FIGHT_VICTORY_RUN_TOTAL",
 	"TUTORIAL_EXPERIENCE_TITLE",

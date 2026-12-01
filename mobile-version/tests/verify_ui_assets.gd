@@ -101,7 +101,9 @@ func _init() -> void:
 		push_error("Exploration should display separate permanent and dungeon experience bars.")
 		quit(1)
 		return
-	if (permanent_experience.get_node("Value") as Label).text != "20/100" or (dungeon_experience.get_node("Value") as Label).text != "7/100":
+	# Both bars use the level-1 threshold (70 XP since DNG-26) as their maximum.
+	var level_one_threshold := CombatRules.get_experience_threshold(1)
+	if (permanent_experience.get_node("Value") as Label).text != "20/%d" % level_one_threshold or (dungeon_experience.get_node("Value") as Label).text != "7/%d" % level_one_threshold:
 		push_error("Permanent and dungeon experience bars should display independent values.")
 		quit(1)
 		return

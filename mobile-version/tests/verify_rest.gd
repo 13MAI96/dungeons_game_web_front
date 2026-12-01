@@ -3,6 +3,8 @@ extends SceneTree
 ## button shows the mana cost, the result line shows the real numbers and clears on the next
 ## move, and the button is disabled with a visible reason when Rest cannot be used
 ## (not enough mana, life and energy already full, or during a monster encounter).
+## Since DNG-36 the reason is a caption inside the Rest button (`rest_hint_label`), not a line of
+## the exploration feedback, so it never reads like a stale message.
 ## Run: godot --headless --path . -s res://tests/verify_rest.gd
 
 const SaveGame := preload("res://scripts/save_game.gd")
@@ -205,23 +207,27 @@ func _check_disabled_without_mana() -> bool:
 	var feedback := String(main.explore_feedback.text)
 	var mana_before := int(main.player_state["current_mana"])
 	var life_before := int(main.player_state["current_life"])
+	var caption := String(main.rest_hint_label.text)
 	main._rest()  # a call that bypasses the disabled button still changes nothing
 	var unchanged := int(main.player_state["current_mana"]) == mana_before and int(main.player_state["current_life"]) == life_before
 	main.move_player("right")
 	var feedback_after_move := String(main.explore_feedback.text)
+	var caption_after_move := String(main.rest_hint_label.text)
 	var disabled_after_move := bool(main.rest_button.disabled)
 	_free_main(main)
-	var reason := "Rest needs %d mana." % CombatRules.REST_MANA_COST
+	var reason := "Needs %d mana" % CombatRules.REST_MANA_COST
 	if mana_before != 12 - 2 * CombatRules.REST_MANA_COST:
 		return _fail("Two rests should spend %d mana." % (2 * CombatRules.REST_MANA_COST))
 	if not disabled:
 		return _fail("Rest should be disabled when current mana is below its cost.")
-	if not feedback.ends_with(reason):
-		return _fail("The feedback should say why Rest is disabled (\"%s\"), got \"%s\"." % [reason, feedback])
+	if caption != reason:
+		return _fail("The caption inside Rest should say why Rest is disabled (\"%s\"), got \"%s\"." % [reason, caption])
+	if feedback.contains(reason):
+		return _fail("The Rest reason should not be repeated in the feedback line: \"%s\"." % feedback)
 	if not unchanged:
 		return _fail("Rest without enough mana should change nothing.")
-	if not disabled_after_move or feedback_after_move != reason:
-		return _fail("After moving, only the Rest reason should remain, got \"%s\"." % feedback_after_move)
+	if not disabled_after_move or caption_after_move != reason or feedback_after_move != "":
+		return _fail("After moving, the feedback should be empty and the Rest reason stay inside Rest (feedback \"%s\", caption \"%s\")." % [feedback_after_move, caption_after_move])
 	return true
 
 ## Resting at full life and energy would only waste mana: disabled with a reason.
@@ -231,12 +237,13 @@ func _check_disabled_when_full() -> bool:
 	main.player_state["current_energy"] = int(main.player_state["energy"])
 	main._update_exploration_actions()
 	var disabled := bool(main.rest_button.disabled)
+	var caption := String(main.rest_hint_label.text)
 	var feedback := String(main.explore_feedback.text)
 	main._rest()
 	var mana := int(main.player_state["current_mana"])
 	_free_main(main)
-	if not disabled or feedback != "Life and energy are full.":
-		return _fail("At full life and energy Rest should be disabled with a reason, got \"%s\"." % feedback)
+	if not disabled or caption != "Life and energy full" or feedback != "":
+		return _fail("At full life and energy Rest should be disabled with its reason inside the button (caption \"%s\", feedback \"%s\")." % [caption, feedback])
 	if mana != 12:
 		return _fail("Rest at full life and energy should not spend mana.")
 	return true
@@ -267,13 +274,13 @@ func _check_spanish_text() -> bool:
 	var feedback := String(main.explore_feedback.text)
 	main.player_state["current_mana"] = 0
 	main._update_exploration_actions()
-	var reason := String(main.explore_feedback.text)
+	var reason := String(main.rest_hint_label.text)
 	main.player_state["current_mana"] = 12
 	main.player_state["current_life"] = int(main.player_state["life"])
 	main.player_state["current_energy"] = int(main.player_state["energy"])
 	main._show_explore_message("")
 	main._update_exploration_actions()
-	var full_reason := String(main.explore_feedback.text)
+	var full_reason := String(main.rest_hint_label.text)
 	var tutorial_body := TranslationServer.translate("TUTORIAL_REST_BODY")
 	main._select_locale("en")
 	_free_main(main)
@@ -282,9 +289,9 @@ func _check_spanish_text() -> bool:
 	var expected := "+%d de vida, +%d de energía, %s%d de maná" % [_level_one_life_gain(), _level_one_energy_gain(), MINUS_SIGN, CombatRules.REST_MANA_COST]
 	if feedback != expected:
 		return _fail("The Spanish rest result should be \"%s\", got \"%s\"." % [expected, feedback])
-	if not reason.ends_with("Para descansar necesitás %d de maná." % CombatRules.REST_MANA_COST):
+	if reason != "Necesitás %d de maná" % CombatRules.REST_MANA_COST:
 		return _fail("The Spanish missing-mana reason (voseo) is wrong: \"%s\"." % reason)
-	if full_reason != "Tenés la vida y la energía al máximo.":
+	if full_reason != "Vida y energía llenas":
 		return _fail("The Spanish full-status reason is wrong: \"%s\"." % full_reason)
 	if not tutorial_body.contains("vida máxima") or not tutorial_body.contains("energía máxima"):
 		return _fail("The Spanish tutorial Rest page should describe the fixed percentages: \"%s\"." % tutorial_body)

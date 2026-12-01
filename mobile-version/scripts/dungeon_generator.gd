@@ -17,8 +17,22 @@ const MONSTER_LEVELS_ABOVE_PLAYER_HIGH := 1
 ## Random stat points a monster receives per level above 1, rounded down over all levels
 ## (players receive 3 per level). A var so tools/playtest.gd can try alternatives.
 static var monster_points_per_level: float = 2.0
+## Monster levels MID_MONSTER_LEVEL_MIN to MID_MONSTER_LEVEL_MAX use
+## mid_monster_points_per_level instead (DNG-28): player levels 5-9 were too easy (about 90 %
+## of dungeons completed), and those players mostly meet monsters of these levels.
+## The rate applies to all of the monster's levels, like the base rate: a level-5 monster gets
+## floor(4 x 2.75) = 11 points instead of 8; levels up to 4 and from 10 keep the base rate.
+## The owner proposed 2.5; with all four DNG changes together it left levels 5-9 at about 80 %
+## completed, so 2.75 was measured and chosen (3.0 overshot to about 54 % with more deaths).
+const MID_MONSTER_LEVEL_MIN := 5
+const MID_MONSTER_LEVEL_MAX := 9
+## Points per level for mid-level monsters. A var so tools/playtest.gd can try alternatives.
+static var mid_monster_points_per_level: float = 2.75
 const EXPERIENCE_TEMPLATE_MULTIPLIER := 4
 const EXPERIENCE_PER_MONSTER_LEVEL := 0
+## Stat gained per random monster scaling point. Armor stays at 1 although players now get 2 per
+## point (DNG-27): doubling monster armor would make the player's attacks blocked more often,
+## the opposite of the user-test complaint about rounds where every attack is blocked.
 const STAT_GROWTH := {
 	"life": 5,
 	"mana": 4,
@@ -301,8 +315,15 @@ static func _normalize_monster_attack(attack: Dictionary) -> Dictionary:
 		"unlock_level": int(attack.get("unlock_level", 1)),
 	}
 
+## Random stat points a monster of `monster_level` receives: (level - 1) x its points-per-level
+## rate, rounded down. Levels MID_MONSTER_LEVEL_MIN..MAX use mid_monster_points_per_level.
+static func get_monster_scaling_points(monster_level: int) -> int:
+	var is_mid_level := monster_level >= MID_MONSTER_LEVEL_MIN and monster_level <= MID_MONSTER_LEVEL_MAX
+	var points_per_level := mid_monster_points_per_level if is_mid_level else monster_points_per_level
+	return floori(maxi(0, monster_level - 1) * points_per_level)
+
 static func _apply_monster_level_scaling(monster: Dictionary, rng: RandomNumberGenerator) -> void:
-	var points_to_assign: int = floori(maxi(0, int(monster.get("level", 1)) - 1) * monster_points_per_level)
+	var points_to_assign: int = get_monster_scaling_points(int(monster.get("level", 1)))
 	var stat_keys: Array[String] = ["life", "mana", "armor", "speed", "strength"]
 	for _index: int in range(points_to_assign):
 		var stat_key: String = stat_keys[rng.randi_range(0, stat_keys.size() - 1)]

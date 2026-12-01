@@ -20,6 +20,10 @@ func _init() -> void:
 	if not challenge_button.text.contains(tr("COMING_SOON")) or not shop_button.text.contains(tr("COMING_SOON")):
 		_fail("Unavailable game actions should be marked as coming soon.")
 		return
+	# DNG-36: they stay hidden on the hub until ready; the flag brings them back unchanged.
+	if challenge_button.visible != root.SHOW_COMING_SOON_ACTIONS or shop_button.visible != root.SHOW_COMING_SOON_ACTIONS:
+		_fail("Coming Soon actions should follow SHOW_COMING_SOON_ACTIONS (hidden until ready).")
+		return
 
 	settings_button.pressed.emit()
 	await process_frame

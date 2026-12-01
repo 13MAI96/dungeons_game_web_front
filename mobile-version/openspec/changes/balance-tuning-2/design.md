@@ -1,0 +1,33 @@
+## Context
+
+Four owner-approved balance changes from the DNG-15 progression check (`docs/progression-check-2026-11-26.md`). Every value was measured with the balance bot. The full tables, the noise estimate and the reproduction commands are in **`docs/balance-tuning-2026-12-01.md`**; this file keeps the decisions and the key numbers.
+
+Measurement: `tools/playtest.gd -- runs=40 games=10 seed=1` (400 runs per row, same seed for every candidate), allocations `default`, `balanced`, `strength`, `tank` and the new `armored`. Each change was first measured alone against the baseline, then all four together. Noise between seeds: about 0.5 run for level 2, 1 run for level 10, 8–10 points of completion inside a level band.
+
+| Rules (default allocation) | Runs to L2 / L3 / L5 / L10 | Level after 40 runs | Completed | Died | L5–9 completed | L10+ XP/run |
+|---|---|---|---|---|---|---|
+| Baseline | 4.3 / 8.1 / 13.5 / 23.3 | 16.5 | 74.0 % | 1.5 % | 91.8 % | 59.8 |
+| As proposed (70, +2, 2.5, 10 + 2 × level XP) | 3.1 / 6.8 / 11.4 / 18.9 | 21.7 | 74.8 % | 3.5 % | 86.7 % | 118.9 |
+| **Chosen (70, +2, 2.75, 12 XP)** | **3.2 / 6.5 / 11.4 / 20.8** | **18.6** | 74.8 % | 2.5 % | **76.6 %** | 73.4 |
+
+Balanced allocation, chosen rules: level 2 after 3.5 runs (baseline 5.1), level 10 after 22.2 (24.7), L5–9 completed 71.4 % (88.6 %), deaths 3.3 % (3.0 %).
+
+## Decisions
+
+1. **First level ends at 70 XP (DNG-26).** `get_experience_threshold(1)` returns `FIRST_LEVEL_EXPERIENCE_THRESHOLD` (70); levels 2–10 keep `level × EXPERIENCE_PER_LEVEL_THROUGH_TEN` (200, 300, … 1000), so the second level needs 130 XP. Alone, it brings level 2 from 4.3 to 3.3 runs and leaves level 10 at 22.9 (23.3). Saves keep the threshold they were written with, so `_load_game()` calls `CombatRules.sync_experience_threshold()`, which recomputes it from the level; an old level-1 save with 80 XP then offers the level-up.
+
+2. **Armor +2 per point; monsters stay at +1 (DNG-27).** `STAT_GROWTH["armor"]` = 2: each point now moves an attacker's d20 target by 1 (with `ATTRIBUTE_SCALE_DIVISOR` 2, a single +1 point did nothing on odd values). Monster scaling keeps its own `DungeonGenerator.STAT_GROWTH["armor"]` = 1. Doubling it would make the player's attacks blocked more often, against the user-test complaint. The player's blocked rate stayed flat in every allocation (default 26.3 → 25.0 %, tank 48.5 → 48.9 %).
+
+3. **Class armor growth keeps its proportion to the base.** Mage 1, Thief 2, Knight 4 (`data/player_classes.json` and `FALLBACK_PLAYER_CLASSES`). The Mage was designed at half the base (0.5, rounded up to 1 by the earlier whole-number fix); half of 2 is exactly 1, so it does not change. The Thief keeps "same as base" (1 → 2), the Knight "double" (2 → 4). The Knight's automatic increment is multiplied by the base growth, so it becomes +2 armor every 2 levels.
+
+4. **DNG-27 target not reached; alternatives proposed, not implemented.** The tank build is unchanged by +2 (5–7 % completed against about 70 % for balanced). It does not die; 42–58 % of its runs end out of energy, because fight length depends on Strength, not Armor. No Armor value fixes that, and +2 does not overshoot or make the tank dominant. The doc proposes three options for the owner: accept that builds need Strength and re-target DNG-27 on an Armor-leaning mixed build (`allocation=armored`), refund 1 energy when armour blocks a monster attack, or make Armor lower the energy cost of fighting.
+
+5. **Monster levels 5–9 use 2.75 points per level, not 2.5 (DNG-28).** `get_monster_scaling_points(level)` uses `mid_monster_points_per_level` for monster levels `MID_MONSTER_LEVEL_MIN`–`MID_MONSTER_LEVEL_MAX` (5–9), over all of the monster's levels (level 5 gets 11 points, level 9 gets 22, level 10 stays at 18). Alone, 2.5 lowered L5–9 completion only from 92 % to 87 %; with all four changes it was 79–87 %. 3.0 overshot (54 %, L5–9 deaths 1 → 5 %). 2.75 gives 76.6 % (default) and 71.4 % (balanced), with L5–9 deaths still about 1 %. That is the owner's intent ("toward about 70 %, without a sharp rise in deaths"), with the smallest step above the proposed value. Side effect: a level-9 monster (22 points) is stronger than a level-10 one (18), which players of levels 10–12 can meet; the doc lists the alternative if it shows in play.
+
+6. **Treasure success: 12 run XP flat and 10 % energy (DNG-32).** The trap chance stays (`QUEST_SUCCESS_ROLL` 10). A level-scaled reward (10 + 2 × level) was measured first: it nearly doubled XP per run from level 10 (59.8 → 109.2 alone, 118.9 combined) and brought level 10 four runs earlier, because monster XP does not scale and level-10 dungeons hold 3 treasures. A flat 12 XP (2.4 × the old 5, about two monster kills) plus `QUEST_REWARD_ENERGY_PERCENT` (10 % of maximum energy, which more than repays the 1-energy opening cost) keeps the treasure clearly worth the risk. It still moves level 10 about 2.5 runs earlier (alone: 23.3 → 20.9; with all changes: 20.8), because each success is worth 7 XP more and level-10 dungeons hold 3 treasures. This is reported to the owner; `QUEST_REWARD_EXPERIENCE` is the knob if level 10 should stay at ~23 runs.
+
+7. **Treasure messages state the numbers.** `resolve_quest()` reports `experience_gained`, `energy_restored` (after the cap) and `life_lost`. `main.format_treasure_result()` fills the `COMBAT_QUEST_SUCCESS` / `COMBAT_QUEST_TRAP` strings, which now use named placeholders: "Treasure! +{xp} run XP, +{energy} energy" and "It was a trap: −{life} life" (Spanish: "¡Tesoro! +{xp} de XP de expedición, +{energy} de energía", "Era una trampa: −{life} de vida"). The trap text is also the damage overlay text. The minus sign is U+2212, like the Rest result. The how-to-play treasure sentence takes the reward and energy percent from the constants.
+
+8. **Bot instrumentation.** `tools/playtest_bot.gd` reads each fight round from the fight log and counts player-blocked, monster-blocked and both-blocked rounds, overall and per level band, plus treasures and traps. It only observes: `default` results with unchanged rules are identical before and after the instrumentation. `tools/playtest.gd` accepts `mid_monster_points=` next to `monster_points=`.
+
+9. **`tests/verify_balance.gd` thresholds unchanged.** Final: completed 61.1 % (baseline 48.6 %), died 2.8 % (2.8 %), out of energy 5.6 % (4.2 %), level 2 after 3.3 runs (4.8). The targets moved in the direction the gate already allows. Tests that hard-coded the level-1 threshold of 100 (`verify_combat_rules`, `verify_retreat_feedback`, `verify_ui_assets`) or the old treasure reward (`verify_location_effects`) were updated to the new rule.

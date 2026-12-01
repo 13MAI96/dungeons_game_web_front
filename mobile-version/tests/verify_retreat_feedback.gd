@@ -11,9 +11,10 @@ const CombatRules := preload("res://scripts/combat_rules.gd")
 const DungeonGenerator := preload("res://scripts/dungeon_generator.gd")
 const TEST_SAVE_PATH := "user://verify_retreat_feedback.json"
 const TEST_SETTINGS_PATH := "user://verify_retreat_feedback.cfg"
-## English and Spanish caption of the disabled Retreat button.
-const ENGLISH_HINT := "Return to the green entrance to retreat"
-const SPANISH_HINT := "Volvé a la entrada verde para retirarte"
+## English and Spanish caption of the disabled Retreat button one step from the entrance. Since
+## DNG-29 it also gives the way back: 1 step, plus Retreat's own energy (1 + 1 energy).
+const ENGLISH_HINT := "Retreat at the green entrance: 1 step · 2 energy"
+const SPANISH_HINT := "Retirate en la entrada verde: 1 paso · 2 energía"
 
 func _init() -> void:
 	_reset_files()
@@ -163,20 +164,27 @@ func _check_hint_keeps_map_size() -> bool:
 		return _fail("The Retreat reason should not change the map cell size (%d -> %d)." % [size_on_entrance, size_away])
 	return true
 
-## The Retreat reason has its own caption: the feedback line keeps only action messages and
-## the Rest reason (DNG-16), so both reasons can be read at once.
+## The Retreat reason has its own caption under the Rest/Retreat row and the Rest reason is
+## shown inside the Rest button (DNG-36); the feedback line keeps only action messages, so both
+## reasons can be read at once and neither is mixed into the feedback.
 func _check_hint_does_not_mix_with_rest_feedback() -> bool:
 	var main: Control = await _main_in_dungeon(3, 1)
 	main.move_player("right")
 	main.player_state["current_mana"] = 0
 	main._update_exploration_actions()
+	await process_frame
 	var feedback := String(main.explore_feedback.text)
 	var hint := String(main.retreat_hint_label.text)
+	var rest_hint := String(main.rest_hint_label.text)
+	var rest_hint_in_button: bool = main.rest_button.get_global_rect().encloses(main.rest_hint_label.get_global_rect())
 	_free_main(main)
 	if feedback.contains(ENGLISH_HINT):
 		return _fail("The Retreat reason should not be written in the feedback line: \"%s\"." % feedback)
-	if feedback != "Rest needs %d mana." % CombatRules.REST_MANA_COST or hint != ENGLISH_HINT:
-		return _fail("Both reasons should be visible (feedback \"%s\", retreat \"%s\")." % [feedback, hint])
+	var rest_reason := "Needs %d mana" % CombatRules.REST_MANA_COST
+	if feedback != "" or hint != ENGLISH_HINT or rest_hint != rest_reason:
+		return _fail("Both reasons should be in their captions (feedback \"%s\", rest \"%s\", retreat \"%s\")." % [feedback, rest_hint, hint])
+	if not rest_hint_in_button:
+		return _fail("The Rest reason should be drawn inside the Rest button.")
 	return true
 
 ## A real tap on the disabled Retreat button does nothing: the run goes on.
@@ -275,7 +283,8 @@ func _check_summary_with_progress() -> bool:
 	var total := int(main.player_state["current_experience"])
 	var dungeon_experience := int(main.player_state["dungeon_experience"])
 	_free_main(main)
-	var expected := "You returned safely from the dungeon.\n+47 run XP added to your level XP.\nLevel XP: 67 / 100 (33 more for level 2)."
+	# Level 1 ends at 70 XP (DNG-26).
+	var expected := "You returned safely from the dungeon.\n+47 run XP added to your level XP.\nLevel XP: 67 / 70 (3 more for level 2)."
 	if title != "Expedition ended" or message != expected:
 		return _fail("The retreat result should be \"%s\", got \"%s\" / \"%s\"." % [expected, title, message])
 	if total != 67 or dungeon_experience != 0:
@@ -287,7 +296,7 @@ func _check_summary_without_experience() -> bool:
 	var main: Control = await _main_in_dungeon(3, 1)
 	var message := _retreat_with(main, 0, 0)
 	_free_main(main)
-	var expected := "You returned safely from the dungeon.\nYou earned no run XP in this expedition.\nLevel XP: 0 / 100 (100 more for level 2)."
+	var expected := "You returned safely from the dungeon.\nYou earned no run XP in this expedition.\nLevel XP: 0 / 70 (70 more for level 2)."
 	if message != expected:
 		return _fail("An empty run should say no experience was earned: \"%s\"." % message)
 	return true
@@ -327,7 +336,7 @@ func _check_spanish_text() -> bool:
 	_free_main(main)
 	if hint != SPANISH_HINT:
 		return _fail("The Spanish Retreat reason should be \"%s\", got \"%s\"." % [SPANISH_HINT, hint])
-	var expected := "Regresaste a salvo de la mazmorra.\nSe sumaron +47 de XP de expedición a tu XP de nivel.\nXP de nivel: 67 / 100 (faltan 33 para el nivel 2)."
+	var expected := "Regresaste a salvo de la mazmorra.\nSe sumaron +47 de XP de expedición a tu XP de nivel.\nXP de nivel: 67 / 70 (faltan 3 para el nivel 2)."
 	if message != expected:
 		return _fail("The Spanish retreat result should be \"%s\", got \"%s\"." % [expected, message])
 	return true

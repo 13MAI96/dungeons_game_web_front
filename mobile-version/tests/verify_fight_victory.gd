@@ -189,7 +189,7 @@ func _check_last_energy_kill_shows_depletion_only() -> bool:
 func _check_delayed_warning_waits_for_victory() -> bool:
 	var main: Control = await _main_in_encounter(2)
 	main._fight()
-	main._show_low_energy_warning("late warning")
+	main._show_run_warning(main.tr("LOW_ENERGY_TITLE"), "late warning")
 	var victory_kept: bool = main.fight_victory_modal.visible and not main.game_result_modal.visible
 	main._hide_fight_victory()
 	var warning_after: bool = main.game_result_modal.visible and main.game_result_message.text == "late warning"

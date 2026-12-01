@@ -46,13 +46,17 @@ func _init() -> void:
 	root._collect_treasure()
 	await process_frame
 
-	if int(root.player_state["current_energy"]) != energy_before_quest_move - 2:
-		push_error("Quest should consume 1 energy.")
+	# A successful treasure costs 1 energy and then refills a share of maximum energy (DNG-32).
+	var max_energy := int(root.player_state["energy"])
+	var energy_refill := roundi(float(max_energy * CombatRules.QUEST_REWARD_ENERGY_PERCENT) / 100.0)
+	if int(root.player_state["current_energy"]) != mini(energy_before_quest_move - 2 + energy_refill, max_energy):
+		push_error("Quest should consume 1 energy and a success should refill %d energy." % energy_refill)
 		quit(1)
 		return
 
-	if int(root.player_state["current_experience"]) != 5:
-		push_error("Quest success should grant 5 experience.")
+	var treasure_experience := CombatRules.QUEST_REWARD_EXPERIENCE
+	if int(root.player_state["current_experience"]) != treasure_experience:
+		push_error("Quest success should grant %d experience." % treasure_experience)
 		quit(1)
 		return
 
@@ -65,6 +69,9 @@ func _init() -> void:
 	root.current_location["type"] = "EMPTY"
 	root.rest_button.disabled = true
 	root.dungeon_exit_pending = false
+	# The treasure refill can bring energy back to full, and Rest is blocked at full life and
+	# energy (DNG-16); spend one energy so this check is only about the exit state.
+	root.player_state["current_energy"] = int(root.player_state["energy"]) - 1
 	root._update_exploration_actions()
 	if root.rest_button.disabled:
 		push_error("Rest should be re-enabled on an empty tile when a new active dungeon is not exiting.")

@@ -13,6 +13,8 @@ const Tutorial := preload("res://scripts/tutorial.gd")
 const CombatFeedback := preload("res://scripts/combat_feedback.gd")
 const FightLog := preload("res://scripts/fight_log.gd")
 const DamageNumbers := preload("res://scripts/damage_numbers.gd")
+## Shortest known path back to the entrance and the energy it needs (DNG-29).
+const DungeonPaths := preload("res://scripts/dungeon_paths.gd")
 
 const LOCALE_ENGLISH := "en"
 const LOCALE_SPANISH := "es"
@@ -30,7 +32,7 @@ const EXIT_KEY := "NEW_GAME_EXIT"
 const REST_KEY := "EXPLORE_REST_WITH_COST"
 ## Result line after resting, with the real points gained and spent (DNG-16).
 const REST_RESULT_KEY := "EXPLORE_REST_RESULT"
-## Reasons shown under the map while Rest is disabled, by CombatRules.REST_BLOCKED_* reason.
+## Reasons shown inside the Rest button while it is disabled, by CombatRules.REST_BLOCKED_* reason.
 const REST_BLOCKED_KEYS := {
 	CombatRules.REST_BLOCKED_NO_MANA: "EXPLORE_REST_NEEDS_MANA",
 	CombatRules.REST_BLOCKED_FULL: "EXPLORE_REST_NOT_NEEDED",
@@ -56,12 +58,45 @@ const LOW_ENERGY_TITLE_KEY := "LOW_ENERGY_TITLE"
 const LOW_ENERGY_MESSAGE_KEY := "LOW_ENERGY_MESSAGE"
 ## Variant used when the run has not earned dungeon experience yet (nothing to lose but the run).
 const LOW_ENERGY_MESSAGE_NO_EXPERIENCE_KEY := "LOW_ENERGY_MESSAGE_NO_EXPERIENCE"
-## Delay before the warning when a short feedback overlay (0.8 s) is still visible.
+## Delay before a run-safety warning (low energy, low life, turn back) when a short feedback
+## overlay (0.8 s) is still visible.
 const LOW_ENERGY_WARNING_DELAY_SECONDS := 0.85
 ## The warning fires when current energy drops to this percentage of maximum energy or below.
 const LOW_ENERGY_WARNING_PERCENT := 25
 ## Flag stored in the dungeon dictionary (saved with the run) so the warning shows once per run.
 const LOW_ENERGY_WARNED_FLAG := "low_energy_warned"
+## One-time low-life warning (DNG-31): title, and message with the life left / run XP at risk
+## (named placeholders {life}, {experience}).
+const LOW_LIFE_TITLE_KEY := "LOW_LIFE_TITLE"
+const LOW_LIFE_MESSAGE_KEY := "LOW_LIFE_MESSAGE"
+## Variant used when the run has not earned run XP yet.
+const LOW_LIFE_MESSAGE_NO_EXPERIENCE_KEY := "LOW_LIFE_MESSAGE_NO_EXPERIENCE"
+## Advice line of the low-life warning when Rest can be used right now.
+const LOW_LIFE_ADVICE_REST_KEY := "LOW_LIFE_ADVICE_REST"
+## Advice line of the low-life warning when Rest is not affordable (not enough mana).
+const LOW_LIFE_ADVICE_NO_REST_KEY := "LOW_LIFE_ADVICE_NO_REST"
+## The low-life warning fires when current life drops to this percentage of maximum life or below.
+const LOW_LIFE_WARNING_PERCENT := 30
+## Flag stored in the dungeon dictionary (saved with the run) so the low-life warning shows once.
+const LOW_LIFE_WARNED_FLAG := "low_life_warned"
+## One-time "turn back now" warning (DNG-29): title, and message with the energy needed to get
+## out, the energy left and the run XP at risk ({cost}, {energy}, {experience}).
+const TURN_BACK_TITLE_KEY := "TURN_BACK_TITLE"
+const TURN_BACK_MESSAGE_KEY := "TURN_BACK_MESSAGE"
+## Variant used when the run has not earned run XP yet.
+const TURN_BACK_MESSAGE_NO_EXPERIENCE_KEY := "TURN_BACK_MESSAGE_NO_EXPERIENCE"
+## Flag stored in the dungeon dictionary (saved with the run) so "turn back now" shows once.
+const TURN_BACK_WARNED_FLAG := "turn_back_warned"
+## Safety margin, in steps, between the energy left and the energy needed to get out. At or
+## under it the return cost turns to the warning colour and "turn back now" is shown.
+const RETURN_COST_MARGIN_STEPS := 2
+## Retreat caption away from the entrance with the way back: "Retreat at the green entrance:
+## 6 steps · 7 energy" ({steps}, {energy}); the singular variant is used for one step.
+const RETURN_COST_KEY := "EXPLORE_RETURN_COST"
+const RETURN_COST_ONE_STEP_KEY := "EXPLORE_RETURN_COST_ONE_STEP"
+## Colour of the return cost caption while energy is within the safety margin of the cost.
+## A lighter UiTheme.DANGER, so the small caption stays readable on the dark background.
+const RETURN_COST_WARNING_COLOR := Color("e2735a")
 ## Taps that arrive this soon after a screen, modal or overlay change are ignored, so a fast
 ## second tap meant for the previous screen cannot trigger a button on the new one (DNG-9).
 const SCREEN_CHANGE_INPUT_COOLDOWN_MSEC := 300
@@ -106,6 +141,25 @@ const RESULT_RETREATED_LEVEL_READY_KEY := "RESULT_RETREATED_LEVEL_READY"
 const RETREAT_BLOCKED_KEY := "EXPLORE_RETREAT_ENTRANCE_ONLY"
 ## Fixed height of the Retreat reason caption: one CaptionLabel line, reserved even when empty.
 const RETREAT_HINT_HEIGHT := 18
+## Font size of the Rest reason caption drawn inside the bottom of the Rest button (DNG-36), and
+## of the monsters-left chip (DNG-34).
+const ACTION_HINT_FONT_SIZE := UiTheme.FONT_STAT
+## Height of the Rest reason caption inside the Rest button: one ACTION_HINT_FONT_SIZE line.
+const REST_HINT_HEIGHT := 17
+## Space between the Rest reason caption and the bottom border of the Rest button.
+const REST_HINT_BOTTOM_GAP := 4
+## Hub actions that are not implemented yet (Challenge Dungeon, Shop) are hidden until they are
+## ready (DNG-36). Set to true to show them again, disabled and marked Coming Soon.
+const SHOW_COMING_SOON_ACTIONS := false
+## Exploration HUD counter of the monsters still alive: "Monsters left: N" (DNG-34).
+const MONSTERS_LEFT_KEY := "HUD_MONSTERS_LEFT"
+## StatHelp topic opened by tapping the counter: how a dungeon is completed.
+const MONSTERS_LEFT_HELP_TOPIC := "monsters_left"
+## Height of the monsters-left chip. It sits on the top edge of the HUD card, half above it, so
+## it uses the card's existing top margin and adds no height to the HUD (the map keeps its size).
+const MONSTERS_LEFT_CHIP_HEIGHT := 20
+## Distance from the right edge of the HUD card to the chip (clear of the rounded corner).
+const MONSTERS_LEFT_CHIP_INSET := 16
 const RESULT_ENDED_TITLE_KEY := "RESULT_ENDED_TITLE"
 const RESULT_DEFEAT_TITLE_KEY := "RESULT_DEFEAT_TITLE"
 const RESULT_GAME_OVER_TITLE_KEY := "RESULT_GAME_OVER_TITLE"
@@ -133,6 +187,9 @@ const DIRECTION_TOOLTIP_KEYS := {
 }
 ## Settings button that reopens the "how to play" tutorial.
 const SETTINGS_HOW_TO_PLAY_KEY := "SETTINGS_HOW_TO_PLAY"
+## Treasure result lines; they take the real amounts as {xp}, {energy} and {life} (DNG-32).
+const TREASURE_SUCCESS_KEY := "COMBAT_QUEST_SUCCESS"
+const TREASURE_TRAP_KEY := "COMBAT_QUEST_TRAP"
 ## Level Up stat guide: card title and the "+N per point" growth line of each stat.
 const ALLOCATION_GUIDE_TITLE_KEY := "LEVEL_ALLOCATION_GUIDE_TITLE"
 const ALLOCATION_GUIDE_GROWTH_KEY := "LEVEL_ALLOCATION_GUIDE_GROWTH"
@@ -321,8 +378,16 @@ var hub_level_label: Label
 ## Hub caption under the level: starting points, class unlock level or class ready (DNG-15).
 var hub_progression_hint_label: Label
 var map_player_marker: Panel
-## Caption under the Rest/Retreat row that says why Retreat is disabled (DNG-17).
+## Caption under the Rest/Retreat row that says why Retreat is disabled (DNG-17) and how far
+## the entrance is in steps and energy (DNG-29).
 var retreat_hint_label: Label
+## Caption inside the bottom of the disabled Rest button that says why Rest is disabled (DNG-36).
+var rest_hint_label: Label
+## Disabled Rest button style with room for rest_hint_label under the label (see _add_rest_hint).
+var rest_disabled_with_reason_style: StyleBoxFlat
+## Chip on the exploration HUD card with the monsters still alive (DNG-34) and its text.
+var monsters_left_chip: PanelContainer
+var monsters_left_label: Label
 ## True while a game (new or loaded) is in progress; controls saving when the app is backgrounded.
 var session_active: bool = false
 var save_failure_reported: bool = false
@@ -367,8 +432,9 @@ var fight_victory_modal: ColorRect
 var fight_victory_title: Label
 var fight_victory_message: Label
 var fight_victory_continue_button: Button
-## Low-energy warning raised while the fight victory screen was open; shown when it is dismissed.
-var low_energy_warning_after_victory: String = ""
+## Run-safety warning ({"title", "message"}) raised while the fight victory screen was open;
+## shown when it is dismissed. Empty when nothing is waiting.
+var run_warning_after_victory: Dictionary = {}
 ## Last attacks of the current encounter, above the Fight button (DNG-13).
 var fight_log: FightLog
 ## Layer for the damage numbers that float over the fighters' portraits (DNG-13).
@@ -488,10 +554,13 @@ func _apply_menu_text() -> void:
 	shop_button.text = "%s — %s" % [tr(SHOP_KEY), tr(COMING_SOON_KEY)]
 	challenge_dungeon_button.disabled = true
 	shop_button.disabled = true
+	_apply_coming_soon_visibility()
 	exit_button.text = tr(EXIT_KEY)
 	rest_button.text = tr(REST_KEY) % str(CombatRules.REST_MANA_COST)
 	retreat_button.text = tr(RETREAT_KEY)
 	_update_retreat_hint()
+	_update_rest_hint()
+	_update_monsters_left()
 	collect_treasure_button.text = tr(COLLECT_TREASURE_KEY)
 	fight_button.text = tr(FIGHT_KEY)
 	flee_button.text = tr(FLEE_KEY)
@@ -531,6 +600,13 @@ func _apply_menu_text() -> void:
 	_apply_direction_tooltips()
 	_update_hub_header()
 	_update_allocation_hints()
+
+## Shows or hides the Coming Soon hub actions (Challenge Dungeon, Shop) following
+## SHOW_COMING_SOON_ACTIONS. Hidden buttons keep their text and disabled state, so turning the
+## flag on brings them back exactly as before (DNG-36).
+func _apply_coming_soon_visibility() -> void:
+	challenge_dungeon_button.visible = SHOW_COMING_SOON_ACTIONS
+	shop_button.visible = SHOW_COMING_SOON_ACTIONS
 
 func _apply_player_stats() -> void:
 	_populate_stat_bars(stats_column, PLAYER_STATS, player_state, true)
@@ -686,6 +762,8 @@ func _load_game() -> void:
 		return
 	player_state = (result["player"] as Dictionary).duplicate(true)
 	CombatRules.refresh_player_attacks(player_state)
+	# Saves keep the threshold they were written with; use the current rule (DNG-26).
+	CombatRules.sync_experience_threshold(player_state)
 	session_active = true
 	_apply_player_stats()
 	var run := result.get("run", {}) as Dictionary
@@ -963,7 +1041,7 @@ func move_player(direction: String) -> void:
 
 	if DungeonGenerator.is_monster_alive(current_location):
 		_show_monster_encounter(current_location)
-	_warn_if_energy_low()
+	_warn_about_run_safety()
 	_persist_run_checkpoint()
 
 func _show_dungeon_explore_view() -> void:
@@ -971,6 +1049,7 @@ func _show_dungeon_explore_view() -> void:
 	_update_exploration_actions()
 	if not dungeon.is_empty():
 		_render_map()
+	_update_monsters_left()
 
 func _show_monster_encounter(location: Dictionary) -> void:
 	active_monster_location = location
@@ -1057,6 +1136,8 @@ func _render_map() -> void:
 				cell.add_child(map_player_marker)
 			map_grid.add_child(cell)
 			map_cells.append(cell)
+	# The map is redrawn after every move, kill and load, so the counter follows the dungeon.
+	_update_monsters_left()
 
 ## True for the entrance cell once the player has seen it (always, since every run starts there).
 func _is_visible_entrance(location: Dictionary) -> bool:
@@ -1337,7 +1418,7 @@ func _fight() -> void:
 		_show_dungeon_explore_view()
 		_show_explore_message("")
 		_show_fight_victory(defeated_monster, experience_gained)
-		_warn_if_energy_low()  # Waits for the victory screen to be dismissed.
+		_warn_about_run_safety()  # Waits for the victory screen to be dismissed.
 		_persist_run_checkpoint()
 		return
 
@@ -1347,7 +1428,7 @@ func _fight() -> void:
 	if int(player_state.get("current_life", 0)) < previous_life:
 		_show_damage_overlay(_damage_overlay_message(round_entries, result))
 	_update_monster_encounter()
-	_warn_if_energy_low()
+	_warn_about_run_safety()
 	_persist_run_checkpoint()
 
 func _apply_current_location_effect() -> void:
@@ -1390,7 +1471,7 @@ func _get_rest_block_hint() -> String:
 		return ""
 	var hint := tr(String(REST_BLOCKED_KEYS[reason]))
 	if reason == CombatRules.REST_BLOCKED_NO_MANA:
-		return hint % str(CombatRules.REST_MANA_COST)  # "Rest needs 5 mana."
+		return hint % str(CombatRules.REST_MANA_COST)  # "Needs 5 mana"
 	return hint
 
 ## Sets the message of the last exploration action and refreshes the feedback label.
@@ -1398,29 +1479,73 @@ func _show_explore_message(message: String) -> void:
 	explore_message = message
 	_refresh_explore_feedback()
 
-## Feedback label under the map: the last action message, then (on its own line) why Rest is
-## disabled, so the player always knows why the button cannot be pressed.
+## Feedback label under the map: only the message of the last action. Why Rest is disabled is
+## shown inside the Rest button (DNG-36), so it does not read like a stale message.
 func _refresh_explore_feedback() -> void:
 	if is_instance_valid(explore_feedback):
-		explore_feedback.text = _join_lines([explore_message, _get_rest_block_hint()])
+		explore_feedback.text = explore_message
 
-## Localized reason why Retreat is disabled ("Return to the green entrance to retreat"), or "" when
-## the player stands on the entrance, is not in a dungeon, or the run is ending.
+## Shows the Rest reason inside the disabled Rest button and moves the button label up to make
+## room for it; with no reason the button looks as before (DNG-36).
+func _update_rest_hint() -> void:
+	if not is_instance_valid(rest_hint_label):
+		return
+	var hint := _get_rest_block_hint()
+	rest_hint_label.text = hint
+	rest_hint_label.visible = hint != ""
+	if hint != "":
+		rest_button.add_theme_stylebox_override("disabled", rest_disabled_with_reason_style)
+	else:
+		rest_button.remove_theme_stylebox_override("disabled")
+
+## Localized reason why Retreat is disabled, or "" when the player stands on the entrance, is not
+## in a dungeon, or the run is ending. Away from the entrance it also says how far the entrance
+## is (DNG-29): "Retreat at the green entrance: 6 steps · 7 energy". Without a known walkable path
+## (never expected: the player always came from the entrance) it falls back to "Return to the
+## green entrance to retreat" (DNG-17).
 func _get_retreat_block_hint() -> String:
 	if dungeon_exit_pending or dungeon.is_empty() or current_location.is_empty():
 		return ""
 	if current_location.get("type") == DungeonGenerator.LOCATION_ENTRANCE:
 		return ""
-	return tr(RETREAT_BLOCKED_KEY)
+	var steps := get_steps_to_entrance()
+	if steps == DungeonPaths.NO_PATH:
+		return tr(RETREAT_BLOCKED_KEY)
+	var key := RETURN_COST_ONE_STEP_KEY if steps == 1 else RETURN_COST_KEY
+	return tr(key).format({"steps": steps, "energy": DungeonPaths.return_energy_cost(steps)})
 
-## Shows the Retreat reason in its caption (empty when Retreat can be used).
+## Moves on the shortest known walkable path from the player to the entrance (0 on the
+## entrance), or DungeonPaths.NO_PATH when there is no run or no such path.
+func get_steps_to_entrance() -> int:
+	if dungeon.is_empty() or current_location.is_empty():
+		return DungeonPaths.NO_PATH
+	return DungeonPaths.steps_to_entrance(dungeon, current_location)
+
+## True when the player is away from the entrance and the energy left is at most the energy
+## needed to walk back and Retreat plus RETURN_COST_MARGIN_STEPS steps (or already below it).
+func is_return_energy_tight() -> bool:
+	var steps := get_steps_to_entrance()
+	if steps <= 0:
+		return false  # On the entrance, or no known path.
+	var margin := RETURN_COST_MARGIN_STEPS * CombatRules.ENERGY_MOVE_COST
+	return int(player_state.get("current_energy", 0)) <= DungeonPaths.return_energy_cost(steps) + margin
+
+## Shows the Retreat reason and the way back in its caption (empty when Retreat can be used),
+## in the warning colour while the energy left is tight for the way back.
 func _update_retreat_hint() -> void:
-	if is_instance_valid(retreat_hint_label):
-		retreat_hint_label.text = _get_retreat_block_hint()
+	if not is_instance_valid(retreat_hint_label):
+		return
+	retreat_hint_label.text = _get_retreat_block_hint()
+	if retreat_hint_label.text != "" and is_return_energy_tight():
+		retreat_hint_label.add_theme_color_override("font_color", RETURN_COST_WARNING_COLOR)
+	else:
+		retreat_hint_label.remove_theme_color_override("font_color")
 
-## Caption under the Rest/Retreat row for the Retreat reason (DNG-17). It has its own line, apart
-## from the feedback label, so the reason is always visible next to the button. It never wraps
-## and keeps its height when empty, so the map cell size does not change when it appears.
+## Caption under the Rest/Retreat row for the Retreat reason (DNG-17) and the way back to the
+## entrance (DNG-29). It has its own line, apart from the feedback label, so the reason is always
+## visible next to the button. It never wraps and keeps its height when empty, so the map cell
+## size does not change when it appears: the return cost reuses this reserved line instead of
+## adding a row, which would shrink the height-limited map cells.
 func _add_retreat_hint() -> void:
 	retreat_hint_label = _create_label("RetreatHint", &"CaptionLabel", false)
 	retreat_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -1432,6 +1557,31 @@ func _add_retreat_hint() -> void:
 	var secondary_actions := stack.get_node("ExploreSecondaryActions")
 	stack.add_child(retreat_hint_label)
 	stack.move_child(retreat_hint_label, secondary_actions.get_index() + 1)
+
+## Caption with the Rest reason drawn inside the Rest button, under its label (DNG-36). The
+## Retreat caption under the Rest/Retreat row is taken by the Retreat reason and its distance to
+## the entrance, so the Rest reason uses the bottom of its own button: no new line, the map keeps
+## its size. While a reason is shown, the disabled style gets a larger bottom margin so the
+## button label moves up and the two never overlap; the button keeps its size.
+func _add_rest_hint() -> void:
+	rest_hint_label = _create_label("RestHint", &"CaptionLabel", false)
+	rest_hint_label.add_theme_font_size_override("font_size", ACTION_HINT_FONT_SIZE)
+	rest_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rest_hint_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	rest_hint_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	rest_hint_label.clip_text = true
+	rest_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Anchored along the bottom edge of the button, inside its border.
+	rest_hint_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	rest_hint_label.offset_left = 4
+	rest_hint_label.offset_right = -4
+	rest_hint_label.offset_top = -(REST_HINT_HEIGHT + REST_HINT_BOTTOM_GAP)
+	rest_hint_label.offset_bottom = -REST_HINT_BOTTOM_GAP
+	rest_hint_label.visible = false
+	rest_button.add_child(rest_hint_label)
+	rest_disabled_with_reason_style = (rest_button.get_theme_stylebox("disabled") as StyleBoxFlat).duplicate()
+	rest_disabled_with_reason_style.content_margin_top = 2
+	rest_disabled_with_reason_style.content_margin_bottom = REST_HINT_HEIGHT + REST_HINT_BOTTOM_GAP
 
 ## Collect Treasure sits on top of the exploration feedback line (DNG-20). The feedback line
 ## always keeps at least one button height, so showing or hiding the button never moves or
@@ -1457,7 +1607,8 @@ func _collect_treasure() -> void:
 	var previous_life := int(player_state.get("current_life", 0))
 	var result: Dictionary = CombatRules.resolve_quest(player_state, current_location, next_quest_roll)
 	next_quest_roll = -1.0
-	_show_explore_message(tr(String(result.get("message_key", "COMBAT_QUEST_TRAP"))))
+	var treasure_message := format_treasure_result(result)
+	_show_explore_message(treasure_message)
 	_render_map()
 	_update_direction_buttons()
 	_update_exploration_actions()
@@ -1466,9 +1617,19 @@ func _collect_treasure() -> void:
 	if _exit_dungeon_if_player_depleted():
 		return
 	if int(player_state.get("current_life", 0)) < previous_life:
-		_show_damage_overlay(tr(String(result.get("message_key", "COMBAT_QUEST_TRAP"))))
-	_warn_if_energy_low()
+		_show_damage_overlay(treasure_message)
+	_warn_about_run_safety()
 	_persist_run_checkpoint()
+
+## Treasure result line with the real amounts from resolve_quest() (DNG-32):
+## "Treasure! +12 run XP, +3 energy" on success, "It was a trap: −2 life" on a trap.
+func format_treasure_result(result: Dictionary) -> String:
+	if bool(result.get("success", false)):
+		return tr(TREASURE_SUCCESS_KEY).format({
+			"xp": int(result.get("experience_gained", 0)),
+			"energy": int(result.get("energy_restored", 0)),
+		})
+	return tr(TREASURE_TRAP_KEY).format({"life": int(result.get("life_lost", CombatRules.QUEST_FAILURE_DAMAGE))})
 
 func _exit_dungeon_if_player_depleted() -> bool:
 	if int(player_state.get("current_life", 0)) > 0 and int(player_state.get("current_energy", 0)) > 0:
@@ -1510,46 +1671,122 @@ func _join_lines(lines: Array) -> String:
 			kept.append(String(line))
 	return "\n".join(kept)
 
-## Shows a one-time warning per run when energy falls to LOW_ENERGY_WARNING_PERCENT or below,
-## telling the player that running out ends the run and loses the dungeon experience.
-## Call after any in-dungeon action that may spend energy, once depletion has been handled.
-func _warn_if_energy_low() -> void:
-	if dungeon.is_empty() or dungeon_exit_pending or bool(dungeon.get(LOW_ENERGY_WARNED_FLAG, false)):
+# --- Run-safety warnings (DNG-4, DNG-29, DNG-31) -----------------------------------------
+#
+# Three one-time-per-run warnings, each with a flag stored in the dungeon dictionary (saved with
+# the run, read with a false default so older saves without the flag still load):
+#   1. "Turn back now" (DNG-29): energy is just enough to walk back to the entrance and Retreat.
+#   2. Low life (DNG-31): life at LOW_LIFE_WARNING_PERCENT of maximum or below.
+#   3. Low energy (DNG-4): energy at LOW_ENERGY_WARNING_PERCENT of maximum or below.
+# One action shows at most one of them, in that priority order: turn back is the most urgent and
+# actionable, life can end the run in a single hit, and low energy is the earliest, broadest hint.
+# A warning that loses the tie is not marked as shown, so it appears after the next action that
+# still meets its condition. "Turn back now" also covers low energy (its message states the
+# energy left and the run XP at risk), so it marks the low-energy warning as shown too.
+# Run results always win: a dungeon completion, a death or an energy depletion returns before
+# these checks, and a fight victory result is shown first with the warning after its Continue.
+
+## Checks the run-safety warnings after an in-dungeon action that may spend life or energy (call
+## it once depletion has been handled) and shows the most urgent one not shown yet in this run.
+func _warn_about_run_safety() -> void:
+	if dungeon.is_empty() or dungeon_exit_pending:
 		return
+	for build_warning: Callable in [_build_turn_back_warning, _build_low_life_warning, _build_low_energy_warning]:
+		var warning: Dictionary = build_warning.call()
+		if warning.is_empty():
+			continue
+		for flag: String in warning["flags"]:
+			dungeon[flag] = true
+		_deliver_run_warning(String(warning["title"]), String(warning["message"]))
+		return
+
+## The "turn back now" warning ({"title", "message", "flags"}) when the player is away from the
+## entrance and the energy left is within RETURN_COST_MARGIN_STEPS steps of the energy needed to
+## walk back and Retreat (or below it); {} otherwise or when already shown in this run.
+func _build_turn_back_warning() -> Dictionary:
+	if bool(dungeon.get(TURN_BACK_WARNED_FLAG, false)) or not is_return_energy_tight():
+		return {}
 	var current_energy := int(player_state.get("current_energy", 0))
-	var maximum_energy := int(player_state.get("energy", 0))
-	if maximum_energy <= 0 or current_energy <= 0:
-		return
-	var threshold := maxi(1, ceili(maximum_energy * LOW_ENERGY_WARNING_PERCENT / 100.0))
-	if current_energy > threshold:
-		return
-	dungeon[LOW_ENERGY_WARNED_FLAG] = true
+	if current_energy <= 0:
+		return {}
+	var dungeon_experience := int(player_state.get("dungeon_experience", 0))
+	var key := TURN_BACK_MESSAGE_KEY if dungeon_experience > 0 else TURN_BACK_MESSAGE_NO_EXPERIENCE_KEY
+	var message := tr(key).format({
+		"cost": DungeonPaths.return_energy_cost(get_steps_to_entrance()),
+		"energy": current_energy,
+		"experience": dungeon_experience,
+	})
+	return {"title": tr(TURN_BACK_TITLE_KEY), "message": message, "flags": [TURN_BACK_WARNED_FLAG, LOW_ENERGY_WARNED_FLAG]}
+
+## The low-life warning ({"title", "message", "flags"}) when life is above zero and at or below
+## LOW_LIFE_WARNING_PERCENT of maximum life; {} otherwise or when already shown in this run.
+## It states the life left and the run XP at risk, and suggests Rest (only when it can be used
+## now), a sanctuary or going back to Retreat.
+func _build_low_life_warning() -> Dictionary:
+	if bool(dungeon.get(LOW_LIFE_WARNED_FLAG, false)):
+		return {}
+	var current_life := int(player_state.get("current_life", 0))
+	if not _is_at_or_below_percent(current_life, int(player_state.get("life", 0)), LOW_LIFE_WARNING_PERCENT):
+		return {}
+	var dungeon_experience := int(player_state.get("dungeon_experience", 0))
+	var key := LOW_LIFE_MESSAGE_KEY if dungeon_experience > 0 else LOW_LIFE_MESSAGE_NO_EXPERIENCE_KEY
+	var risk := tr(key).format({"life": current_life, "experience": dungeon_experience})
+	var can_rest := CombatRules.get_rest_block_reason(player_state) == ""
+	var advice := tr(LOW_LIFE_ADVICE_REST_KEY if can_rest else LOW_LIFE_ADVICE_NO_REST_KEY)
+	return {"title": tr(LOW_LIFE_TITLE_KEY), "message": _join_lines([risk, advice]), "flags": [LOW_LIFE_WARNED_FLAG]}
+
+## The low-energy warning ({"title", "message", "flags"}) when energy is above zero and at or
+## below LOW_ENERGY_WARNING_PERCENT of maximum energy; {} otherwise or when already shown.
+## It says that running out ends the run and loses all the run XP (DNG-30).
+func _build_low_energy_warning() -> Dictionary:
+	if bool(dungeon.get(LOW_ENERGY_WARNED_FLAG, false)):
+		return {}
+	var current_energy := int(player_state.get("current_energy", 0))
+	if not _is_at_or_below_percent(current_energy, int(player_state.get("energy", 0)), LOW_ENERGY_WARNING_PERCENT):
+		return {}
 	var dungeon_experience := int(player_state.get("dungeon_experience", 0))
 	var message := tr(LOW_ENERGY_MESSAGE_KEY) % [str(current_energy), str(dungeon_experience)]
 	if dungeon_experience <= 0:
 		message = tr(LOW_ENERGY_MESSAGE_NO_EXPERIENCE_KEY) % str(current_energy)
-	# The fight victory screen of this same action stays first; the warning follows its Continue.
+	return {"title": tr(LOW_ENERGY_TITLE_KEY), "message": message, "flags": [LOW_ENERGY_WARNED_FLAG]}
+
+## True when `current` is above zero and at or below `percent` of `maximum`, rounded up and never
+## under 1 (so a small maximum still has a threshold).
+func _is_at_or_below_percent(current: int, maximum: int, percent: int) -> bool:
+	if maximum <= 0 or current <= 0:
+		return false
+	return current <= maxi(1, ceili(maximum * percent / 100.0))
+
+## Shows a run-safety warning without covering the feedback of the same action: after the fight
+## victory result's Continue when that result is open, or once a short feedback overlay (XP
+## gained, damage taken) has closed.
+func _deliver_run_warning(title: String, message: String) -> void:
 	if is_instance_valid(fight_victory_modal) and fight_victory_modal.visible:
-		low_energy_warning_after_victory = message
+		run_warning_after_victory = {"title": title, "message": message}
 		return
-	# A short feedback overlay (XP gained, damage taken) may be showing for this same action;
-	# wait for it to close so the warning does not hide it.
 	if is_instance_valid(damage_overlay) and damage_overlay.visible:
 		get_tree().create_timer(LOW_ENERGY_WARNING_DELAY_SECONDS).timeout.connect(
-			Callable(self, "_show_low_energy_warning").bind(message))
+			Callable(self, "_show_run_warning").bind(title, message))
 		return
-	_show_low_energy_warning(message)
+	_show_run_warning(title, message)
 
-## Displays the low-energy warning unless the run ended while it was waiting.
-func _show_low_energy_warning(message: String) -> void:
+## Displays a run-safety warning unless the run ended while it was waiting.
+func _show_run_warning(title: String, message: String) -> void:
 	if dungeon.is_empty() or dungeon_exit_pending:
 		return
 	# A delayed warning (after a feedback overlay) may come due while a victory result is open;
 	# keep it for that result's Continue instead of covering it.
 	if is_instance_valid(fight_victory_modal) and fight_victory_modal.visible:
-		low_energy_warning_after_victory = message
+		run_warning_after_victory = {"title": title, "message": message}
 		return
-	_show_game_result(tr(LOW_ENERGY_TITLE_KEY), message)
+	_show_game_result(title, message)
+
+## True while one of the in-run safety warnings (turn back, low life, low energy) is open. They
+## use the result modal but are not run results: tools/playtest_bot.gd dismisses them and plays on.
+func is_run_warning_visible() -> bool:
+	if not game_result_modal.visible:
+		return false
+	return game_result_title.text in [tr(TURN_BACK_TITLE_KEY), tr(LOW_LIFE_TITLE_KEY), tr(LOW_ENERGY_TITLE_KEY)]
 
 func _begin_depleted_dungeon_exit(message: String, secondary_message: String) -> void:
 	dungeon_exit_pending = true
@@ -1621,6 +1858,7 @@ func _build_runtime_ui() -> void:
 
 	_add_collect_treasure_button()
 	_add_retreat_hint()
+	_add_rest_hint()
 	_enable_map_cell_taps()
 
 	monster_image_asset = _add_texture_child(monster_image.get_parent(), "MonsterImageAsset", FALLBACK_MONSTER_ASSET)
@@ -1863,21 +2101,21 @@ func _add_fight_victory_modal() -> void:
 
 ## Shows the victory result for `monster` over the exploration map.
 func _show_fight_victory(monster: Dictionary, experience_gained: int) -> void:
-	low_energy_warning_after_victory = ""
+	run_warning_after_victory = {}
 	fight_victory_title.text = tr(FIGHT_VICTORY_TITLE_KEY)
 	fight_victory_message.text = _format_victory_lines(monster, experience_gained, true)
 	fight_victory_continue_button.text = tr(RESULT_CONTINUE_KEY)
 	fight_victory_modal.visible = true
 	_apply_layout_insets()
 
-## Closes the victory result (back to the map) and then shows a low-energy warning raised by
+## Closes the victory result (back to the map) and then shows a run-safety warning raised by
 ## the same fight, so the two never stack.
 func _hide_fight_victory() -> void:
 	fight_victory_modal.visible = false
-	var warning := low_energy_warning_after_victory
-	low_energy_warning_after_victory = ""
-	if warning != "":
-		_show_low_energy_warning(warning)
+	var warning := run_warning_after_victory
+	run_warning_after_victory = {}
+	if not warning.is_empty():
+		_show_run_warning(String(warning["title"]), String(warning["message"]))
 
 ## Victory text: the defeated monster and the experience gained (omitted when zero). With
 ## `include_run_total`, adds the provisional dungeon experience and how to keep it, which only
@@ -2209,6 +2447,57 @@ func _add_tutorial_overlay() -> void:
 func _add_stat_help_popup() -> void:
 	stat_help_popup = StatHelp.new()
 	add_child(stat_help_popup)
+	_add_monsters_left_counter()  # The counter's tap help needs the popup.
+
+# --- Monsters left counter (DNG-34) ----------------------------------------------------------
+
+## Chip "Monsters left: N" on the top edge of the exploration HUD card, right-aligned, like the
+## legend of a fieldset. It is drawn in a layer that adds no minimum size to the HUD, half over
+## the card border and half over the card's top margin, so the map cells keep their size.
+## Tapping it opens the shared help popup, which explains that the dungeon is complete when
+## every monster is defeated.
+func _add_monsters_left_counter() -> void:
+	# A plain Control has no minimum size of its own: the HUD margin container stretches it over
+	# the card without growing, and the chip is positioned inside it with anchors.
+	var layer := Control.new()
+	layer.name = "MonstersLeftLayer"
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	explore_hud.add_child(layer)
+	monsters_left_chip = PanelContainer.new()
+	monsters_left_chip.name = "MonstersLeftChip"
+	var chip_style := UiTheme.box(UiTheme.SURFACE_RAISED, UiTheme.BORDER, 1, int(MONSTERS_LEFT_CHIP_HEIGHT / 2.0), 8, 0)
+	monsters_left_chip.add_theme_stylebox_override("panel", chip_style)
+	# Anchored to the card's top-right corner, centred on the top border, growing to the left.
+	monsters_left_chip.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	monsters_left_chip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	monsters_left_chip.offset_left = -MONSTERS_LEFT_CHIP_INSET
+	monsters_left_chip.offset_right = -MONSTERS_LEFT_CHIP_INSET
+	monsters_left_chip.offset_top = -MONSTERS_LEFT_CHIP_HEIGHT / 2.0
+	monsters_left_chip.offset_bottom = MONSTERS_LEFT_CHIP_HEIGHT / 2.0
+	monsters_left_chip.custom_minimum_size = Vector2(0, MONSTERS_LEFT_CHIP_HEIGHT)
+	layer.add_child(monsters_left_chip)
+	monsters_left_label = _create_label("MonstersLeftLabel", &"CaptionLabel", false)
+	monsters_left_label.add_theme_font_size_override("font_size", ACTION_HINT_FONT_SIZE)
+	monsters_left_label.add_theme_color_override("font_color", UiTheme.TEXT)
+	monsters_left_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	monsters_left_chip.add_child(monsters_left_label)
+	stat_help_popup.attach(monsters_left_chip, MONSTERS_LEFT_HELP_TOPIC, LOCATION_COLOR_MONSTER.lightened(0.35))
+	_update_monsters_left()
+
+## Monsters still alive in the current dungeon, counted exactly like the completion rule in
+## _complete_dungeon_if_ready(): every MONSTER location minus the defeated ones. It is derived
+## from the dungeon itself, so it is right after a kill and after loading a saved run.
+func get_monsters_left() -> int:
+	if dungeon.is_empty():
+		return 0
+	return DungeonGenerator.count_total_monsters(dungeon) - DungeonGenerator.count_defeated_monsters(dungeon)
+
+## Refreshes the counter text ("Monsters left: N"); hidden when no dungeon is active.
+func _update_monsters_left() -> void:
+	if not is_instance_valid(monsters_left_label):
+		return
+	monsters_left_chip.visible = not dungeon.is_empty()
+	monsters_left_label.text = tr(MONSTERS_LEFT_KEY) % str(get_monsters_left())
 
 ## Shows the tutorial over the current screen (first dungeon entry or the Settings button).
 func _open_tutorial() -> void:
@@ -2634,6 +2923,7 @@ func _update_exploration_actions() -> void:
 	collect_treasure_button.disabled = dungeon_exit_pending
 	# Rest is disabled with a visible reason when it cannot be used (like Fight, DNG-16).
 	rest_button.disabled = dungeon_exit_pending or CombatRules.get_rest_block_reason(player_state) != ""
+	_update_rest_hint()
 	_refresh_explore_feedback()
 	# Retreat only works on the entrance; elsewhere it is disabled and its caption says why (DNG-17).
 	retreat_button.disabled = current_location.get("type") != DungeonGenerator.LOCATION_ENTRANCE
@@ -2796,12 +3086,12 @@ func _flee_encounter() -> void:
 		active_monster_location = {}
 		_set_encounter_hint("")
 		_show_dungeon_explore_view()
-		_warn_if_energy_low()
+		_warn_about_run_safety()
 		_persist_run_checkpoint()
 		return
 
 	_update_monster_encounter()
-	_warn_if_energy_low()
+	_warn_about_run_safety()
 	_persist_run_checkpoint()
 
 # --- Fight feedback: log, floating numbers, hint (DNG-13) ----------------------------------

@@ -113,9 +113,11 @@ static func _get_body_arguments(page_id: String) -> Array:
 			return [str(CombatRules.REST_MANA_COST),
 				str(CombatRules.REST_LIFE_PERCENT), str(CombatRules.REST_ENERGY_PERCENT)]
 		"sanctuary":
+			# Treasure reward (DNG-32): run XP and the energy percent it restores.
 			return [str(CombatRules.SANCTUARY_PERCENT_MIN), str(CombatRules.SANCTUARY_PERCENT_MAX),
 				str(CombatRules.ENERGY_QUEST_COST), str(CombatRules.QUEST_SUCCESS_ROLL),
-				str(CombatRules.QUEST_REWARD_EXPERIENCE), str(CombatRules.QUEST_FAILURE_DAMAGE)]
+				str(CombatRules.QUEST_REWARD_EXPERIENCE), str(CombatRules.QUEST_REWARD_ENERGY_PERCENT),
+				str(CombatRules.QUEST_FAILURE_DAMAGE)]
 	return []
 
 ## Localized body text of page `index`, with its rule numbers filled in.

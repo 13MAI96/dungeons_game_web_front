@@ -11,14 +11,23 @@ extends VBoxContainer
 ##
 ## Entries are the dictionaries built by CombatFeedback (outcome, target, damage, text).
 ## The owner calls clear_entries() when a new encounter starts.
+##
+## Fixed height (DNG-36): every entry is exactly one ROW_HEIGHT line and the log always reserves
+## MAX_ENTRIES of them, so the encounter layout above never moves as the log fills. A sentence
+## too long for the line (long monster names such as "Escorpión gigante") ends in an ellipsis
+## instead of wrapping to a second line.
 
 const UiTheme := preload("res://scripts/ui_theme.gd")
 const CombatFeedback := preload("res://scripts/combat_feedback.gd")
 
 ## How many attacks the log keeps. Two rounds of "player attack + monster reply".
 const MAX_ENTRIES := 4
-## Space reserved for MAX_ENTRIES one-line entries, so the buttons do not jump as the log fills.
-const ROW_HEIGHT := 19
+## Height of one entry line: the line height of FONT_SIZE, so a one-line row never grows.
+const ROW_HEIGHT := 20
+## Space between entries. The log reserves LOG_HEIGHT for MAX_ENTRIES rows from the start.
+const ROW_SEPARATION := 0
+## Fixed height of the whole log, empty or full.
+const LOG_HEIGHT := ROW_HEIGHT * MAX_ENTRIES + ROW_SEPARATION * (MAX_ENTRIES - 1)
 const FONT_SIZE := 14
 const TAG_FONT_SIZE := 13
 ## Opacity of every entry except the newest one.
@@ -35,8 +44,10 @@ var entries: Array[Dictionary] = []
 
 func _init() -> void:
 	name = "FightLog"
-	add_theme_constant_override("separation", 2)
-	custom_minimum_size = Vector2(0, ROW_HEIGHT * MAX_ENTRIES)
+	add_theme_constant_override("separation", ROW_SEPARATION)
+	custom_minimum_size = Vector2(0, LOG_HEIGHT)
+	# Never taller than LOG_HEIGHT: the parent box gives it exactly its minimum height.
+	size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 ## Appends entries (oldest first) and drops the oldest ones beyond MAX_ENTRIES.
@@ -78,10 +89,12 @@ func _render() -> void:
 		row.modulate.a = 1.0 if is_newest else OLDER_ENTRY_ALPHA
 		add_child(row)
 
-## One log line: the outcome tag, then the sentence (wraps to a second line when needed).
+## One log line: the outcome tag, then the sentence. The line is ROW_HEIGHT tall and a sentence
+## that does not fit is trimmed with an ellipsis, so an entry never takes two lines.
 func _create_row(entry: Dictionary) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.name = "FightLogEntry"
+	row.custom_minimum_size = Vector2(0, ROW_HEIGHT)
 	row.add_theme_constant_override("separation", 6)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -90,7 +103,7 @@ func _create_row(entry: Dictionary) -> HBoxContainer:
 	tag.text = CombatFeedback.outcome_label(String(entry.get("outcome", "")))
 	tag.add_theme_font_size_override("font_size", TAG_FONT_SIZE)
 	tag.add_theme_color_override("font_color", tag_color(entry))
-	tag.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(tag)
 
 	var sentence := Label.new()
@@ -98,7 +111,10 @@ func _create_row(entry: Dictionary) -> HBoxContainer:
 	sentence.text = String(entry.get("text", ""))
 	sentence.add_theme_font_size_override("font_size", FONT_SIZE)
 	sentence.add_theme_color_override("font_color", UiTheme.TEXT)
-	sentence.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sentence.autowrap_mode = TextServer.AUTOWRAP_OFF
+	sentence.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	sentence.clip_text = true
+	sentence.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	sentence.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(sentence)
 	return row
