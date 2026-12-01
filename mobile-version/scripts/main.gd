@@ -224,6 +224,17 @@ const MAP_CELL_COORDINATES_META := &"map_coordinates"
 ## Smallest tap target of a map cell next to the player (DNG-20). Cells smaller than this on
 ## narrow or short screens still react to taps this far around their centre.
 const MAP_CELL_TAP_TARGET_MIN := UiTheme.TOUCH_MIN
+## Map cell coordinates that mean "no cell" (a tap that is on no map cell).
+const NO_MAP_CELL := Vector2i(-1, -1)
+## Default pause in seconds between the steps of a walk to a tapped map cell (DNG-33), long
+## enough to see each step. It seeds map_walk_step_seconds, which tests set to 0.
+const MAP_WALK_STEP_SECONDS := 0.15
+## Feedback line text when the tapped map cell is a wall the player has seen (DNG-33).
+const MAP_TAP_WALL_KEY := "MAP_TAP_WALL"
+## Feedback line text when no known walkable path leads to the tapped map cell (DNG-33).
+const MAP_TAP_UNREACHABLE_KEY := "MAP_TAP_UNREACHABLE"
+## Name of the brick pattern node drawn over seen walls (read by the tests).
+const WALL_PATTERN_NODE_NAME := "WallPattern"
 const MAP_FRAME_PADDING := 8
 const LOCATION_COLOR_UNSEEN := Color(0.043, 0.031, 0.024, 1.0)
 const LOCATION_COLOR_ENTRANCE := Color(0.2, 0.7, 0.38, 1.0)
@@ -234,7 +245,13 @@ const ENTRANCE_HIGHLIGHT_COLOR := Color("a6f7bd")
 const ENTRANCE_ARROW_ICON := "res://assets/icons/arrow_right.svg"
 const LOCATION_COLOR_VISITED := Color(0.38, 0.38, 0.38, 1.0)
 const LOCATION_COLOR_MONSTER := Color(0.65, 0.16, 0.16, 1.0)
-const LOCATION_COLOR_BLOCK := Color(0.17, 0.155, 0.14, 1.0)
+## Slate stone of a seen wall (DNG-33): clearly lighter and cooler than the near-black unseen
+## cells and the brown floor, and drawn with a brick pattern on top (see _create_wall_pattern).
+const LOCATION_COLOR_BLOCK := Color(0.3, 0.31, 0.36, 1.0)
+## Light stone edge around a seen wall cell.
+const WALL_EDGE_COLOR := Color(0.58, 0.6, 0.66, 1.0)
+## Dark mortar joints between the bricks of a seen wall cell.
+const WALL_MORTAR_COLOR := Color(0.11, 0.11, 0.13, 1.0)
 const LOCATION_COLOR_SANCTUARY := Color(0.16, 0.5, 0.62, 1.0)
 const LOCATION_COLOR_QUEST := Color(0.45, 0.32, 0.72, 1.0)
 const LOCATION_COLOR_FLOOR := Color(0.3, 0.24, 0.18, 1.0)
@@ -327,10 +344,20 @@ var previous_location: Dictionary = {}
 var active_monster_location: Dictionary = {}
 var player_state: Dictionary = CombatRules.create_default_player()
 var map_cells: Array[Control] = []
-## Direction of the map cell under the last press on the map ("" when none). A tap moves only
-## when it is released on the same cell, so a press swallowed by the input cooldown or a finger
-## sliding to another cell does not move the player.
-var map_tap_pressed_direction: String = ""
+## Coordinates of the map cell under the last press on the map (NO_MAP_CELL when none). A tap
+## acts only when it is released on the same cell, so a press swallowed by the input cooldown or
+## a finger sliding to another cell does not move the player.
+var map_tap_pressed_cell: Vector2i = NO_MAP_CELL
+## Pause in seconds between the steps of a walk to a tapped map cell (DNG-33). 0 or less takes
+## the whole walk at once, which the tests use to stay fast and deterministic.
+var map_walk_step_seconds: float = MAP_WALK_STEP_SECONDS
+## Cells still to step on, in order, in the walk to a tapped map cell; empty when no walk runs.
+var map_walk_path: Array[Vector2i] = []
+## One-shot timer that paces the steps of a walk to a tapped map cell. It is a child of this
+## node, so a walk can never outlive the scene.
+var map_walk_timer: Timer
+## True only while the walk itself calls move_player(): any other move cancels the walk.
+var map_walk_stepping: bool = false
 var next_attack_roll: float = -1.0
 var next_counter_roll: float = -1.0
 var next_dodge_roll: float = -1.0
@@ -977,6 +1004,7 @@ func _update_settings_view() -> void:
 	settings_spanish_button.disabled = locale == LOCALE_SPANISH
 
 func start_dungeon_exploration(dungeon_type: int = 1) -> void:
+	_cancel_map_walk()
 	dungeon_exit_pending = false
 	CombatRules.begin_dungeon_experience(player_state)
 	dungeon = DungeonGenerator.create_dungeon(dungeon_type, dungeon_rng, int(player_state.get("level", 1)))
@@ -1012,6 +1040,9 @@ func get_valid_directions() -> Dictionary:
 	return valid
 
 func move_player(direction: String) -> void:
+	# A move that does not come from the walk to a tapped cell (D-pad, neighbour tap) ends it.
+	if not map_walk_stepping:
+		_cancel_map_walk()
 	if dungeon_exit_pending:
 		return
 	var valid_directions := get_valid_directions()
@@ -1112,6 +1143,8 @@ func _render_map() -> void:
 			background.set_anchors_preset(Control.PRESET_FULL_RECT)
 			background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			cell.add_child(background)
+			if _is_seen_wall(location):
+				cell.add_child(_create_wall_pattern(cell_size))
 			var icon_path := _get_location_icon_path(location)
 			if icon_path != "":
 				var icon := TextureRect.new()
@@ -1258,60 +1291,217 @@ func _get_location_color(location: Dictionary) -> Color:
 		return LOCATION_COLOR_QUEST
 	return LOCATION_COLOR_FLOOR
 
+## True for a wall cell (BLOCK) the player has already seen; unseen walls look like any other
+## unexplored cell until they are discovered.
+func _is_seen_wall(location: Dictionary) -> bool:
+	return not location.is_empty() and bool(location.get("visible", false)) and location.get("type") == DungeonGenerator.LOCATION_BLOCK
+
+## Brick pattern drawn over a seen wall cell (DNG-33), so a wall never reads as unexplored
+## darkness: a light stone edge and dark mortar joints that split the cell into three courses of
+## bricks with staggered vertical joints. Drawn in code, scaled to `cell_size`, ignores taps.
+func _create_wall_pattern(cell_size: int) -> Panel:
+	var wall := Panel.new()
+	wall.name = WALL_PATTERN_NODE_NAME
+	wall.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wall.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var edge := StyleBoxFlat.new()
+	edge.bg_color = Color.TRANSPARENT
+	edge.border_color = WALL_EDGE_COLOR
+	edge.set_border_width_all(maxi(2, int(cell_size * 0.06)))
+	wall.add_theme_stylebox_override("panel", edge)
+	var size := float(cell_size)
+	var course := size / 3.0
+	var joint := float(maxi(2, int(cell_size * 0.06)))
+	# Horizontal mortar between the three courses.
+	for course_index: int in [1, 2]:
+		_add_wall_joint(wall, Rect2(0.0, course * course_index - joint / 2.0, size, joint))
+	# Vertical joints: in the middle of the top and bottom courses, at the quarters of the middle one.
+	for course_index: int in [0, 2]:
+		_add_wall_joint(wall, Rect2(size / 2.0 - joint / 2.0, course * course_index, joint, course))
+	for fraction: float in [0.25, 0.75]:
+		_add_wall_joint(wall, Rect2(size * fraction - joint / 2.0, course, joint, course))
+	return wall
+
+## Adds one dark mortar line covering `rect` (in cell coordinates) to the wall pattern `wall`.
+func _add_wall_joint(wall: Control, rect: Rect2) -> void:
+	var line := ColorRect.new()
+	line.color = WALL_MORTAR_COLOR
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.position = rect.position
+	line.size = rect.size
+	wall.add_child(line)
+
 # --- Map cell taps (DNG-20) ----------------------------------------------------------------
 
-## Lets the player tap a map cell next to them to move there. The map frame takes every tap on
-## the map (the cells and their markers ignore the mouse), so the entrance ring, the arrow to
-## the entrance and the player ring never swallow a tap. Taps go through _input first, so the
-## screen-change input cooldown applies to them like to any button.
+## Lets the player tap a map cell to move there (DNG-20) or walk there step by step (DNG-33).
+## The map frame takes every tap on the map (the cells and their markers ignore the mouse), so the
+## entrance ring, the arrow to the entrance and the player ring never swallow a tap. Taps go
+## through _input first, so the screen-change input cooldown applies to them like to any button.
+## Also creates the timer that paces the steps of a walk.
 func _enable_map_cell_taps() -> void:
 	var map_frame := map_grid.get_parent() as Control
 	map_frame.mouse_filter = Control.MOUSE_FILTER_STOP
 	var on_map_input := Callable(self, "_on_map_frame_gui_input")
 	if not map_frame.gui_input.is_connected(on_map_input):
 		map_frame.gui_input.connect(on_map_input)
+	if not is_instance_valid(map_walk_timer):
+		map_walk_timer = Timer.new()
+		map_walk_timer.name = "MapWalkTimer"
+		map_walk_timer.one_shot = true
+		map_walk_timer.timeout.connect(_continue_map_walk)
+		add_child(map_walk_timer)
 
 ## Handles a press or release on the map frame. On Android a touch arrives as an emulated left
-## mouse button, the same events the D-pad buttons use. The press remembers the direction of the
-## tapped neighbour cell; the release on that same cell moves through move_player(), the D-pad
-## code path, so energy, events, saves and the cooldown behave exactly the same. Taps on any
-## other cell do nothing.
+## mouse button, the same events the D-pad buttons use. The press remembers the tapped cell; the
+## release on that same cell acts on it through _on_map_cell_tapped().
 func _on_map_frame_gui_input(event: InputEvent) -> void:
 	var mouse_button := event as InputEventMouseButton
 	if mouse_button == null or mouse_button.button_index != MOUSE_BUTTON_LEFT:
 		return
 	var map_frame := map_grid.get_parent() as Control
-	var direction := _get_tapped_neighbour_direction(mouse_button.position - map_grid.position)
+	var cell := _get_tapped_map_cell(mouse_button.position - map_grid.position)
 	if mouse_button.pressed:
-		map_tap_pressed_direction = direction
+		map_tap_pressed_cell = cell
 	else:
-		var released_on_pressed_cell := direction != "" and direction == map_tap_pressed_direction
-		map_tap_pressed_direction = ""
+		var released_on_pressed_cell := cell != NO_MAP_CELL and cell == map_tap_pressed_cell
+		map_tap_pressed_cell = NO_MAP_CELL
 		if released_on_pressed_cell:
-			move_player(direction)
+			_on_map_cell_tapped(cell)
 	map_frame.accept_event()
 
-## Direction ("left", "right", "up" or "down") of the map cell next to the player that contains
-## `grid_position` (in MapGrid coordinates), or "" when the point is on no such cell. Only the
-## four orthogonal neighbours count. Each one reacts in at least MAP_CELL_TAP_TARGET_MIN around
-## its centre, even when the cells are drawn smaller; where two targets overlap, the cell whose
-## centre is nearer wins.
-func _get_tapped_neighbour_direction(grid_position: Vector2) -> String:
+## Coordinates of the map cell that contains `grid_position` (in MapGrid coordinates), or
+## NO_MAP_CELL when the point is on no cell. The four neighbours of the player come first and
+## keep their enlarged DNG-20 tap targets (_get_tapped_neighbour_cell); any other cell reacts on
+## its drawn rect plus half the gap to the next cell.
+func _get_tapped_map_cell(grid_position: Vector2) -> Vector2i:
+	var neighbour := _get_tapped_neighbour_cell(grid_position)
+	if neighbour != NO_MAP_CELL:
+		return neighbour
+	var half_gap := float(map_grid.get_theme_constant("h_separation")) / 2.0
+	for cell: Control in map_cells:
+		if cell.get_rect().grow(half_gap).has_point(grid_position):
+			return cell.get_meta(MAP_CELL_COORDINATES_META, NO_MAP_CELL)
+	return NO_MAP_CELL
+
+## Coordinates of the map cell next to the player (up, down, left or right) that contains
+## `grid_position` (in MapGrid coordinates), or NO_MAP_CELL when the point is on no such cell.
+## Each neighbour reacts in at least MAP_CELL_TAP_TARGET_MIN around its centre, even when the
+## cells are drawn smaller; where two targets overlap, the cell whose centre is nearer wins.
+func _get_tapped_neighbour_cell(grid_position: Vector2) -> Vector2i:
 	if current_location.is_empty():
-		return ""
-	var player := Vector2i(int(current_location["column"]), int(current_location["row"]))
-	var best_direction := ""
+		return NO_MAP_CELL
+	var player := _location_cell(current_location)
+	var best_cell := NO_MAP_CELL
 	var best_distance := INF
 	for cell: Control in map_cells:
-		var direction := _get_direction_to(player, cell.get_meta(MAP_CELL_COORDINATES_META, Vector2i(-1, -1)))
-		if direction == "":
+		var coordinates: Vector2i = cell.get_meta(MAP_CELL_COORDINATES_META, NO_MAP_CELL)
+		if _get_direction_to(player, coordinates) == "":
 			continue
 		var target := _get_map_cell_tap_target(cell.get_rect())
 		var distance := grid_position.distance_to(target.get_center())
 		if target.has_point(grid_position) and distance < best_distance:
-			best_direction = direction
+			best_cell = coordinates
 			best_distance = distance
-	return best_direction
+	return best_cell
+
+## Grid coordinates Vector2i(column, row) of a dungeon `location`.
+func _location_cell(location: Dictionary) -> Vector2i:
+	return Vector2i(int(location["column"]), int(location["row"]))
+
+# --- Walk to a tapped map cell (DNG-33) ----------------------------------------------------
+#
+# A tap on any map cell other than the player's own walks there along the shortest known path
+# (DungeonPaths.find_walk_path). Each step is a normal move_player() call, so energy, location
+# effects, encounters, warnings and saves are exactly those of the D-pad. The walk stops after a
+# step that raised anything worth the player's attention (see _map_walk_step_raised_event) and
+# is cancelled by any other move or action. A seen wall or a cell with no known path only shows
+# a short message on the exploration feedback line.
+
+## Acts on a tap on the map cell `cell`: stops a running walk, then shows the wall or
+## unreachable message, or starts walking to the cell. A tap on the player's own cell only stops
+## the walk.
+func _on_map_cell_tapped(cell: Vector2i) -> void:
+	_cancel_map_walk()
+	if dungeon.is_empty() or current_location.is_empty() or dungeon_exit_pending:
+		return
+	var target := DungeonGenerator.get_location(dungeon, cell.x, cell.y)
+	if target.is_empty() or _is_current_location(target):
+		return
+	if _is_seen_wall(target):
+		_show_explore_message(tr(MAP_TAP_WALL_KEY))
+		return
+	var path := DungeonPaths.find_walk_path(dungeon, current_location, target)
+	if path.is_empty():
+		_show_explore_message(tr(MAP_TAP_UNREACHABLE_KEY))
+		return
+	map_walk_path = path
+	_continue_map_walk()
+
+## Takes the next steps of the walk: all of them at once when map_walk_step_seconds is 0 or
+## less, otherwise one step and then waits for map_walk_timer. Ends the walk when a step cannot
+## be taken or raised an event.
+func _continue_map_walk() -> void:
+	while not map_walk_path.is_empty():
+		if not _take_map_walk_step():
+			_cancel_map_walk()
+			return
+		if not map_walk_path.is_empty() and map_walk_step_seconds > 0.0:
+			map_walk_timer.start(map_walk_step_seconds)
+			return
+
+## Takes one step of the walk with move_player(). Returns true when the walk may go on: the
+## step was taken and raised nothing. The destination of a walk may be a cell not seen before;
+## when the step next to it reveals a wall, the walk stops there with the wall message.
+func _take_map_walk_step() -> bool:
+	if not _is_map_walk_unobstructed():
+		return false
+	var next_cell: Vector2i = map_walk_path.pop_front()
+	var next_location := DungeonGenerator.get_location(dungeon, next_cell.x, next_cell.y)
+	if _is_seen_wall(next_location):
+		_show_explore_message(tr(MAP_TAP_WALL_KEY))
+		return false
+	var direction := _get_direction_to(_location_cell(current_location), next_cell)
+	if direction == "" or not get_valid_directions().has(direction):
+		return false
+	map_walk_stepping = true
+	move_player(direction)
+	map_walk_stepping = false
+	if current_location.is_empty() or _location_cell(current_location) != next_cell:
+		return false
+	return not _map_walk_step_raised_event()
+
+## True when the exploration screen is in charge: a run is going on, the exploration view is
+## shown and no dialog, result, overlay or popup is open over it.
+func _is_map_walk_unobstructed() -> bool:
+	if dungeon.is_empty() or current_location.is_empty() or dungeon_exit_pending:
+		return false
+	if not dungeon_explore_view.visible:
+		return false
+	for overlay: Control in [game_result_modal, fight_victory_modal, action_confirmation, damage_overlay,
+			monster_info_modal, tutorial_overlay, stat_help_popup, level_allocation_view, settings_view]:
+		if is_instance_valid(overlay) and overlay.visible:
+			return false
+	return true
+
+## True when the step just taken needs the player's attention, so the walk stops there: a fight
+## started, the run ended or a warning, result or overlay opened, the cell showed a message
+## (e.g. a sanctuary), it holds a treasure to collect, or it is the entrance (where Retreat is).
+func _map_walk_step_raised_event() -> bool:
+	if not _is_map_walk_unobstructed() or not active_monster_location.is_empty():
+		return true
+	if explore_message != "" or collect_treasure_button.visible:
+		return true
+	return current_location.get("type") == DungeonGenerator.LOCATION_ENTRANCE
+
+## Stops the walk to a tapped map cell, if any: drops the remaining steps and the pending timer.
+func _cancel_map_walk() -> void:
+	map_walk_path.clear()
+	if is_instance_valid(map_walk_timer):
+		map_walk_timer.stop()
+
+## True while a walk to a tapped map cell still has steps to take (read by the tests).
+func is_map_walk_active() -> bool:
+	return not map_walk_path.is_empty()
 
 ## The direction that leads from `from` to `to` when they are orthogonal neighbours, else "".
 func _get_direction_to(from: Vector2i, to: Vector2i) -> String:
@@ -1441,6 +1631,7 @@ func _apply_current_location_effect() -> void:
 ## button is then disabled and the reason is shown). Otherwise shows the exact result,
 ## e.g. "+3 life, +5 energy, −5 mana", until the next move.
 func _rest() -> void:
+	_cancel_map_walk()
 	if dungeon_exit_pending or not active_monster_location.is_empty():
 		return
 	var result: Dictionary = CombatRules.rest(player_state)
@@ -1602,6 +1793,7 @@ func _add_collect_treasure_button() -> void:
 	explore_feedback.add_child(collect_treasure_button)
 
 func _collect_treasure() -> void:
+	_cancel_map_walk()
 	if dungeon_exit_pending or current_location.is_empty() or current_location.get("type") != DungeonGenerator.LOCATION_QUEST or bool(current_location.get("visited", false)):
 		return
 	var previous_life := int(player_state.get("current_life", 0))
@@ -1644,7 +1836,9 @@ func _exit_dungeon_if_player_depleted() -> bool:
 	if int(player_state.get("current_life", 0)) <= 0:
 		var death_result := CombatRules.apply_death_sequel(player_state)
 		_persist_player_state()
-		var death_details := _join_lines([lost_line, tr(String(death_result.get("message_key", "COMBAT_DEATH_SEQUEL")))])
+		# {penalty} in the death message is the maximum life just lost (DNG-35).
+		var death_message := tr(String(death_result.get("message_key", "COMBAT_DEATH_SEQUEL"))).format({"penalty": int(death_result.get("sequel_amount", 0))})
+		var death_details := _join_lines([lost_line, death_message])
 		pending_game_result_title = tr(RESULT_GAME_OVER_TITLE_KEY) if bool(death_result.get("save_deleted", false)) else tr(RESULT_DEFEAT_TITLE_KEY)
 		pending_game_result_message = _join_lines([tr(DUNGEON_LIFE_DEPLETED_KEY), death_details])
 		_begin_depleted_dungeon_exit(tr(DUNGEON_LIFE_DEPLETED_KEY), death_details)
@@ -1730,7 +1924,8 @@ func _build_low_life_warning() -> Dictionary:
 		return {}
 	var dungeon_experience := int(player_state.get("dungeon_experience", 0))
 	var key := LOW_LIFE_MESSAGE_KEY if dungeon_experience > 0 else LOW_LIFE_MESSAGE_NO_EXPERIENCE_KEY
-	var risk := tr(key).format({"life": current_life, "experience": dungeon_experience})
+	# {penalty}: the maximum life a death would cost now (DNG-35), from the rule, not a fixed number.
+	var risk := tr(key).format({"life": current_life, "experience": dungeon_experience, "penalty": CombatRules.get_death_life_penalty(player_state)})
 	var can_rest := CombatRules.get_rest_block_reason(player_state) == ""
 	var advice := tr(LOW_LIFE_ADVICE_REST_KEY if can_rest else LOW_LIFE_ADVICE_NO_REST_KEY)
 	return {"title": tr(LOW_LIFE_TITLE_KEY), "message": _join_lines([risk, advice]), "flags": [LOW_LIFE_WARNED_FLAG]}
@@ -2933,6 +3128,7 @@ func _update_exploration_actions() -> void:
 ## shows a result with the experience kept and the progress toward the next level (DNG-17).
 ## Away from the entrance it changes nothing: the button is disabled and its caption says why.
 func _retreat() -> void:
+	_cancel_map_walk()
 	if dungeon_exit_pending:
 		return
 	if current_location.get("type") != DungeonGenerator.LOCATION_ENTRANCE:

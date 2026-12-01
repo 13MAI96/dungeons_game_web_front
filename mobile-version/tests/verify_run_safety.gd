@@ -355,10 +355,12 @@ func _check_low_life_warning_once() -> bool:
 	main.player_state["current_life"] = 2
 	main.move_player("right")
 	var title_again := _open_warning_title(main)
+	# The death cost in the message comes from the rule (DNG-35): 10 % of 10 maximum life is 1.
+	var death_penalty: int = CombatRules.get_death_life_penalty(main.player_state)
 	_free_main(main)
 	if title != "Low life":
 		return _fail("Life at 30 %% should show the low-life warning, got \"%s\"." % title)
-	var expected := "You have 3 life left. If it reaches 0, the expedition ends, you lose all your run XP (now 9) and you keep a permanent life penalty.\nRest, find a sanctuary (blue room) or go back to the green entrance and use Retreat."
+	var expected := "You have 3 life left. If it reaches 0, the expedition ends, you lose all your run XP (now 9) and %d maximum life until you level up.\nRest, find a sanctuary (blue room) or go back to the green entrance and use Retreat." % death_penalty
 	if message != expected:
 		return _fail("The low-life message should be \"%s\", got \"%s\"." % [expected, message])
 	if not bool((snapshot.get("dungeon", {}) as Dictionary).get("low_life_warned", false)):

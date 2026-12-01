@@ -1,0 +1,15 @@
+## Decisions
+
+1. **What can be walked to.** The path is found by `DungeonPaths.find_walk_path()`, a BFS over orthogonal moves. Every cell before the destination must be *known walkable* (`is_known_walkable()`, the same rule as the way back of DNG-29): seen, not a wall, no living monster. The destination is looser (`is_walk_destination()`): any seen cell that is not a wall (including a living monster, which starts the fight like the D-pad), or a cell not seen yet. An unseen destination is reachable only when it is next to a known walkable cell the walk can reach, so the player can still step into the unknown as today but never walks blind through it. When the step next to an unseen destination reveals that it is a wall, the walk stops there with the wall message.
+
+2. **One code path for movement.** Each step calls `move_player(direction)`, the D-pad code path. A flag (`map_walk_stepping`) marks the walk's own calls; any other `move_player()` call cancels the walk, as do Rest, Retreat, Collect Treasure, a new dungeon and a new map tap (a tap on the player's own cell only stops the walk).
+
+3. **When the walk stops.** Before each step the exploration screen must be in charge (`_is_map_walk_unobstructed()`: a run, the exploration view shown, no result, victory, confirmation, feedback overlay, monster info, tutorial, stat help, Level Up or Settings). After each step the walk stops when that no longer holds or the step started a fight, set a location message, landed on an unresolved treasure or on the entrance (`_map_walk_step_raised_event()`). Running out of energy sets `dungeon_exit_pending`, which also stops it. A generic check, rather than a list of specific events, means new dialogs stop the walk without new code.
+
+4. **Pacing.** A one-shot `Timer` child (`MapWalkTimer`) paces the steps: the first step is taken at once, then one step per `map_walk_step_seconds` (default `MAP_WALK_STEP_SECONDS` = 0.15 s). Being a child of the main scene, it is freed with it, so no coroutine can resume on a freed scene in the tests. With 0 or less the whole walk runs synchronously, which keeps tests fast and deterministic.
+
+5. **Tap targets.** The four neighbours keep their enlarged DNG-20 targets (at least 48 px) and are hit-tested first, so a tap just outside a small neighbour cell still moves there instead of walking to the diagonal. Every other cell reacts on its drawn rect plus half the gap to the next cell.
+
+6. **Feedback.** "That's a wall" and "Can't reach that square" go on the existing exploration feedback line (`_show_explore_message()`), so they clear on the next move like every other action message (DNG-16) and add no layout: the map keeps its width on the S23.
+
+7. **Wall look in code.** No new image: `_create_wall_pattern()` adds a `Panel` with a light `StyleBoxFlat` edge and dark `ColorRect` mortar joints (three brick courses with staggered vertical joints) over a lighter slate background (`LOCATION_COLOR_BLOCK`). Only seen walls get it; an unseen wall is drawn as any unexplored cell so the map leaks nothing.

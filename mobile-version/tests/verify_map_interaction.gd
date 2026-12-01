@@ -1,7 +1,7 @@
 extends SceneTree
 ## Verifies the map interaction polish (DNG-20): a real tap on a map cell next to the player
-## moves there exactly like the D-pad (same energy, location and save), taps on any other cell
-## do nothing, the input cooldown still swallows taps, the entrance ring and the entrance arrow
+## moves there exactly like the D-pad (same energy, location and save), a tap on the player's
+## own cell does nothing, the input cooldown still swallows taps, the entrance ring and the entrance arrow
 ## do not swallow taps, small cells keep a usable tap target, the Rest, Sanctuary and treasure
 ## messages clear on the next move, and the D-pad, Rest and Retreat buttons keep their place
 ## when Collect Treasure appears (1080x2220 and 1440x3088, English and Spanish).
@@ -24,7 +24,7 @@ func _init() -> void:
 	var checks: Array[Callable] = [
 		_check_tap_moves_like_dpad,
 		_check_tap_each_neighbour,
-		_check_other_cells_do_nothing,
+		_check_own_cell_does_nothing,
 		_check_blocked_neighbour_does_nothing,
 		_check_cooldown_swallows_cell_tap,
 		_check_markers_do_not_swallow_taps,
@@ -208,17 +208,17 @@ func _check_tap_each_neighbour() -> bool:
 	_free_main(main)
 	return true
 
-## Taps on the player's own cell, a diagonal cell or a cell two steps away change nothing.
-func _check_other_cells_do_nothing() -> bool:
+## A tap on the player's own cell changes nothing. (Since DNG-33 a tap on a farther or
+## diagonal cell walks there; tests/verify_map_tap_to_walk.gd covers that.)
+func _check_own_cell_does_nothing() -> bool:
 	var main: Control = await _main_in_dungeon(5, 5, [3, 3])
 	var energy := int(main.player_state["current_energy"])
-	for target: Array in [[3, 3], [4, 4], [2, 2], [5, 3], [3, 1], [1, 1]]:
-		await _tap_cell(main, int(target[0]), int(target[1]))
+	await _tap_cell(main, 3, 3)
 	var position := _position(main)
 	var energy_after := int(main.player_state["current_energy"])
 	_free_main(main)
 	if position != [3, 3] or energy_after != energy:
-		return _fail("Taps on non-adjacent cells should do nothing (at %s, energy %d -> %d)." % [position, energy, energy_after])
+		return _fail("A tap on the player's own cell should do nothing (at %s, energy %d -> %d)." % [position, energy, energy_after])
 	return true
 
 ## A blocked neighbour, which the D-pad also refuses, cannot be entered by tapping it.

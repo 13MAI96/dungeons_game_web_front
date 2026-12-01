@@ -23,6 +23,11 @@ const REST_LIFE_PERCENT := 30
 ## Reasons `get_rest_block_reason()` gives when Rest cannot be used ("" means it can).
 const REST_BLOCKED_NO_MANA := "no_mana"
 const REST_BLOCKED_FULL := "full"
+## Dying in a dungeon (life at 0) takes this percentage of the current maximum life (rounded up,
+## at least 1). The loss stacks over several deaths and is fully recovered on the next level up;
+## if it brings maximum life to 0 the save is deleted. The help and warning texts read this value
+## (DNG-35), so they never drift from the rule.
+const DEATH_MAX_LIFE_PENALTY_PERCENT := 10
 ## A sanctuary restores a random percentage of maximum life, energy and mana within these bounds.
 const SANCTUARY_PERCENT_MIN := 50
 const SANCTUARY_PERCENT_MAX := 100
@@ -638,10 +643,20 @@ static func restore_status(player: Dictionary) -> void:
 	restore_status_after_alive_exit(player)
 	discard_dungeon_experience(player)
 
+## Maximum life the player would lose by dying right now: DEATH_MAX_LIFE_PENALTY_PERCENT of the
+## current (already reduced) maximum life, rounded up, at least 1. Integer maths, so e.g. 30 max
+## life costs exactly 3 (the old float maths turned 30 x 0.10 into 3.0000000000000004 and 4).
+static func get_death_life_penalty(player: Dictionary) -> int:
+	var current_max_life: int = _get_effective_max_life(player)
+	var rounded_up_penalty: int = (current_max_life * DEATH_MAX_LIFE_PENALTY_PERCENT + 99) / 100
+	return maxi(1, rounded_up_penalty)
+
+## Applies a dungeon death: the run XP is lost and maximum life drops by
+## get_death_life_penalty() until the next level up (or the save is deleted when it reaches 0).
 static func apply_death_sequel(player: Dictionary) -> Dictionary:
 	discard_dungeon_experience(player)
 	var current_max_life: int = _get_effective_max_life(player)
-	var sequel_amount: int = maxi(1, ceili(float(current_max_life) * 0.10))
+	var sequel_amount: int = get_death_life_penalty(player)
 	var reduced_life: int = current_max_life - sequel_amount
 	player["life_sequel_active"] = true
 	player["life_sequel_penalty"] = int(player.get("life_sequel_penalty", 0)) + sequel_amount

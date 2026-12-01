@@ -72,6 +72,8 @@ static func _get_text_keys(stat_key: String) -> Dictionary:
 ## Values substituted into each description, so the help never drifts from the rules.
 static func _get_description_arguments(stat_key: String) -> Array:
 	match stat_key:
+		"life":
+			return [str(CombatRules.DEATH_MAX_LIFE_PENALTY_PERCENT)]
 		"energy":
 			return [str(CombatRules.ENERGY_MOVE_COST), str(CombatRules.ENERGY_ATTACK_COST)]
 		"mana":

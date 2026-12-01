@@ -83,6 +83,13 @@ func _verify_life_depletion_exits_dungeon() -> void:
 		quit(1)
 		return
 
+	# DNG-35: the death notice states the real maximum life lost (the penalty just applied).
+	var expected_death_line := "You lost %d maximum life until you level up." % int(root.player_state["life_sequel_penalty"])
+	if not root.damage_overlay_text.text.contains(expected_death_line):
+		push_error("The death notice should say \"%s\", got \"%s\"." % [expected_death_line, root.damage_overlay_text.text])
+		quit(1)
+		return
+
 	await create_timer(1.0).timeout
 
 	if not root.new_game_view.visible:

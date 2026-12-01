@@ -206,7 +206,7 @@ msgid "DUNGEON_COMPLETED_REWARDS"
 msgstr "Dungeon complete: +%s level XP, +%s reputation"
 
 msgid "COMBAT_DEATH_SEQUEL"
-msgstr "You survived with a permanent life sequel"
+msgstr "You lost {penalty} maximum life until you level up."
 
 msgid "COMBAT_SAVE_DELETED"
 msgstr "The save was deleted"
@@ -299,10 +299,10 @@ msgid "LOW_LIFE_TITLE"
 msgstr "Low life"
 
 msgid "LOW_LIFE_MESSAGE"
-msgstr "You have {life} life left. If it reaches 0, the expedition ends, you lose all your run XP (now {experience}) and you keep a permanent life penalty."
+msgstr "You have {life} life left. If it reaches 0, the expedition ends, you lose all your run XP (now {experience}) and {penalty} maximum life until you level up."
 
 msgid "LOW_LIFE_MESSAGE_NO_EXPERIENCE"
-msgstr "You have {life} life left. If it reaches 0, the expedition ends, you lose all the run XP you earn and you keep a permanent life penalty."
+msgstr "You have {life} life left. If it reaches 0, the expedition ends, you lose all the run XP you earn and {penalty} maximum life until you level up."
 
 msgid "LOW_LIFE_ADVICE_REST"
 msgstr "Rest, find a sanctuary (blue room) or go back to the green entrance and use Retreat."
@@ -495,7 +495,7 @@ msgid "TUTORIAL_GRID_TITLE"
 msgstr "The dungeon"
 
 msgid "TUTORIAL_GRID_BODY"
-msgstr "The dungeon is a grid of rooms seen from above. Use the arrow buttons to move one room at a time. You start on the green entrance. Red rooms hold monsters, purple rooms a treasure and blue rooms a sanctuary. Defeat every monster to complete the dungeon. The Monsters left counter at the top shows how many are still alive."
+msgstr "The dungeon is a grid of rooms seen from above. Use the arrow buttons to move one room at a time, or tap a room you can reach to walk there. You start on the green entrance. Red rooms hold monsters, purple rooms a treasure and blue rooms a sanctuary. Defeat every monster to complete the dungeon. The Monsters left counter at the top shows how many are still alive."
 
 msgid "TUTORIAL_ENERGY_TITLE"
 msgstr "Energy"
@@ -549,7 +549,7 @@ msgid "STAT_REPUTATION"
 msgstr "Reputation"
 
 msgid "STAT_LIFE_HELP"
-msgstr "Your health. Monster hits and traps lower it. If it reaches 0 the expedition ends, you lose the run XP and keep a permanent life penalty. A monster at 0 life is defeated."
+msgstr "Your health. Monster hits and traps lower it. If it reaches 0 the expedition ends, you lose the run XP and %s%% of your maximum life until you level up. A monster at 0 life is defeated."
 
 msgid "STAT_ENERGY_HELP"
 msgstr "Spent in the dungeon: %s per step and %s per fight round. If it reaches 0 the expedition ends and the run XP is lost. It refills when you leave the dungeon."
@@ -567,7 +567,7 @@ msgid "STAT_SPEED_HELP"
 msgstr "Agility. It helps you dodge attacks, makes your attacks harder to dodge and helps you flee."
 
 msgid "STAT_REPUTATION_HELP"
-msgstr "Your fame as an adventurer: it records the dungeons you have conquered. Only completing a dungeon raises it, +1 for each monster defeated in it (a Retreat gives none). It is never spent. Fill the bar to reach the next reputation level."
+msgstr "Your fame as an adventurer. Only completing a dungeon raises it: +1 for each monster defeated in it (a Retreat gives none). It is never spent. For now it gives nothing else. Coming soon: a use for your reputation level, in a future update."
 
 msgid "STAT_EXPERIENCE_HELP"
 msgstr "Your saved XP. It fills the level bar: when the bar is full you level up and get %s points to spend in Progression. Your run XP is added to it when you Retreat or complete a dungeon."
@@ -649,3 +649,11 @@ msgstr "You start with %s points to spend in Progression."
 
 msgid "HUB_HINT_CLASS_READY"
 msgstr "Choose your class in Progression."
+
+# Map taps (DNG-33): feedback when a tapped cell cannot be walked to
+
+msgid "MAP_TAP_WALL"
+msgstr "That's a wall"
+
+msgid "MAP_TAP_UNREACHABLE"
+msgstr "Can't reach that square"

@@ -206,7 +206,7 @@ msgid "DUNGEON_COMPLETED_REWARDS"
 msgstr "Mazmorra completa: +%s de XP de nivel, +%s de reputación"
 
 msgid "COMBAT_DEATH_SEQUEL"
-msgstr "Sobreviviste con una secuela permanente de vida"
+msgstr "Perdiste {penalty} de vida máxima hasta que subas de nivel."
 
 msgid "COMBAT_SAVE_DELETED"
 msgstr "La partida fue eliminada"
@@ -299,10 +299,10 @@ msgid "LOW_LIFE_TITLE"
 msgstr "Vida baja"
 
 msgid "LOW_LIFE_MESSAGE"
-msgstr "Te quedan {life} de vida. Si llega a 0, la expedición termina, perdés toda tu XP de expedición (ahora {experience}) y te queda una secuela permanente de vida."
+msgstr "Te quedan {life} de vida. Si llega a 0, la expedición termina, perdés toda tu XP de expedición (ahora {experience}) y {penalty} de vida máxima hasta que subas de nivel."
 
 msgid "LOW_LIFE_MESSAGE_NO_EXPERIENCE"
-msgstr "Te quedan {life} de vida. Si llega a 0, la expedición termina, perdés toda la XP de expedición que ganes y te queda una secuela permanente de vida."
+msgstr "Te quedan {life} de vida. Si llega a 0, la expedición termina, perdés toda la XP de expedición que ganes y {penalty} de vida máxima hasta que subas de nivel."
 
 msgid "LOW_LIFE_ADVICE_REST"
 msgstr "Descansá, buscá un santuario (sala azul) o volvé a la entrada verde y usá Retirada."
@@ -495,7 +495,7 @@ msgid "TUTORIAL_GRID_TITLE"
 msgstr "La mazmorra"
 
 msgid "TUTORIAL_GRID_BODY"
-msgstr "La mazmorra es una grilla de salas vista desde arriba. Usá las flechas para moverte de a una sala. Empezás en la entrada verde. Las salas rojas tienen monstruos, las violetas un tesoro y las azules un santuario. Derrotá a todos los monstruos para completar la mazmorra. El contador Monstruos restantes, arriba, muestra cuántos quedan con vida."
+msgstr "La mazmorra es una grilla de salas vista desde arriba. Usá las flechas para moverte de a una sala, o tocá una sala a la que puedas llegar para caminar hasta ahí. Empezás en la entrada verde. Las salas rojas tienen monstruos, las violetas un tesoro y las azules un santuario. Derrotá a todos los monstruos para completar la mazmorra. El contador Monstruos restantes, arriba, muestra cuántos quedan con vida."
 
 msgid "TUTORIAL_ENERGY_TITLE"
 msgstr "Energía"
@@ -549,7 +549,7 @@ msgid "STAT_REPUTATION"
 msgstr "Reputación"
 
 msgid "STAT_LIFE_HELP"
-msgstr "Tu salud. Los golpes de los monstruos y las trampas la bajan. Si llega a 0 la expedición termina, perdés la XP de expedición y te queda una secuela permanente de vida. Un monstruo con 0 de vida queda derrotado."
+msgstr "Tu salud. Los golpes de los monstruos y las trampas la bajan. Si llega a 0 la expedición termina, perdés la XP de expedición y el %s%% de tu vida máxima hasta que subas de nivel. Un monstruo con 0 de vida queda derrotado."
 
 msgid "STAT_ENERGY_HELP"
 msgstr "Se gasta en la mazmorra: %s por paso y %s por ronda de combate. Si llega a 0 la expedición termina y se pierde la XP de expedición. Se recarga al salir de la mazmorra."
@@ -567,7 +567,7 @@ msgid "STAT_SPEED_HELP"
 msgstr "Agilidad. Te ayuda a esquivar ataques, hace que tus ataques sean más difíciles de esquivar y te ayuda a huir."
 
 msgid "STAT_REPUTATION_HELP"
-msgstr "Tu fama como aventurero: registra las mazmorras que conquistaste. Solo sube al completar una mazmorra, +1 por cada monstruo derrotado en ella (la Retirada no da). Nunca se gasta. Llená la barra para alcanzar el siguiente nivel de reputación."
+msgstr "Tu fama como aventurero. Solo sube al completar una mazmorra: +1 por cada monstruo derrotado en ella (la Retirada no da). Nunca se gasta. Por ahora no da nada más. Próximamente: un uso para tu nivel de reputación, en una futura actualización."
 
 msgid "STAT_EXPERIENCE_HELP"
 msgstr "Tu XP guardada. Llena la barra de nivel: cuando se completa subís de nivel y obtenés %s puntos para gastar en Progresión. Tu XP de expedición se suma acá cuando usás Retirada o completás una mazmorra."
@@ -649,3 +649,11 @@ msgstr "Empezás con %s puntos para repartir en Progresión."
 
 msgid "HUB_HINT_CLASS_READY"
 msgstr "Elegí tu clase en Progresión."
+
+# Map taps (DNG-33): feedback when a tapped cell cannot be walked to
+
+msgid "MAP_TAP_WALL"
+msgstr "Eso es una pared"
+
+msgid "MAP_TAP_UNREACHABLE"
+msgstr "No podés llegar a ese casillero"

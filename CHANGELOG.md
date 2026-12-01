@@ -10,6 +10,20 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
+## 2026-12-01 — Mobile: tap-to-walk map, wall look, reputation and death-penalty wording (DNG-33, DNG-35)
+### Changes
+- DNG-33: tap any reachable square to walk there step by step. Each step is a normal move (same energy, effects, warnings, saves). The walk stops on a fight, a warning or dialog, a sanctuary, a treasure, the entrance or out of energy. Any other move or action cancels it. An unexplored square next to the known area can still be tapped.
+- DNG-33: tapping a wall shows "That's a wall" / "Eso es una pared". A square with no known path shows "Can't reach that square" / "No podés llegar a ese casillero". Seen walls are drawn as slate stone with a brick pattern (in code, no new images), so they no longer look like unexplored squares. The how-to-play grid text mentions tapping.
+- `scripts/dungeon_paths.gd` gains `find_walk_path()` and `is_walk_destination()`.
+- DNG-35: the reputation help says how it is earned and that its use is coming in a future update. For now it has no other effect.
+- DNG-35: the death penalty is described plainly with its real value: dying costs 10% of maximum life (rounded up) until the next level up. This replaces "permanent life sequel" / "secuela permanente de vida" in the life help, the low-life warnings and the death message. The value comes from the new `CombatRules.DEATH_MAX_LIFE_PENALTY_PERCENT` / `get_death_life_penalty()`.
+- Fix: the float rounding in the death penalty took 4 instead of 3 maximum life at 30 max life. It now uses integer maths.
+- New tests `verify_map_tap_to_walk` and `verify_help_wording`. OpenSpec changes `map-tap-to-walk` and `clarify-reputation-and-penalty`.
+### Issues
+- A walk stops whenever it crosses the entrance (by design). It may feel slow on long walks; watch in the next user test.
+- The game-over text "The save was deleted" still doesn't say why.
+- OpenSpec changes not validated/archived (CLI missing, DNG-24).
+
 ## 2026-12-01 — Mobile: balance tuning, run-safety warnings, UI polish (`9b203f5`, DNG-26 to 28, 29 to 32, 34, 36)
 ### Changes
 - Balance (owner decisions, measured with `tools/playtest.gd`, 400 runs per row; see `mobile-version/docs/balance-tuning-2026-12-01.md`):
