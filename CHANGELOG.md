@@ -10,7 +10,7 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
-## 2026-12-01 — Mobile: balance tuning, run-safety warnings, UI polish (DNG-26 to 28, 29 to 32, 34, 36)
+## 2026-12-01 — Mobile: balance tuning, run-safety warnings, UI polish (`9b203f5`, DNG-26 to 28, 29 to 32, 34, 36)
 ### Changes
 - Balance (owner decisions, measured with `tools/playtest.gd`, 400 runs per row; see `mobile-version/docs/balance-tuning-2026-12-01.md`):
   - DNG-26: level 1 → 2 needs 70 XP (was 100); later thresholds unchanged; old saves pick it up on load. Level 2 after 3.2 runs (was 4.3).
