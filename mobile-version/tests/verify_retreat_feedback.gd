@@ -275,7 +275,7 @@ func _check_summary_with_progress() -> bool:
 	var total := int(main.player_state["current_experience"])
 	var dungeon_experience := int(main.player_state["dungeon_experience"])
 	_free_main(main)
-	var expected := "You returned safely from the dungeon.\nYou kept +47 experience from this run.\nTotal experience: 67 / 100 (33 more for level 2)."
+	var expected := "You returned safely from the dungeon.\n+47 run XP added to your level XP.\nLevel XP: 67 / 100 (33 more for level 2)."
 	if title != "Expedition ended" or message != expected:
 		return _fail("The retreat result should be \"%s\", got \"%s\" / \"%s\"." % [expected, title, message])
 	if total != 67 or dungeon_experience != 0:
@@ -287,7 +287,7 @@ func _check_summary_without_experience() -> bool:
 	var main: Control = await _main_in_dungeon(3, 1)
 	var message := _retreat_with(main, 0, 0)
 	_free_main(main)
-	var expected := "You returned safely from the dungeon.\nYou earned no experience in this run.\nTotal experience: 0 / 100 (100 more for level 2)."
+	var expected := "You returned safely from the dungeon.\nYou earned no run XP in this expedition.\nLevel XP: 0 / 100 (100 more for level 2)."
 	if message != expected:
 		return _fail("An empty run should say no experience was earned: \"%s\"." % message)
 	return true
@@ -297,7 +297,7 @@ func _check_summary_with_level_ready() -> bool:
 	var main: Control = await _main_in_dungeon(3, 1)
 	var message := _retreat_with(main, 47, 90)
 	_free_main(main)
-	if not message.ends_with("Total experience: 137. You can level up in Progression."):
+	if not message.ends_with("Level XP: 137. You can level up in Progression."):
 		return _fail("A total above the threshold should say a level up is ready: \"%s\"." % message)
 	return true
 
@@ -312,7 +312,7 @@ func _check_retreat_tap_shows_summary() -> bool:
 	var shown := bool(main.game_result_modal.visible)
 	var message := String(main.game_result_message.text)
 	_free_main(main)
-	if not shown or not message.contains("You kept +12 experience from this run."):
+	if not shown or not message.contains("+12 run XP added to your level XP."):
 		return _fail("Tapping Retreat on the entrance should show the kept experience, got \"%s\"." % message)
 	return true
 
@@ -327,7 +327,7 @@ func _check_spanish_text() -> bool:
 	_free_main(main)
 	if hint != SPANISH_HINT:
 		return _fail("The Spanish Retreat reason should be \"%s\", got \"%s\"." % [SPANISH_HINT, hint])
-	var expected := "Regresaste a salvo de la mazmorra.\nTe llevás +47 de experiencia de esta expedición.\nExperiencia total: 67 / 100 (faltan 33 para el nivel 2)."
+	var expected := "Regresaste a salvo de la mazmorra.\nSe sumaron +47 de XP de expedición a tu XP de nivel.\nXP de nivel: 67 / 100 (faltan 33 para el nivel 2)."
 	if message != expected:
 		return _fail("The Spanish retreat result should be \"%s\", got \"%s\"." % [expected, message])
 	return true

@@ -51,7 +51,7 @@ const DUNGEON_ENERGY_DEPLETED_KEY := "DUNGEON_ENERGY_DEPLETED"
 const DUNGEON_LIFE_DEPLETED_KEY := "DUNGEON_LIFE_DEPLETED"
 ## Line added to a depletion result stating how much provisional dungeon experience was lost.
 const DUNGEON_EXPERIENCE_LOST_KEY := "DUNGEON_EXPERIENCE_LOST"
-## One-time low-energy warning shown during a run (title, and message with energy / dungeon XP).
+## One-time low-energy warning shown during a run (title, and message with energy / run XP).
 const LOW_ENERGY_TITLE_KEY := "LOW_ENERGY_TITLE"
 const LOW_ENERGY_MESSAGE_KEY := "LOW_ENERGY_MESSAGE"
 ## Variant used when the run has not earned dungeon experience yet (nothing to lose but the run).
@@ -155,6 +155,18 @@ const DIRECTION_ICON_PATHS := {
 }
 const MAP_CELL_MIN := 24
 const MAP_CELL_MAX := 64
+## Grid offset (column, row) of each movement direction; shared by the D-pad and map cell taps.
+const DIRECTION_OFFSETS := {
+	"left": Vector2i(-1, 0),
+	"right": Vector2i(1, 0),
+	"up": Vector2i(0, -1),
+	"down": Vector2i(0, 1),
+}
+## Metadata key on each rendered map cell holding its dungeon coordinates as Vector2i(column, row).
+const MAP_CELL_COORDINATES_META := &"map_coordinates"
+## Smallest tap target of a map cell next to the player (DNG-20). Cells smaller than this on
+## narrow or short screens still react to taps this far around their centre.
+const MAP_CELL_TAP_TARGET_MIN := UiTheme.TOUCH_MIN
 const MAP_FRAME_PADDING := 8
 const LOCATION_COLOR_UNSEEN := Color(0.043, 0.031, 0.024, 1.0)
 const LOCATION_COLOR_ENTRANCE := Color(0.2, 0.7, 0.38, 1.0)
@@ -226,7 +238,7 @@ const MONSTER_ASSET_PATHS := {
 	"Kobold": "res://assets/monsters/kobold.svg",
 	"Goblin": "res://assets/monsters/goblin.svg",
 }
-## Player stats on the hub; the fight panel shows the same ones plus dungeon XP.
+## Player stats on the hub; the fight panel shows the same ones plus run XP.
 const PLAYER_STATS := ["life", "energy", "mana", "armor", "strength", "speed", "reputation", "experience"]
 ## Player stats on the fight panel: the hub stats plus the XP earned in this run.
 const ENCOUNTER_PLAYER_STATS := PLAYER_STATS + ["dungeon_experience"]
@@ -234,12 +246,23 @@ const ENCOUNTER_PLAYER_STATS := PLAYER_STATS + ["dungeon_experience"]
 const EXPLORATION_STATS := ["life", "energy", "mana", "experience", "dungeon_experience"]
 ## Monster stats on the fight panel.
 const MONSTER_STATS := ["life", "mana", "armor", "strength", "speed"]
-## Stats whose bar carries a text label next to the icon (both XP counters share one icon
-## style, so the label tells them apart). Maps stat key to its translation key.
+## Stats whose bar carries a text label next to the icon (DNG-23): the progression counters,
+## whose meaning an icon alone does not tell. Both XP counters share one icon style, so the
+## label tells level XP ("Level XP" / "XP nivel") from run XP ("Run XP" / "XP expedición"),
+## and the reputation trophy bar would otherwise be an unexplained "0/10". The label reuses
+## the stat name of the stat help popup (DNG-7), so the bar and its help use the same words.
+## Maps stat key to its translation key.
 const STAT_BAR_LABEL_KEYS := {
+	"reputation": "STAT_REPUTATION",
 	"experience": "STAT_EXPERIENCE",
 	"dungeon_experience": "STAT_DUNGEON_EXPERIENCE",
 }
+## Width (logical px) of the stat label column on compact rows (every current screen). It fits
+## the longest label, "XP expedición" (81 px at UiTheme.FONT_STAT); longer texts are trimmed,
+## which tests/verify_stat_bars.gd and tests/verify_stat_labels.gd reject.
+const STAT_LABEL_WIDTH_COMPACT := 82
+## Width (logical px) of the stat label column on regular (non-compact) rows.
+const STAT_LABEL_WIDTH := 96
 
 var dungeon: Dictionary = {}
 var current_location: Dictionary = {}
@@ -247,6 +270,10 @@ var previous_location: Dictionary = {}
 var active_monster_location: Dictionary = {}
 var player_state: Dictionary = CombatRules.create_default_player()
 var map_cells: Array[Control] = []
+## Direction of the map cell under the last press on the map ("" when none). A tap moves only
+## when it is released on the same cell, so a press swallowed by the input cooldown or a finger
+## sliding to another cell does not move the player.
+var map_tap_pressed_direction: String = ""
 var next_attack_roll: float = -1.0
 var next_counter_roll: float = -1.0
 var next_dodge_roll: float = -1.0
@@ -859,7 +886,7 @@ func _select_locale(locale: String) -> void:
 		return
 	TranslationServer.set_locale(locale)
 	_apply_menu_text()
-	# Stat bars carry translated labels ("Total XP"); rebuild them in the new language too.
+	# Stat bars carry translated labels ("Level XP", "Reputation"); rebuild them in the new language too.
 	_apply_player_stats()
 	_update_settings_view()
 
@@ -891,16 +918,10 @@ func get_valid_directions() -> Dictionary:
 	if current_location.is_empty():
 		return {}
 
-	var directions := {
-		"left": Vector2i(-1, 0),
-		"right": Vector2i(1, 0),
-		"up": Vector2i(0, -1),
-		"down": Vector2i(0, 1),
-	}
 	var valid: Dictionary = {}
 
-	for direction: String in directions:
-		var offset: Vector2i = directions[direction]
+	for direction: String in DIRECTION_OFFSETS:
+		var offset: Vector2i = DIRECTION_OFFSETS[direction]
 		var target: Dictionary = DungeonGenerator.get_location(
 			dungeon,
 			int(current_location["column"]) + offset.x,
@@ -1004,7 +1025,9 @@ func _render_map() -> void:
 			var location: Dictionary = DungeonGenerator.get_location(dungeon, column, row)
 			var cell := Control.new()
 			cell.custom_minimum_size = Vector2(cell_size, cell_size)
+			# Cells and everything drawn on them ignore the mouse: the map frame resolves taps.
 			cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			cell.set_meta(MAP_CELL_COORDINATES_META, Vector2i(column, row))
 			var background := ColorRect.new()
 			background.color = _get_location_color(location)
 			background.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1153,6 +1176,75 @@ func _get_location_color(location: Dictionary) -> Color:
 	if location["type"] == DungeonGenerator.LOCATION_QUEST:
 		return LOCATION_COLOR_QUEST
 	return LOCATION_COLOR_FLOOR
+
+# --- Map cell taps (DNG-20) ----------------------------------------------------------------
+
+## Lets the player tap a map cell next to them to move there. The map frame takes every tap on
+## the map (the cells and their markers ignore the mouse), so the entrance ring, the arrow to
+## the entrance and the player ring never swallow a tap. Taps go through _input first, so the
+## screen-change input cooldown applies to them like to any button.
+func _enable_map_cell_taps() -> void:
+	var map_frame := map_grid.get_parent() as Control
+	map_frame.mouse_filter = Control.MOUSE_FILTER_STOP
+	var on_map_input := Callable(self, "_on_map_frame_gui_input")
+	if not map_frame.gui_input.is_connected(on_map_input):
+		map_frame.gui_input.connect(on_map_input)
+
+## Handles a press or release on the map frame. On Android a touch arrives as an emulated left
+## mouse button, the same events the D-pad buttons use. The press remembers the direction of the
+## tapped neighbour cell; the release on that same cell moves through move_player(), the D-pad
+## code path, so energy, events, saves and the cooldown behave exactly the same. Taps on any
+## other cell do nothing.
+func _on_map_frame_gui_input(event: InputEvent) -> void:
+	var mouse_button := event as InputEventMouseButton
+	if mouse_button == null or mouse_button.button_index != MOUSE_BUTTON_LEFT:
+		return
+	var map_frame := map_grid.get_parent() as Control
+	var direction := _get_tapped_neighbour_direction(mouse_button.position - map_grid.position)
+	if mouse_button.pressed:
+		map_tap_pressed_direction = direction
+	else:
+		var released_on_pressed_cell := direction != "" and direction == map_tap_pressed_direction
+		map_tap_pressed_direction = ""
+		if released_on_pressed_cell:
+			move_player(direction)
+	map_frame.accept_event()
+
+## Direction ("left", "right", "up" or "down") of the map cell next to the player that contains
+## `grid_position` (in MapGrid coordinates), or "" when the point is on no such cell. Only the
+## four orthogonal neighbours count. Each one reacts in at least MAP_CELL_TAP_TARGET_MIN around
+## its centre, even when the cells are drawn smaller; where two targets overlap, the cell whose
+## centre is nearer wins.
+func _get_tapped_neighbour_direction(grid_position: Vector2) -> String:
+	if current_location.is_empty():
+		return ""
+	var player := Vector2i(int(current_location["column"]), int(current_location["row"]))
+	var best_direction := ""
+	var best_distance := INF
+	for cell: Control in map_cells:
+		var direction := _get_direction_to(player, cell.get_meta(MAP_CELL_COORDINATES_META, Vector2i(-1, -1)))
+		if direction == "":
+			continue
+		var target := _get_map_cell_tap_target(cell.get_rect())
+		var distance := grid_position.distance_to(target.get_center())
+		if target.has_point(grid_position) and distance < best_distance:
+			best_direction = direction
+			best_distance = distance
+	return best_direction
+
+## The direction that leads from `from` to `to` when they are orthogonal neighbours, else "".
+func _get_direction_to(from: Vector2i, to: Vector2i) -> String:
+	for direction: String in DIRECTION_OFFSETS:
+		if from + (DIRECTION_OFFSETS[direction] as Vector2i) == to:
+			return direction
+	return ""
+
+## The tap area of a map cell: its rect, grown around its centre to at least
+## MAP_CELL_TAP_TARGET_MIN wide and tall.
+func _get_map_cell_tap_target(cell_rect: Rect2) -> Rect2:
+	var grow_x := maxf(0.0, (MAP_CELL_TAP_TARGET_MIN - cell_rect.size.x) / 2.0)
+	var grow_y := maxf(0.0, (MAP_CELL_TAP_TARGET_MIN - cell_rect.size.y) / 2.0)
+	return cell_rect.grow_individual(grow_x, grow_y, grow_x, grow_y)
 
 func _update_direction_buttons() -> void:
 	var valid := get_valid_directions()
@@ -1341,6 +1433,24 @@ func _add_retreat_hint() -> void:
 	stack.add_child(retreat_hint_label)
 	stack.move_child(retreat_hint_label, secondary_actions.get_index() + 1)
 
+## Collect Treasure sits on top of the exploration feedback line (DNG-20). The feedback line
+## always keeps at least one button height, so showing or hiding the button never moves or
+## resizes the map, the D-pad, Rest or Retreat. Sharing the line (instead of a separate
+## always-reserved row) keeps the map as large as before; while the button is visible it covers
+## the feedback text, which is fine because the treasure is then the only thing to act on.
+## The button is anchored to fill the line, so a long label is trimmed instead of wrapping.
+func _add_collect_treasure_button() -> void:
+	explore_feedback.custom_minimum_size.y = maxf(explore_feedback.custom_minimum_size.y, UiTheme.BUTTON_HEIGHT)
+	collect_treasure_button = Button.new()
+	collect_treasure_button.name = "CollectTreasureButton"
+	collect_treasure_button.theme_type_variation = &"CompactPrimaryButton"
+	collect_treasure_button.custom_minimum_size = Vector2(0, UiTheme.BUTTON_HEIGHT)
+	collect_treasure_button.set_anchors_preset(Control.PRESET_FULL_RECT)
+	collect_treasure_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	collect_treasure_button.clip_text = true
+	collect_treasure_button.visible = false
+	explore_feedback.add_child(collect_treasure_button)
+
 func _collect_treasure() -> void:
 	if dungeon_exit_pending or current_location.is_empty() or current_location.get("type") != DungeonGenerator.LOCATION_QUEST or bool(current_location.get("visited", false)):
 		return
@@ -1509,14 +1619,9 @@ func _build_runtime_ui() -> void:
 	var map_frame_style := UiTheme.box(UiTheme.SURFACE_SUNKEN, UiTheme.BORDER, 1, 10, MAP_FRAME_PADDING, MAP_FRAME_PADDING)
 	($DungeonExploreView/MapArea/MapFrame as PanelContainer).add_theme_stylebox_override("panel", map_frame_style)
 
-	collect_treasure_button = Button.new()
-	collect_treasure_button.name = "CollectTreasureButton"
-	collect_treasure_button.theme_type_variation = &"CompactPrimaryButton"
-	collect_treasure_button.custom_minimum_size = Vector2(0, UiTheme.BUTTON_HEIGHT)
-	collect_treasure_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	collect_treasure_button.autowrap_mode = TextServer.AUTOWRAP_WORD
-	$DungeonExploreView/ExploreActions/ExploreActionStack/ExploreSecondaryActions.add_child(collect_treasure_button)
+	_add_collect_treasure_button()
 	_add_retreat_hint()
+	_enable_map_cell_taps()
 
 	monster_image_asset = _add_texture_child(monster_image.get_parent(), "MonsterImageAsset", FALLBACK_MONSTER_ASSET)
 	encounter_player_asset = _add_texture_child(encounter_player_image.get_parent(), "EncounterPlayerAsset", CHARACTER_ASSET)
@@ -2215,8 +2320,8 @@ func _create_stat_bar(stat_key: String, source: Dictionary, compact: bool) -> HB
 		var stat_label := Label.new()
 		stat_label.name = "Label"
 		stat_label.text = tr(String(STAT_BAR_LABEL_KEYS[stat_key]))
-		# Fits "Dungeon XP" / "XP mazmorra" at the stat font; longer texts are trimmed.
-		stat_label.custom_minimum_size = Vector2(82 if compact else 96, 0)
+		# A fixed column, so the bars of labelled rows start on one edge; see STAT_LABEL_WIDTH_COMPACT.
+		stat_label.custom_minimum_size = Vector2(STAT_LABEL_WIDTH_COMPACT if compact else STAT_LABEL_WIDTH, 0)
 		stat_label.add_theme_font_size_override("font_size", UiTheme.FONT_STAT)
 		stat_label.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
 		stat_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

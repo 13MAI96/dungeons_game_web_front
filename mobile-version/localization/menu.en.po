@@ -74,16 +74,16 @@ msgid "RESULT_RETREATED_MESSAGE"
 msgstr "You returned safely from the dungeon."
 
 msgid "RESULT_RETREATED_KEPT"
-msgstr "You kept +%s experience from this run."
+msgstr "+%s run XP added to your level XP."
 
 msgid "RESULT_RETREATED_NOTHING_KEPT"
-msgstr "You earned no experience in this run."
+msgstr "You earned no run XP in this expedition."
 
 msgid "RESULT_RETREATED_PROGRESS"
-msgstr "Total experience: {total} / {next} ({missing} more for level {level})."
+msgstr "Level XP: {total} / {next} ({missing} more for level {level})."
 
 msgid "RESULT_RETREATED_LEVEL_READY"
-msgstr "Total experience: {total}. You can level up in Progression."
+msgstr "Level XP: {total}. You can level up in Progression."
 
 msgid "RESULT_ENDED_TITLE"
 msgstr "Expedition ended"
@@ -170,10 +170,10 @@ msgid "COMBAT_EXPERIENCE_GAINED_AMOUNT"
 msgstr "You gained %s experience"
 
 msgid "STAT_EXPERIENCE"
-msgstr "Total XP"
+msgstr "Level XP"
 
 msgid "STAT_DUNGEON_EXPERIENCE"
-msgstr "Dungeon XP"
+msgstr "Run XP"
 
 msgid "COMBAT_QUEST_SUCCESS"
 msgstr "You obtained experience"
@@ -203,7 +203,7 @@ msgid "EXPLORE_RETREAT_DEPLETED"
 msgstr "You ran out of energy"
 
 msgid "DUNGEON_COMPLETED_REWARDS"
-msgstr "Dungeon complete: +%s experience, +%s reputation"
+msgstr "Dungeon complete: +%s level XP, +%s reputation"
 
 msgid "COMBAT_DEATH_SEQUEL"
 msgstr "You survived with a permanent life sequel"
@@ -272,10 +272,10 @@ msgid "CONFIRM_ABANDON_TITLE"
 msgstr "Abandon the expedition?"
 
 msgid "CONFIRM_ABANDON_MESSAGE"
-msgstr "You will lose the experience earned in this dungeon. Your life, energy and mana will be restored."
+msgstr "You will lose the run XP earned in this dungeon. Your life, energy and mana will be restored."
 
 msgid "RESULT_ABANDONED_MESSAGE"
-msgstr "You abandoned the expedition. The experience from this run was lost."
+msgstr "You abandoned the expedition. Your run XP was lost."
 
 msgid "ENCOUNTER_CANNOT_AFFORD_ATTACK"
 msgstr "Not enough energy or mana to attack. You can still flee."
@@ -284,13 +284,13 @@ msgid "COMBAT_SANCTUARY_USED"
 msgstr "This sanctuary has already been used."
 
 msgid "DUNGEON_EXPERIENCE_LOST"
-msgstr "You lost %s dungeon experience earned in this run."
+msgstr "You lost %s run XP."
 
 msgid "LOW_ENERGY_TITLE"
 msgstr "Low energy"
 
 msgid "LOW_ENERGY_MESSAGE"
-msgstr "You have %s energy left. Every step and every fight round costs energy. If it reaches 0, the expedition ends and you lose %s dungeon experience earned in this run. Go back to the green entrance and use Retreat to keep it."
+msgstr "You have %s energy left. Every step and every fight round costs energy. If it reaches 0, the expedition ends and you lose %s run XP. Go back to the green entrance and use Retreat to add it to your level XP."
 
 msgid "LOW_ENERGY_MESSAGE_NO_EXPERIENCE"
 msgstr "You have %s energy left. Every step and every fight round costs energy. If it reaches 0, the expedition ends. Go back to the green entrance and use Retreat to leave safely."
@@ -328,10 +328,10 @@ msgid "FIGHT_VICTORY_DEFEATED"
 msgstr "Enemy defeated: %s"
 
 msgid "FIGHT_VICTORY_EXPERIENCE"
-msgstr "+%s dungeon experience"
+msgstr "+%s run XP"
 
 msgid "FIGHT_VICTORY_RUN_TOTAL"
-msgstr "Dungeon experience this run: %s. Retreat from the entrance or clear the dungeon to keep it."
+msgstr "Run XP so far: %s. Retreat from the entrance or clear the dungeon to add it to your level XP."
 
 msgid "MONSTER_NAME_MONSTER"
 msgstr "Monster"
@@ -474,16 +474,16 @@ msgid "TUTORIAL_ENERGY_BODY"
 msgstr "Everything in the dungeon costs energy (yellow bar): %s per step, %s per fight round, %s per flee attempt and %s to open a treasure. If your energy reaches 0, the expedition ends."
 
 msgid "TUTORIAL_EXPERIENCE_TITLE"
-msgstr "Dungeon XP"
+msgstr "Run XP"
 
 msgid "TUTORIAL_EXPERIENCE_BODY"
-msgstr "Experience earned in a dungeon is provisional (Dungeon XP bar). You keep it when you complete the dungeon or when you Retreat. You lose it if your energy or your life run out."
+msgstr "Experience earned in a dungeon is your run XP (Run XP bar) and it is provisional. When you complete the dungeon or Retreat, it is added to your level XP, which fills your level bar. You lose it if your energy or your life run out."
 
 msgid "TUTORIAL_RETREAT_TITLE"
 msgstr "Retreat"
 
 msgid "TUTORIAL_RETREAT_BODY"
-msgstr "Retreat only works on the green entrance. It costs %s energy, ends the expedition safely and keeps your dungeon XP. Save enough energy to walk back."
+msgstr "Retreat only works on the green entrance. It costs %s energy, ends the expedition safely and adds your run XP to your level XP. Save enough energy to walk back."
 
 msgid "TUTORIAL_REST_TITLE"
 msgstr "Rest"
@@ -495,7 +495,7 @@ msgid "TUTORIAL_SANCTUARY_TITLE"
 msgstr "Sanctuary and treasure"
 
 msgid "TUTORIAL_SANCTUARY_BODY"
-msgstr "A sanctuary (blue room) restores %s to %s%% of your life, energy and mana, once per expedition. A treasure (purple room) is opened with Collect Treasure for %s energy: on a d20 roll of %s or more you gain %s XP, otherwise a trap deals %s damage."
+msgstr "A sanctuary (blue room) restores %s to %s%% of your life, energy and mana, once per expedition. A treasure (purple room) is opened with Collect Treasure for %s energy: on a d20 roll of %s or more you gain %s run XP, otherwise a trap deals %s damage."
 
 msgid "STAT_LIFE"
 msgstr "Life"
@@ -519,10 +519,10 @@ msgid "STAT_REPUTATION"
 msgstr "Reputation"
 
 msgid "STAT_LIFE_HELP"
-msgstr "Your health. Monster hits and traps lower it. If it reaches 0 the expedition ends, you lose the dungeon XP and keep a permanent life penalty. A monster at 0 life is defeated."
+msgstr "Your health. Monster hits and traps lower it. If it reaches 0 the expedition ends, you lose the run XP and keep a permanent life penalty. A monster at 0 life is defeated."
 
 msgid "STAT_ENERGY_HELP"
-msgstr "Spent in the dungeon: %s per step and %s per fight round. If it reaches 0 the expedition ends and the dungeon XP is lost. It refills when you leave the dungeon."
+msgstr "Spent in the dungeon: %s per step and %s per fight round. If it reaches 0 the expedition ends and the run XP is lost. It refills when you leave the dungeon."
 
 msgid "STAT_MANA_HELP"
 msgstr "Magic power. Rest costs %s mana, and some attacks also cost mana."
@@ -537,13 +537,13 @@ msgid "STAT_SPEED_HELP"
 msgstr "Agility. It helps you dodge attacks, makes your attacks harder to dodge and helps you flee."
 
 msgid "STAT_REPUTATION_HELP"
-msgstr "Fame. Completing a dungeon gives +1 for each monster defeated in it. Fill the bar to reach the next reputation level."
+msgstr "Your fame as an adventurer: it records the dungeons you have conquered. Only completing a dungeon raises it, +1 for each monster defeated in it (a Retreat gives none). It is never spent. Fill the bar to reach the next reputation level."
 
 msgid "STAT_EXPERIENCE_HELP"
-msgstr "The total XP you have kept. When the bar fills you level up and get %s points to spend in Progression."
+msgstr "Your saved XP. It fills the level bar: when the bar is full you level up and get %s points to spend in Progression. Your run XP is added to it when you Retreat or complete a dungeon."
 
 msgid "STAT_DUNGEON_EXPERIENCE_HELP"
-msgstr "XP earned in this expedition. It is provisional: kept when you complete the dungeon or Retreat at the entrance, lost if your energy or life run out."
+msgstr "XP earned in this expedition, not saved yet. Retreat at the entrance or complete the dungeon to add it to your level XP. If your energy or life runs out, it is lost."
 
 msgid "STAT_HELP_CLOSE_HINT"
 msgstr "Tap anywhere to close"

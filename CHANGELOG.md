@@ -10,6 +10,18 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
+## 2026-12-01 — Mobile: map polish, stat labels and XP wording (DNG-20, DNG-23)
+### Changes
+- DNG-20: tap the square up/down/left/right of the player to move there (same path as the D-pad, 48 px tap target, input cooldown respected). Collect Treasure is drawn on top of the exploration feedback line, which always keeps one button height, so the D-pad, Rest and Retreat no longer move when a treasure appears. Rest/Sanctuary/treasure messages clear on the next move (already true since DNG-16; now tested).
+- DNG-20 follow-up from user test 2: the first version reserved a separate row for Collect Treasure, which shrank the map to about half the screen width on the S23 size; replaced by the overlay above (costs 8 px).
+- DNG-23: the reputation bar is labelled; "Total XP"/"Dungeon XP" renamed to "Level XP"/"Run XP" (ES "XP nivel"/"XP expedición") in the bars, stat help, results, warnings and tutorial; the stat help explains what reputation is for and when run XP is kept or lost.
+- New tests `verify_map_interaction`, `verify_stat_labels`; full suite 31/31. OpenSpec changes `map-interaction-polish`, `stat-labels-and-xp-wording`.
+- User test 2 (simulated player "Sofía", S23 size, Spanish): findings filed as DNG-29 to DNG-36; comments added to DNG-25, DNG-26, DNG-27.
+### Issues
+- OpenSpec changes not validated/archived (CLI missing, DNG-24).
+- The Collect Treasure overlay was not checked on a device: the S23 emulator would not start (stuck, never connected to adb). Covered by `verify_map_interaction` and `verify_ui_shell`.
+- While Collect Treasure is visible it covers the feedback line (e.g. a Rest result on a treasure cell).
+
 ## 2026-11-26 — Mobile: retreat feedback, readable stat bars, one stat order (`591359e`, DNG-17 to DNG-19)
 ### Changes
 - DNG-17: a line under Retreat says "Return to the green entrance to retreat" when away from it; the entrance cell has a light-green ring, and an arrow on the map edge points to it when it is out of view; the retreat result shows the XP kept and the total XP toward the next level.

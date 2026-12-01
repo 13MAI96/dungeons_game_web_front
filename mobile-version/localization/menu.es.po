@@ -74,16 +74,16 @@ msgid "RESULT_RETREATED_MESSAGE"
 msgstr "Regresaste a salvo de la mazmorra."
 
 msgid "RESULT_RETREATED_KEPT"
-msgstr "Te llevás +%s de experiencia de esta expedición."
+msgstr "Se sumaron +%s de XP de expedición a tu XP de nivel."
 
 msgid "RESULT_RETREATED_NOTHING_KEPT"
-msgstr "No ganaste experiencia en esta expedición."
+msgstr "No ganaste XP en esta expedición."
 
 msgid "RESULT_RETREATED_PROGRESS"
-msgstr "Experiencia total: {total} / {next} (faltan {missing} para el nivel {level})."
+msgstr "XP de nivel: {total} / {next} (faltan {missing} para el nivel {level})."
 
 msgid "RESULT_RETREATED_LEVEL_READY"
-msgstr "Experiencia total: {total}. Podés subir de nivel en Progresión."
+msgstr "XP de nivel: {total}. Podés subir de nivel en Progresión."
 
 msgid "RESULT_ENDED_TITLE"
 msgstr "Expedición finalizada"
@@ -170,10 +170,10 @@ msgid "COMBAT_EXPERIENCE_GAINED_AMOUNT"
 msgstr "Ganaste %s experiencia"
 
 msgid "STAT_EXPERIENCE"
-msgstr "XP total"
+msgstr "XP nivel"
 
 msgid "STAT_DUNGEON_EXPERIENCE"
-msgstr "XP mazmorra"
+msgstr "XP expedición"
 
 msgid "COMBAT_QUEST_SUCCESS"
 msgstr "Obtuviste experiencia"
@@ -203,7 +203,7 @@ msgid "EXPLORE_RETREAT_DEPLETED"
 msgstr "Te quedaste sin energía"
 
 msgid "DUNGEON_COMPLETED_REWARDS"
-msgstr "Mazmorra completa: +%s experiencia, +%s reputación"
+msgstr "Mazmorra completa: +%s de XP de nivel, +%s de reputación"
 
 msgid "COMBAT_DEATH_SEQUEL"
 msgstr "Sobreviviste con una secuela permanente de vida"
@@ -272,10 +272,10 @@ msgid "CONFIRM_ABANDON_TITLE"
 msgstr "¿Abandonar la expedición?"
 
 msgid "CONFIRM_ABANDON_MESSAGE"
-msgstr "Perderás la experiencia ganada en esta mazmorra. Tu vida, energía y maná se restaurarán."
+msgstr "Vas a perder la XP de expedición ganada en esta mazmorra. Tu vida, energía y maná se van a restaurar."
 
 msgid "RESULT_ABANDONED_MESSAGE"
-msgstr "Abandonaste la expedición. Se perdió la experiencia de esta incursión."
+msgstr "Abandonaste la expedición. Se perdió tu XP de expedición."
 
 msgid "ENCOUNTER_CANNOT_AFFORD_ATTACK"
 msgstr "No tenés suficiente energía o maná para atacar. Todavía podés huir."
@@ -284,13 +284,13 @@ msgid "COMBAT_SANCTUARY_USED"
 msgstr "Este santuario ya fue usado."
 
 msgid "DUNGEON_EXPERIENCE_LOST"
-msgstr "Perdiste %s de experiencia de mazmorra ganada en esta expedición."
+msgstr "Perdiste %s de XP de expedición."
 
 msgid "LOW_ENERGY_TITLE"
 msgstr "Energía baja"
 
 msgid "LOW_ENERGY_MESSAGE"
-msgstr "Te quedan %s de energía. Cada paso y cada ronda de combate gastan energía. Si llega a 0, la expedición termina y perdés %s de experiencia de mazmorra ganada en esta expedición. Volvé a la entrada verde y usá Retirada para conservarla."
+msgstr "Te quedan %s de energía. Cada paso y cada ronda de combate gastan energía. Si llega a 0, la expedición termina y perdés %s de XP de expedición. Volvé a la entrada verde y usá Retirada para sumarla a tu XP de nivel."
 
 msgid "LOW_ENERGY_MESSAGE_NO_EXPERIENCE"
 msgstr "Te quedan %s de energía. Cada paso y cada ronda de combate gastan energía. Si llega a 0, la expedición termina. Volvé a la entrada verde y usá Retirada para salir a salvo."
@@ -328,10 +328,10 @@ msgid "FIGHT_VICTORY_DEFEATED"
 msgstr "Enemigo vencido: %s"
 
 msgid "FIGHT_VICTORY_EXPERIENCE"
-msgstr "+%s de experiencia de mazmorra"
+msgstr "+%s de XP de expedición"
 
 msgid "FIGHT_VICTORY_RUN_TOTAL"
-msgstr "Experiencia de mazmorra en esta expedición: %s. Retirate desde la entrada o completá la mazmorra para conservarla."
+msgstr "XP de expedición acumulada: %s. Retirate desde la entrada o completá la mazmorra para sumarla a tu XP de nivel."
 
 msgid "MONSTER_NAME_MONSTER"
 msgstr "Monstruo"
@@ -474,16 +474,16 @@ msgid "TUTORIAL_ENERGY_BODY"
 msgstr "Todo en la mazmorra gasta energía (barra amarilla): %s por paso, %s por ronda de combate, %s por intento de huida y %s por abrir un tesoro. Si tu energía llega a 0, la expedición termina."
 
 msgid "TUTORIAL_EXPERIENCE_TITLE"
-msgstr "XP de mazmorra"
+msgstr "XP de expedición"
 
 msgid "TUTORIAL_EXPERIENCE_BODY"
-msgstr "La experiencia que ganás en una mazmorra es provisoria (barra XP mazmorra). La conservás si completás la mazmorra o si usás Retirada. La perdés si te quedás sin energía o sin vida."
+msgstr "La experiencia que ganás en una mazmorra es tu XP de expedición (barra XP expedición) y es provisoria. Cuando completás la mazmorra o usás Retirada, se suma a tu XP de nivel, que llena tu barra de nivel. La perdés si te quedás sin energía o sin vida."
 
 msgid "TUTORIAL_RETREAT_TITLE"
 msgstr "Retirada"
 
 msgid "TUTORIAL_RETREAT_BODY"
-msgstr "La Retirada solo funciona en la entrada verde. Cuesta %s de energía, termina la expedición a salvo y conserva tu XP de mazmorra. Guardá energía suficiente para volver."
+msgstr "La Retirada solo funciona en la entrada verde. Cuesta %s de energía, termina la expedición a salvo y suma tu XP de expedición a tu XP de nivel. Guardá energía suficiente para volver."
 
 msgid "TUTORIAL_REST_TITLE"
 msgstr "Descansar"
@@ -495,7 +495,7 @@ msgid "TUTORIAL_SANCTUARY_TITLE"
 msgstr "Santuario y tesoro"
 
 msgid "TUTORIAL_SANCTUARY_BODY"
-msgstr "Un santuario (sala azul) restaura entre %s y %s%% de tu vida, energía y maná, una vez por expedición. Un tesoro (sala violeta) se abre con Recolectar Tesoro por %s de energía: con una tirada d20 de %s o más ganás %s de XP; si no, una trampa te hace %s de daño."
+msgstr "Un santuario (sala azul) restaura entre %s y %s%% de tu vida, energía y maná, una vez por expedición. Un tesoro (sala violeta) se abre con Recolectar Tesoro por %s de energía: con una tirada d20 de %s o más ganás %s de XP de expedición; si no, una trampa te hace %s de daño."
 
 msgid "STAT_LIFE"
 msgstr "Vida"
@@ -519,10 +519,10 @@ msgid "STAT_REPUTATION"
 msgstr "Reputación"
 
 msgid "STAT_LIFE_HELP"
-msgstr "Tu salud. Los golpes de los monstruos y las trampas la bajan. Si llega a 0 la expedición termina, perdés la XP de mazmorra y te queda una secuela permanente de vida. Un monstruo con 0 de vida queda derrotado."
+msgstr "Tu salud. Los golpes de los monstruos y las trampas la bajan. Si llega a 0 la expedición termina, perdés la XP de expedición y te queda una secuela permanente de vida. Un monstruo con 0 de vida queda derrotado."
 
 msgid "STAT_ENERGY_HELP"
-msgstr "Se gasta en la mazmorra: %s por paso y %s por ronda de combate. Si llega a 0 la expedición termina y se pierde la XP de mazmorra. Se recarga al salir de la mazmorra."
+msgstr "Se gasta en la mazmorra: %s por paso y %s por ronda de combate. Si llega a 0 la expedición termina y se pierde la XP de expedición. Se recarga al salir de la mazmorra."
 
 msgid "STAT_MANA_HELP"
 msgstr "Poder mágico. Descansar cuesta %s de maná, y algunos ataques también gastan maná."
@@ -537,13 +537,13 @@ msgid "STAT_SPEED_HELP"
 msgstr "Agilidad. Te ayuda a esquivar ataques, hace que tus ataques sean más difíciles de esquivar y te ayuda a huir."
 
 msgid "STAT_REPUTATION_HELP"
-msgstr "Fama. Completar una mazmorra da +1 por cada monstruo derrotado en ella. Llená la barra para alcanzar el siguiente nivel de reputación."
+msgstr "Tu fama como aventurero: registra las mazmorras que conquistaste. Solo sube al completar una mazmorra, +1 por cada monstruo derrotado en ella (la Retirada no da). Nunca se gasta. Llená la barra para alcanzar el siguiente nivel de reputación."
 
 msgid "STAT_EXPERIENCE_HELP"
-msgstr "La XP total que conservaste. Cuando la barra se llena subís de nivel y obtenés %s puntos para gastar en Progresión."
+msgstr "Tu XP guardada. Llena la barra de nivel: cuando se completa subís de nivel y obtenés %s puntos para gastar en Progresión. Tu XP de expedición se suma acá cuando usás Retirada o completás una mazmorra."
 
 msgid "STAT_DUNGEON_EXPERIENCE_HELP"
-msgstr "La XP ganada en esta expedición. Es provisoria: se conserva si completás la mazmorra o usás Retirada en la entrada, y se pierde si te quedás sin energía o sin vida."
+msgstr "XP ganada en esta expedición, todavía sin guardar. Usá Retirada en la entrada o completá la mazmorra para sumarla a tu XP de nivel. Si te quedás sin energía o sin vida, se pierde."
 
 msgid "STAT_HELP_CLOSE_HINT"
 msgstr "Tocá en cualquier lugar para cerrar"
