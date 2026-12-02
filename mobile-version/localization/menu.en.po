@@ -136,8 +136,15 @@ msgstr "Collect Treasure"
 msgid "ENCOUNTER_PLAYER"
 msgstr "Player"
 
-msgid "ENCOUNTER_FIGHT"
-msgstr "Fight"
+# Attack choice in the encounter (DNG-25): reasons inside a disabled attack button and the accuracy note.
+msgid "ENCOUNTER_ATTACK_NEEDS_ENERGY"
+msgstr "Needs %s energy"
+
+msgid "ENCOUNTER_ATTACK_NEEDS_MANA"
+msgstr "Needs %s mana"
+
+msgid "ENCOUNTER_ATTACK_ACCURACY"
+msgstr "−%s%% dodge"
 
 msgid "ENCOUNTER_FLEE"
 msgstr "Flee"
@@ -189,6 +196,9 @@ msgstr "Not enough mana"
 
 msgid "COMBAT_INSUFFICIENT_RESOURCES"
 msgstr "Not enough energy or mana for this attack"
+
+msgid "COMBAT_ATTACK_UNAVAILABLE"
+msgstr "That attack is not available"
 
 msgid "COMBAT_SANCTUARY"
 msgstr "Sanctuary restored you"
@@ -407,6 +417,9 @@ msgstr "Claw"
 msgid "ABILITY_NAME_STRIKE"
 msgstr "Strike"
 
+msgid "ABILITY_NAME_AIMED_STRIKE"
+msgstr "Aimed Strike"
+
 msgid "ABILITY_NAME_BITE"
 msgstr "Bite"
 
@@ -501,7 +514,7 @@ msgid "TUTORIAL_ENERGY_TITLE"
 msgstr "Energy"
 
 msgid "TUTORIAL_ENERGY_BODY"
-msgstr "Everything in the dungeon costs energy (yellow bar): %s per step, %s per fight round, %s per flee attempt and %s to open a treasure. If your energy reaches 0, the expedition ends."
+msgstr "Everything in the dungeon costs energy (yellow bar): %s per step, %s per fight round (each attack button shows its cost), %s per flee attempt and %s to open a treasure. If your energy reaches 0, the expedition ends."
 
 msgid "TUTORIAL_EXPERIENCE_TITLE"
 msgstr "Run XP"

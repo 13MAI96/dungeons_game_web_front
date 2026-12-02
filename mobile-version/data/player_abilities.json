@@ -15,6 +15,22 @@
     "effects": []
   },
   {
+    "id": "aimed_strike",
+    "name": "Aimed Strike",
+    "unlock_level": 1,
+    "type": "attack",
+    "active": true,
+    "damage": 2,
+    "critical_threshold": 20,
+    "critical_damage_percent": 100,
+    "energy_cost": 1,
+    "mana_cost": 0,
+    "accuracy_bonus": 5,
+    "class_requirements": [],
+    "simple_skill_group": "",
+    "effects": []
+  },
+  {
     "id": "guarded_rest",
     "name": "Guarded Rest",
     "unlock_level": 1,

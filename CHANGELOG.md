@@ -10,6 +10,18 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
+## 2026-12-02 — Mobile: attack selection (DNG-25)
+### Changes
+- Fights: choose your attack each round. One button per unlocked attack shows its damage and energy/mana cost as icons. Attacks you can't pay are disabled with the reason ("Necesitás 3 de maná"). Fixed button height, so the fight layout never shifts (`scripts/attack_buttons.gd`).
+- New level-1 attack Aimed Strike / Golpe certero: 2 damage, 1 energy, −25% dodge chance (data-driven `accuracy_bonus` in `data/player_abilities.json`, applied in `combat_rules.gd`). It is best against fast monsters (Wasp, Bat); Strike stays better against Snake, Golem and Giant Scorpion.
+- Heavy Attack (level 5) and Arcane Spark (level-10 Mage) can now actually be used. Unlocked attacks come from level and class (`CombatRules.get_unlocked_attacks`); old saves load cleanly.
+- Playtest bot picks the attack with the lowest expected energy to kill and keeps mana for two Rests; new `tools/attack_matchups.gd` report. 400 runs, default build: level 2 after 2.6 runs (was 3.2), level 10 after 20.6 (20.8), completed 80.0% (74.8%), died 1.3% (2.5%). See `mobile-version/docs/attack-selection-2026-12-02.md`.
+- New test `verify_attack_selection`; OpenSpec change `attack-selection`.
+### Issues
+- Heavy Attack and Arcane Spark values were never tuned; the bot never picks Heavy Attack (always worse per energy than Strike).
+- The fight log's hit line doesn't name the attack used.
+- OpenSpec change not validated/archived (CLI missing, DNG-24).
+
 ## 2026-12-01 — Mobile: tap-to-walk map, wall look, reputation and death-penalty wording (`0b5ae5e`, DNG-33, DNG-35)
 ### Changes
 - DNG-33: tap any reachable square to walk there step by step. Each step is a normal move (same energy, effects, warnings, saves). The walk stops on a fight, a warning or dialog, a sanctuary, a treasure, the entrance or out of energy. Any other move or action cancels it. An unexplored square next to the known area can still be tapped.

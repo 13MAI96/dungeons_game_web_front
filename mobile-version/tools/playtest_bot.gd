@@ -3,7 +3,9 @@ extends RefCounted
 ##
 ## Plays like a sensible player: spends points, explores with path-finding toward the nearest
 ## unexplored cell or living monster, collects treasure, rests when hurt, flees when weak, and
-## walks back to retreat before energy runs out. Overlay timers are skipped so runs are fast.
+## walks back to retreat before energy runs out. In a fight it picks, every round, the unlocked
+## attack that needs the least expected energy to finish that monster (DNG-25, see
+## choose_attack()). Overlay timers are skipped so runs are fast.
 ## Used by tools/playtest.gd (command line) and tests/verify_balance.gd.
 
 const CombatRules := preload("res://scripts/combat_rules.gd")
@@ -26,6 +28,13 @@ const ALLOCATION_ORDERS := {
 	"tank": ["life", "armor", "life", "armor", "energy"],
 	"armored": ["life", "armor", "strength", "armor", "energy"],
 }
+
+## Mana the bot keeps for two Rests: an attack that costs mana is only used when the mana left
+## afterwards still pays for two Rests (Rest is the bot's only way to heal inside a dungeon).
+## Measured (docs/attack-selection-2026-12-02.md): keeping only one Rest made the Mage bot spend
+## its healing on Arcane Spark and dropped level-10+ completion by 7 to 17 points.
+const RESTS_KEPT_IN_RESERVE := 2
+const MANA_RESERVE := CombatRules.REST_MANA_COST * RESTS_KEPT_IN_RESERVE
 
 var tree: SceneTree
 var main: Control
@@ -223,19 +232,92 @@ func _combat_turn(totals: Dictionary) -> void:
 	var life_ratio := float(player["current_life"]) / maxf(1.0, float(player["life"]))
 	var monster: Dictionary = main.active_monster_location.get("content", {})
 	var monster_life := int(monster.get("current_life", monster.get("life", 0)))
-	# Flee when badly hurt and the monster is not almost dead, or when the attack is unaffordable.
-	if main.fight_button.disabled or (life_ratio <= 0.3 and monster_life > 2):
+	var attack_id := choose_attack(player, monster)
+	# Flee when badly hurt and the monster is not almost dead, or when no attack is affordable.
+	if attack_id == "" or (life_ratio <= 0.3 and monster_life > 2):
 		totals["flee_attempts"] += 1
 		main._flee_encounter()
 		return
 	var alive_before := DungeonGenerator.is_monster_alive(main.active_monster_location)
 	var location: Dictionary = main.active_monster_location
 	totals["fights"] += 1
-	main._fight()
+	var uses: Dictionary = totals.get("attack_uses", {})
+	uses[attack_id] = int(uses.get(attack_id, 0)) + 1
+	totals["attack_uses"] = uses
+	main._fight(attack_id)
 	var monster_died := alive_before and not DungeonGenerator.is_monster_alive(location)
 	if monster_died:
 		totals["monsters_killed"] += 1
 	_count_round(totals, monster_died)
+
+## Id of the attack the bot uses this round against `monster`, or "" when none can be paid.
+## The bot plays the attack choice like a careful player who knows the odds: among the
+## unlocked attacks it can pay, it takes the one that needs the least expected energy to finish
+## the monster from its current life, assuming the best attack is also picked in every later
+## round (see expected_energy_to_kill()). This values damage per energy, the chance to land
+## (dodge and armour), criticals and overkill: when one blow is enough the surest attack wins.
+## Attacks that cost mana are skipped while they would leave less than MANA_RESERVE, unless no
+## other attack can be paid. Ties keep data order (Strike first).
+static func choose_attack(player: Dictionary, monster: Dictionary) -> String:
+	var affordable: Array[Dictionary] = []
+	var without_reserve_problem: Array[Dictionary] = []
+	for attack: Dictionary in CombatRules.get_unlocked_attacks(player):
+		if CombatRules.get_attack_block_reason(player, attack) != "":
+			continue
+		affordable.append(attack)
+		var mana_cost := int(attack.get("mana_cost", 0))
+		if mana_cost == 0 or int(player.get("current_mana", 0)) - mana_cost >= MANA_RESERVE:
+			without_reserve_problem.append(attack)
+	var candidates := without_reserve_problem if not without_reserve_problem.is_empty() else affordable
+	if candidates.is_empty():
+		return ""
+	var monster_life := maxi(1, int(monster.get("current_life", monster.get("life", 1))))
+	var plan := plan_attacks(player, monster, candidates, monster_life)
+	return String(candidates[int(plan["choice"][monster_life])].get("id", ""))
+
+## Expected energy to kill `monster` from full life when the best of `attacks` is used in every
+## round (one attack in the list = that attack only). See plan_attacks().
+static func expected_energy_to_kill(player: Dictionary, monster: Dictionary, attacks: Array[Dictionary]) -> float:
+	var life := maxi(1, int(monster.get("current_life", monster.get("life", 1))))
+	return float(plan_attacks(player, monster, attacks, life)["energy"][life])
+
+## Exact attack plan against `monster` by dynamic programming over its remaining life, from the
+## d20 odds of CombatRules.get_attack_outcome_chances(). For every remaining life h (1..`life`):
+##   E[h] = min over attacks of (energy cost + P(hit) E[h - damage] + P(critical) E[h - critical damage]) / P(damage)
+## with E[0] = 0 (a round that does no damage is simply repeated). Returns {"energy": E as an
+## Array indexed by remaining life, "choice": index in `attacks` of the best attack per life}.
+## The monster's replies are not modelled: the plan minimises the energy spent on the kill.
+static func plan_attacks(player: Dictionary, monster: Dictionary, attacks: Array[Dictionary], life: int) -> Dictionary:
+	var strength := int(player.get("current_strength", player.get("strength", 0)))
+	# Per attack, computed once: [energy, P(hit), hit damage, P(critical), critical damage].
+	var profiles: Array[Array] = []
+	for attack: Dictionary in attacks:
+		var chances := CombatRules.get_attack_outcome_chances(player, monster, attack)
+		profiles.append([
+			maxf(1.0, float(attack.get("energy_cost", CombatRules.ENERGY_ATTACK_COST))),
+			float(chances["hit"]), CombatRules.get_attack_damage(attack, false, strength),
+			float(chances["critical"]), CombatRules.get_attack_damage(attack, true, strength),
+		])
+	var energy: Array[float] = [0.0]
+	var choice: Array[int] = [-1]
+	for remaining in range(1, life + 1):
+		var best := INF
+		var best_index := 0
+		for index in profiles.size():
+			var profile: Array = profiles[index]
+			var damage_chance := float(profile[1]) + float(profile[3])
+			if damage_chance <= 0.0:
+				continue
+			var after_hit := energy[maxi(0, remaining - int(profile[2]))]
+			var after_critical := energy[maxi(0, remaining - int(profile[4]))]
+			var value := (float(profile[0]) + float(profile[1]) * after_hit + float(profile[3]) * after_critical) / damage_chance
+			# Strictly better only, so a tie keeps the earlier attack (data order).
+			if value < best - 0.000001:
+				best = value
+				best_index = index
+		energy.append(best)
+		choice.append(best_index)
+	return {"energy": energy, "choice": choice}
 
 ## Reads the round just fought from the fight log: the player's attack is the last entry when the
 ## monster died, otherwise the second to last (the monster's reply is the last one).

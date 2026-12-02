@@ -23,6 +23,12 @@ const REST_LIFE_PERCENT := 30
 ## Reasons `get_rest_block_reason()` gives when Rest cannot be used ("" means it can).
 const REST_BLOCKED_NO_MANA := "no_mana"
 const REST_BLOCKED_FULL := "full"
+## Reasons `get_attack_block_reason()` gives when an attack cannot be paid ("" means it can).
+## Energy is checked first: running out of it also ends the run.
+const ATTACK_BLOCKED_NO_ENERGY := "no_energy"
+const ATTACK_BLOCKED_NO_MANA := "no_mana"
+## Ability `type` of the abilities the player can pick in a fight (DNG-25).
+const ABILITY_TYPE_ATTACK := "attack"
 ## Dying in a dungeon (life at 0) takes this percentage of the current maximum life (rounded up,
 ## at least 1). The loss stacks over several deaths and is fully recovered on the next level up;
 ## if it brings maximum life to 0 the save is deleted. The help and warning texts read this value
@@ -47,8 +53,19 @@ const MAX_REQUIRED_ATTACK_ROLL := 19
 const DODGE_BASE_DIFFICULTY := 20
 const MIN_REQUIRED_DODGE_ROLL := 14
 const MAX_REQUIRED_DODGE_ROLL := 20
+## Dodge chance one step of the d20 dodge roll is worth (100 % / 20 faces), e.g. to describe an
+## accuracy bonus as "-25% dodge".
+const DODGE_PERCENT_PER_ROLL := 5
 const ATTRIBUTE_SCALE_DIVISOR := 2.0
 const STRENGTH_DAMAGE_BASELINE := 3
+## Optional attack field (DNG-25): each point makes the attack one d20 step harder to dodge (the
+## defender needs 1 more on its dodge roll, -5 % dodge chance). It is applied after the usual
+## bounds and bounded again, so a natural 20 still always dodges. It does not change the armour
+## roll: against slow monsters (already at the 5 % minimum dodge) it does nothing, which is what
+## makes an accurate attack the pick against fast, high-dodge monsters only. (Also lowering the
+## armour roll was measured and rejected: from level 7 it made Aimed Strike better than Strike
+## against every monster, see docs/attack-selection-2026-12-02.md.)
+const ACCURACY_BONUS_FIELD := "accuracy_bonus"
 const THRESHOLD_CAP := 1 << 52
 const PLAYER_ABILITIES_PATH := "res://data/player_abilities.json"
 const PLAYER_CLASSES_PATH := "res://data/player_classes.json"
@@ -79,9 +96,14 @@ const DEFAULT_PLAYER_ATTACK := {
 	"simple_skill_group": "",
 	"effects": [],
 }
+## Aimed Strike values used when data/player_abilities.json cannot be read (keep in sync with it).
+const AIMED_STRIKE_FALLBACK_DAMAGE := 2
+const AIMED_STRIKE_FALLBACK_ACCURACY := 5
 const FALLBACK_PLAYER_ABILITIES := [
 	{"id": "basic_attack", "name": "Strike", "unlock_level": 1, "type": "attack", "active": true, "damage": 3, "critical_threshold": 20, "critical_damage_percent": 100, "energy_cost": 1, "mana_cost": 0, "class_requirements": [], "simple_skill_group": "level_1_simple", "effects": []},
+	{"id": "aimed_strike", "name": "Aimed Strike", "unlock_level": 1, "type": "attack", "active": true, "damage": AIMED_STRIKE_FALLBACK_DAMAGE, "critical_threshold": 20, "critical_damage_percent": 100, "energy_cost": 1, "mana_cost": 0, "accuracy_bonus": AIMED_STRIKE_FALLBACK_ACCURACY, "class_requirements": [], "simple_skill_group": "", "effects": []},
 	{"id": "guarded_rest", "name": "Guarded Rest", "unlock_level": 1, "type": "self_effect", "active": true, "damage": 0, "critical_threshold": 20, "critical_damage_percent": 0, "energy_cost": 0, "mana_cost": REST_MANA_COST, "class_requirements": [], "simple_skill_group": "", "effects": ["rest"]},
+	{"id": "heavy_attack", "name": "Heavy Attack", "unlock_level": 5, "type": "attack", "active": true, "damage": 5, "critical_threshold": 19, "critical_damage_percent": 50, "energy_cost": 2, "mana_cost": 3, "class_requirements": [], "simple_skill_group": "", "effects": []},
 	{"id": "arcane_spark", "name": "Arcane Spark", "unlock_level": 10, "type": "attack", "active": true, "damage": 4, "critical_threshold": 19, "critical_damage_percent": 10, "energy_cost": 1, "mana_cost": 3, "class_requirements": ["mage"], "simple_skill_group": "level_10_simple", "effects": []},
 	{"id": "mana_shell", "name": "Mana Shell", "unlock_level": 10, "type": "passive", "active": false, "damage": 0, "critical_threshold": 20, "critical_damage_percent": 0, "energy_cost": 0, "mana_cost": 0, "class_requirements": ["mage"], "simple_skill_group": "level_10_simple", "effects": ["mana_recovery"]},
 	{"id": "shield_wall", "name": "Shield Wall", "unlock_level": 10, "type": "passive", "active": false, "damage": 0, "critical_threshold": 20, "critical_damage_percent": 0, "energy_cost": 0, "mana_cost": 0, "class_requirements": ["knight"], "simple_skill_group": "level_10_simple", "effects": ["armor_boost"]},
@@ -399,7 +421,13 @@ static func attempt_flee(player: Dictionary, location: Dictionary, flee_roll: fl
 	result["player_defeated"] = _is_depleted(player)
 	return result
 
-static func attack_monster(player: Dictionary, location: Dictionary, attack_roll: float = -1.0, dodge_roll: float = -1.0, monster_attack_roll: float = -1.0, player_dodge_roll: float = -1.0, monster_attack_index: int = -1) -> Dictionary:
+## One fight round: the player attacks the monster at `location`, then the monster replies if it
+## survived. `attack_id` picks one of get_unlocked_attacks() (DNG-25); "" uses the player's
+## first attack (the original single Fight button). The roll arguments force d20 results for
+## tests (-1 rolls randomly). The result reports what happened, including "attack_id" and
+## "attack_name" of the attack used; "attack_unavailable" is true (and nothing happens) when
+## `attack_id` is not an unlocked attack, "insufficient_resources" when it cannot be paid.
+static func attack_monster(player: Dictionary, location: Dictionary, attack_roll: float = -1.0, dodge_roll: float = -1.0, monster_attack_roll: float = -1.0, player_dodge_roll: float = -1.0, monster_attack_index: int = -1, attack_id: String = "") -> Dictionary:
 	var result := {
 		"hit": false,
 		"miss": false,
@@ -420,6 +448,9 @@ static func attack_monster(player: Dictionary, location: Dictionary, attack_roll
 		"monster_attack_name": "",
 		"monster_attack_effects": [],
 		"insufficient_resources": false,
+		"attack_unavailable": false,
+		"attack_id": "",
+		"attack_name": "",
 		# Life the player's attack took from the monster, and the counterattack from the player
 		# (0 when that attack did not hit). Reported for the fight feedback; rules are unchanged.
 		"player_attack_damage": 0,
@@ -431,10 +462,16 @@ static func attack_monster(player: Dictionary, location: Dictionary, attack_roll
 
 	var monster := location["content"] as Dictionary
 	_ensure_monster_runtime_stats(monster)
-	var attack := _get_first_attack(player, DEFAULT_PLAYER_ATTACK)
+	var attack := _get_first_attack(player, DEFAULT_PLAYER_ATTACK) if attack_id == "" else get_unlocked_attack(player, attack_id)
+	if attack.is_empty():
+		result["attack_unavailable"] = true
+		result["message_key"] = "COMBAT_ATTACK_UNAVAILABLE"
+		return result
+	result["attack_id"] = String(attack.get("id", ""))
+	result["attack_name"] = String(attack.get("name", DEFAULT_PLAYER_ATTACK["name"]))
 	var energy_cost := int(attack.get("energy_cost", ENERGY_ATTACK_COST))
 	var mana_cost := int(attack.get("mana_cost", 0))
-	if int(player.get("current_energy", 0)) < energy_cost or int(player.get("current_mana", 0)) < mana_cost:
+	if get_attack_block_reason(player, attack) != "":
 		result["insufficient_resources"] = true
 		result["message_key"] = "COMBAT_INSUFFICIENT_RESOURCES"
 		return result
@@ -493,13 +530,9 @@ static func attack_monster(player: Dictionary, location: Dictionary, attack_roll
 
 static func resolve_attack(attacker: Dictionary, defender: Dictionary, attack: Dictionary, attack_roll: float = -1.0, dodge_roll: float = -1.0) -> Dictionary:
 	var roll := _roll_twenty(attack_roll)
-	var required_attack_roll := clampi(
-		ATTACK_BASE_DIFFICULTY + _get_effective_attribute(_get_armor(defender)) - _get_effective_attribute(_get_strength(attacker)),
-		MIN_REQUIRED_ATTACK_ROLL,
-		MAX_REQUIRED_ATTACK_ROLL
-	)
+	var required_attack_roll := get_required_attack_roll(attacker, defender)
 	var resolved := roll - required_attack_roll + 1
-	var critical_threshold := clampi(int(attack.get("critical_threshold", 20)), MIN_REQUIRED_ATTACK_ROLL, 20)
+	var critical_threshold := _get_critical_threshold(attack)
 	var critical := roll >= critical_threshold
 	var result := {
 		"attack_roll": roll,
@@ -520,17 +553,71 @@ static func resolve_attack(attacker: Dictionary, defender: Dictionary, attack: D
 
 	var defender_roll := _roll_twenty(dodge_roll)
 	result["dodge_roll"] = defender_roll
-	var required_dodge_roll := clampi(
-		DODGE_BASE_DIFFICULTY + _get_effective_attribute(_get_speed(attacker)) - _get_effective_attribute(_get_speed(defender)),
-		MIN_REQUIRED_DODGE_ROLL,
-		MAX_REQUIRED_DODGE_ROLL
-	)
+	var required_dodge_roll := get_required_dodge_roll(attacker, defender, attack)
 	if defender_roll >= required_dodge_roll:
 		result["dodged"] = true
 		return result
 
 	result["hit"] = true
 	return result
+
+## Lowest d20 roll that beats the defender's armour: the bounded
+## `10 + armour / 2 - Strength / 2`. The same for every attack (accuracy only affects dodge).
+static func get_required_attack_roll(attacker: Dictionary, defender: Dictionary) -> int:
+	return clampi(
+		ATTACK_BASE_DIFFICULTY + _get_effective_attribute(_get_armor(defender)) - _get_effective_attribute(_get_strength(attacker)),
+		MIN_REQUIRED_ATTACK_ROLL,
+		MAX_REQUIRED_ATTACK_ROLL
+	)
+
+## Lowest d20 roll with which the defender dodges `attack`: the bounded
+## `20 + attacker Speed / 2 - defender Speed / 2`, then raised by the attack's accuracy bonus
+## (bounded again, so a natural 20 always dodges).
+static func get_required_dodge_roll(attacker: Dictionary, defender: Dictionary, attack: Dictionary = {}) -> int:
+	var base_roll := clampi(
+		DODGE_BASE_DIFFICULTY + _get_effective_attribute(_get_speed(attacker)) - _get_effective_attribute(_get_speed(defender)),
+		MIN_REQUIRED_DODGE_ROLL,
+		MAX_REQUIRED_DODGE_ROLL
+	)
+	return clampi(base_roll + get_accuracy_bonus(attack), MIN_REQUIRED_DODGE_ROLL, MAX_REQUIRED_DODGE_ROLL)
+
+## The attack's ACCURACY_BONUS_FIELD (0 when it has none, never negative).
+static func get_accuracy_bonus(attack: Dictionary) -> int:
+	return maxi(0, int(attack.get(ACCURACY_BONUS_FIELD, 0)))
+
+## Chances of each outcome of one attack, from the same rolls resolve_attack() uses:
+## "critical" (bypasses armour and dodge), "hit" (non-critical, not dodged), "dodged" and
+## "miss" (blocked by armour). The four add up to 1.
+static func get_attack_outcome_chances(attacker: Dictionary, defender: Dictionary, attack: Dictionary) -> Dictionary:
+	var critical_threshold := _get_critical_threshold(attack)
+	var required_attack_roll := get_required_attack_roll(attacker, defender)
+	var critical_chance := float(21 - critical_threshold) / 20.0
+	# Non-critical rolls that still beat the armour: required roll up to critical threshold - 1.
+	var passing_chance := float(maxi(0, critical_threshold - required_attack_roll)) / 20.0
+	var dodge_chance := float(21 - get_required_dodge_roll(attacker, defender, attack)) / 20.0
+	return {
+		"critical": critical_chance,
+		"hit": passing_chance * (1.0 - dodge_chance),
+		"dodged": passing_chance * dodge_chance,
+		"miss": 1.0 - critical_chance - passing_chance,
+	}
+
+## Life the attack is expected to take from the defender in one round (criticals included).
+## With `life_cap` >= 0 each outcome counts at most that much, so an attack that only needs to
+## land once (the defender has little life left) is valued by its chance to land.
+static func get_expected_attack_damage(attacker: Dictionary, defender: Dictionary, attack: Dictionary, life_cap: int = -1) -> float:
+	var chances := get_attack_outcome_chances(attacker, defender, attack)
+	var strength := _get_strength(attacker)
+	var hit_damage := get_attack_damage(attack, false, strength)
+	var critical_damage := get_attack_damage(attack, true, strength)
+	if life_cap >= 0:
+		hit_damage = mini(hit_damage, life_cap)
+		critical_damage = mini(critical_damage, life_cap)
+	return float(chances["critical"]) * critical_damage + float(chances["hit"]) * hit_damage
+
+## Critical threshold of an attack, bounded like the attack roll (a 20 is always critical).
+static func _get_critical_threshold(attack: Dictionary) -> int:
+	return clampi(int(attack.get("critical_threshold", 20)), MIN_REQUIRED_ATTACK_ROLL, 20)
 
 ## Strength above the starting value adds damage: +1 for every 2 points above 3.
 static func get_strength_damage_bonus(strength: int) -> int:
@@ -748,11 +835,49 @@ static func discard_dungeon_experience(player: Dictionary) -> void:
 	player["dungeon_experience"] = 0
 	player["in_dungeon"] = false
 
-## True when the player can pay the energy and mana cost of their current attack.
-static func can_afford_attack(player: Dictionary) -> bool:
-	var attack := _get_first_attack(player, DEFAULT_PLAYER_ATTACK)
-	return int(player.get("current_energy", 0)) >= int(attack.get("energy_cost", ENERGY_ATTACK_COST)) \
-		and int(player.get("current_mana", 0)) >= int(attack.get("mana_cost", 0))
+## True when the player can pay the energy and mana cost of `attack`, or of their first attack
+## when `attack` is empty.
+static func can_afford_attack(player: Dictionary, attack: Dictionary = {}) -> bool:
+	var checked := attack if not attack.is_empty() else _get_first_attack(player, DEFAULT_PLAYER_ATTACK)
+	return get_attack_block_reason(player, checked) == ""
+
+## True when at least one of the player's unlocked attacks can be paid right now.
+static func can_afford_any_attack(player: Dictionary) -> bool:
+	for attack: Dictionary in get_unlocked_attacks(player):
+		if get_attack_block_reason(player, attack) == "":
+			return true
+	return false
+
+## Why the player cannot use `attack` right now: ATTACK_BLOCKED_NO_ENERGY when current energy is
+## below its energy cost, ATTACK_BLOCKED_NO_MANA when current mana is below its mana cost, or ""
+## when it can be paid. Energy wins when both apply.
+static func get_attack_block_reason(player: Dictionary, attack: Dictionary) -> String:
+	if int(player.get("current_energy", 0)) < int(attack.get("energy_cost", ENERGY_ATTACK_COST)):
+		return ATTACK_BLOCKED_NO_ENERGY
+	if int(player.get("current_mana", 0)) < int(attack.get("mana_cost", 0)):
+		return ATTACK_BLOCKED_NO_MANA
+	return ""
+
+## Attacks the player can pick in a fight (DNG-25), in data order: every active "attack"
+## ability whose level, class and simple-skill conditions the player meets (see
+## get_available_player_abilities()). Derived from the level and class, so nothing new is
+## saved and old saves get their attacks too. Falls back to the player's first attack when the
+## data has none.
+static func get_unlocked_attacks(player: Dictionary) -> Array[Dictionary]:
+	var attacks: Array[Dictionary] = []
+	for ability: Dictionary in get_available_player_abilities(player):
+		if String(ability.get("type", "")) == ABILITY_TYPE_ATTACK and bool(ability.get("active", true)):
+			attacks.append(ability)
+	if attacks.is_empty():
+		attacks.append(_get_first_attack(player, DEFAULT_PLAYER_ATTACK))
+	return attacks
+
+## The unlocked attack with id `attack_id`, or {} when the player has not unlocked it.
+static func get_unlocked_attack(player: Dictionary, attack_id: String) -> Dictionary:
+	for attack: Dictionary in get_unlocked_attacks(player):
+		if String(attack.get("id", "")) == attack_id:
+			return attack
+	return {}
 
 static func _get_first_attack(actor: Dictionary, fallback: Dictionary) -> Dictionary:
 	var attacks: Array = actor.get("attacks", [])

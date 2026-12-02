@@ -133,7 +133,10 @@ func _check_touch_sizes() -> bool:
 	for button: Button in buttons:
 		if button.get_combined_minimum_size().y < UiTheme.TOUCH_MIN:
 			return _fail("%s should be at least %d px tall." % [button.name, UiTheme.TOUCH_MIN])
-	for button: Button in [main.start_game_button, main.explore_dungeon_button, main.fight_button]:
+	# Every attack button of the encounter (DNG-25) is a primary action, like the old Fight button.
+	var primary_buttons: Array = [main.start_game_button, main.explore_dungeon_button]
+	primary_buttons.append_array(main.attack_buttons.buttons)
+	for button: Button in primary_buttons:
 		if button.get_combined_minimum_size().y < UiTheme.PRIMARY_HEIGHT:
 			return _fail("%s is a primary action and should be at least %d px tall." % [button.name, UiTheme.PRIMARY_HEIGHT])
 	for button: Button in [main.move_left_button, main.move_right_button, main.move_up_button, main.move_down_button]:

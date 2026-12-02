@@ -136,8 +136,15 @@ msgstr "Recolectar Tesoro"
 msgid "ENCOUNTER_PLAYER"
 msgstr "Jugador"
 
-msgid "ENCOUNTER_FIGHT"
-msgstr "Combatir"
+# Attack choice in the encounter (DNG-25): reasons inside a disabled attack button and the accuracy note.
+msgid "ENCOUNTER_ATTACK_NEEDS_ENERGY"
+msgstr "Necesitás %s de energía"
+
+msgid "ENCOUNTER_ATTACK_NEEDS_MANA"
+msgstr "Necesitás %s de maná"
+
+msgid "ENCOUNTER_ATTACK_ACCURACY"
+msgstr "−%s%% esquiva"
 
 msgid "ENCOUNTER_FLEE"
 msgstr "Huir"
@@ -189,6 +196,9 @@ msgstr "Maná insuficiente"
 
 msgid "COMBAT_INSUFFICIENT_RESOURCES"
 msgstr "No tenés suficiente energía o maná para este ataque"
+
+msgid "COMBAT_ATTACK_UNAVAILABLE"
+msgstr "Ese ataque no está disponible"
 
 msgid "COMBAT_SANCTUARY"
 msgstr "El santuario te restauró"
@@ -407,6 +417,9 @@ msgstr "Zarpazo"
 msgid "ABILITY_NAME_STRIKE"
 msgstr "Golpe"
 
+msgid "ABILITY_NAME_AIMED_STRIKE"
+msgstr "Golpe certero"
+
 msgid "ABILITY_NAME_BITE"
 msgstr "Mordida"
 
@@ -501,7 +514,7 @@ msgid "TUTORIAL_ENERGY_TITLE"
 msgstr "Energía"
 
 msgid "TUTORIAL_ENERGY_BODY"
-msgstr "Todo en la mazmorra gasta energía (barra amarilla): %s por paso, %s por ronda de combate, %s por intento de huida y %s por abrir un tesoro. Si tu energía llega a 0, la expedición termina."
+msgstr "Todo en la mazmorra gasta energía (barra amarilla): %s por paso, %s por ronda de combate (cada ataque muestra su costo), %s por intento de huida y %s por abrir un tesoro. Si tu energía llega a 0, la expedición termina."
 
 msgid "TUTORIAL_EXPERIENCE_TITLE"
 msgstr "XP de expedición"

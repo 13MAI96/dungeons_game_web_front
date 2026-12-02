@@ -400,7 +400,6 @@ max_lines_visible = 3
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_type_variation = &"PrimaryButton"
-text = "ENCOUNTER_FIGHT"
 
 [node name="FleeButton" type="Button" parent="MonsterEncounterView/EncounterActions/EncounterActionButtons"]
 custom_minimum_size = Vector2(0, 52)

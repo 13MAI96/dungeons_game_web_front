@@ -31,7 +31,11 @@ func _verify_energy_depletion_exits_dungeon() -> void:
 		quit(1)
 		return
 
-	if not root.dungeon_exit_pending or not root.fight_button.disabled:
+	# Every attack button (DNG-25: one per unlocked attack) is blocked, not only Strike's.
+	var any_attack_enabled := false
+	for attack_button: Button in root.attack_buttons.buttons:
+		any_attack_enabled = any_attack_enabled or not attack_button.disabled
+	if not root.dungeon_exit_pending or any_attack_enabled:
 		push_error("Energy depletion should block dungeon actions while exit notification is pending.")
 		quit(1)
 		return

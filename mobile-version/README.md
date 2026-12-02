@@ -9,7 +9,8 @@ Behaviour is specified with **OpenSpec** before it is implemented.
 - Localized main menu (English / Spanish) with a language setting that overrides device locale.
 - Local save game: new game, load, autosave of stable progress, invalidation on death.
 - Level-scaled dungeon generation (sparse maps, monsters, quest, sanctuary) with movement, rest and retreat.
-- D20 combat: bounded accuracy and dodge, data-driven critical thresholds, resource costs, flee.
+- D20 combat: bounded accuracy and dodge, data-driven critical thresholds, resource costs, flee, and a choice of
+  unlocked attacks every round (e.g. Strike or the harder-to-dodge Aimed Strike).
 - Player classes, abilities and level-up point allocation; experience is provisional during a run and
   committed only when the player completes the dungeon or retreats.
 
@@ -18,12 +19,12 @@ Behaviour is specified with **OpenSpec** before it is implemented.
 | Path | Contents |
 |---|---|
 | `scenes/` | Godot scenes (`main.tscn` is the entry point). |
-| `scripts/` | GDScript: `main.gd` (UI/flow), `combat_rules.gd`, `dungeon_generator.gd`, `save_game.gd`, `settings_store.gd`, `localized_names.gd` (display names for data), `tutorial.gd` (how-to-play overlay), `stat_help.gd` (stat tap help), `stat_order.gd` (canonical stat order shared by every screen), `dungeon_paths.gd` (shortest known paths: back to the entrance and walks to a tapped map cell), `combat_feedback.gd` / `fight_log.gd` / `damage_numbers.gd` (fight log and floating damage numbers). |
+| `scripts/` | GDScript: `main.gd` (UI/flow), `combat_rules.gd`, `dungeon_generator.gd`, `save_game.gd`, `settings_store.gd`, `localized_names.gd` (display names for data), `tutorial.gd` (how-to-play overlay), `stat_help.gd` (stat tap help), `stat_order.gd` (canonical stat order shared by every screen), `dungeon_paths.gd` (shortest known paths: back to the entrance and walks to a tapped map cell), `combat_feedback.gd` / `fight_log.gd` / `damage_numbers.gd` (fight log and floating damage numbers), `attack_buttons.gd` (one button per unlocked attack in a fight). |
 | `data/` | JSON game data: monsters, effects, player abilities and classes. |
 | `assets/` | SVG art: `characters/`, `monsters/`, `icons/`, `feedback/`, `ui/` (main menu logo). |
 | `localization/` | Gettext `.po` translations. |
 | `tests/` | Headless verification scripts (`verify_*.gd`). |
-| `tools/` | `run_tests.sh`, `run_android.sh`, `build_release.sh`, `playtest.gd` (balance bot) and `analyze_balance.gd` (balance report). |
+| `tools/` | `run_tests.sh`, `run_android.sh`, `build_release.sh`, `playtest.gd` (balance bot), `analyze_balance.gd` (balance report) and `attack_matchups.gd` (energy each attack needs per monster). |
 | `openspec/` | Specs (`specs/`), active changes (`changes/`) and archived changes. |
 | `export_presets.cfg` | Android, iOS and Web export presets. |
 

@@ -83,8 +83,8 @@ static func monster_attack_outcome(result: Dictionary) -> String:
 ## translated here through LocalizedNames.
 static func entries_for_attack(result: Dictionary, monster_data_name: String, player_attack_data_name: String) -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
-	if bool(result.get("insufficient_resources", false)):
-		return entries  # No attack happened; the encounter shows a hint instead.
+	if bool(result.get("insufficient_resources", false)) or bool(result.get("attack_unavailable", false)):
+		return entries  # No attack happened (unaffordable or locked attack): nothing to log.
 	var monster_name := _monster_display_name(monster_data_name)
 	var player_outcome := player_attack_outcome(result)
 	var damage_dealt := int(result.get("player_attack_damage", 0)) if _deals_damage(player_outcome) else 0

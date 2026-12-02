@@ -12,6 +12,8 @@ const Tutorial := preload("res://scripts/tutorial.gd")
 ## Fight feedback (DNG-13): plain-language log entries, the log widget and floating numbers.
 const CombatFeedback := preload("res://scripts/combat_feedback.gd")
 const FightLog := preload("res://scripts/fight_log.gd")
+## One button per unlocked attack in the encounter, above Flee (DNG-25).
+const AttackButtons := preload("res://scripts/attack_buttons.gd")
 const DamageNumbers := preload("res://scripts/damage_numbers.gd")
 ## Shortest known path back to the entrance and the energy it needs (DNG-29).
 const DungeonPaths := preload("res://scripts/dungeon_paths.gd")
@@ -39,7 +41,6 @@ const REST_BLOCKED_KEYS := {
 }
 const RETREAT_KEY := "EXPLORE_RETREAT"
 const COLLECT_TREASURE_KEY := "EXPLORE_COLLECT_TREASURE"
-const FIGHT_KEY := "ENCOUNTER_FIGHT"
 const FLEE_KEY := "ENCOUNTER_FLEE"
 const PLAYER_TITLE_KEY := "ENCOUNTER_PLAYER"
 const ALLOCATION_TITLE_KEY := "LEVEL_ALLOCATION_TITLE"
@@ -172,6 +173,14 @@ const CONFIRM_ABANDON_TITLE_KEY := "CONFIRM_ABANDON_TITLE"
 const CONFIRM_ABANDON_MESSAGE_KEY := "CONFIRM_ABANDON_MESSAGE"
 const RESULT_ABANDONED_MESSAGE_KEY := "RESULT_ABANDONED_MESSAGE"
 const CANNOT_AFFORD_ATTACK_KEY := "ENCOUNTER_CANNOT_AFFORD_ATTACK"
+## Reasons shown inside a disabled attack button (DNG-25), by CombatRules.ATTACK_BLOCKED_* reason,
+## each with the missing cost: "Needs 2 energy", "Needs 3 mana".
+const ATTACK_BLOCKED_KEYS := {
+	CombatRules.ATTACK_BLOCKED_NO_ENERGY: "ENCOUNTER_ATTACK_NEEDS_ENERGY",
+	CombatRules.ATTACK_BLOCKED_NO_MANA: "ENCOUNTER_ATTACK_NEEDS_MANA",
+}
+## Accuracy note on the cost line of an attack with an accuracy bonus: "-25% dodge".
+const ATTACK_ACCURACY_KEY := "ENCOUNTER_ATTACK_ACCURACY"
 ## Main menu branding: translated game title and the logo drawn above the menu buttons.
 const GAME_TITLE_KEY := "GAME_TITLE"
 const GAME_LOGO_ASSET := "res://assets/ui/logo.svg"
@@ -462,8 +471,10 @@ var fight_victory_continue_button: Button
 ## Run-safety warning ({"title", "message"}) raised while the fight victory screen was open;
 ## shown when it is dismissed. Empty when nothing is waiting.
 var run_warning_after_victory: Dictionary = {}
-## Last attacks of the current encounter, above the Fight button (DNG-13).
+## Last attacks of the current encounter, above the attack buttons (DNG-13).
 var fight_log: FightLog
+## Attack choice of the encounter (DNG-25); its first button is `fight_button`.
+var attack_buttons: AttackButtons
 ## Layer for the damage numbers that float over the fighters' portraits (DNG-13).
 var damage_numbers: DamageNumbers
 
@@ -589,7 +600,7 @@ func _apply_menu_text() -> void:
 	_update_rest_hint()
 	_update_monsters_left()
 	collect_treasure_button.text = tr(COLLECT_TREASURE_KEY)
-	fight_button.text = tr(FIGHT_KEY)
+	_refresh_attack_buttons()
 	flee_button.text = tr(FLEE_KEY)
 	encounter_player_title.text = tr(PLAYER_TITLE_KEY)
 	encounter_player_image.text = tr(PLAYER_TITLE_KEY)
@@ -685,7 +696,6 @@ func _connect_navigation_signals() -> void:
 	var retreat := Callable(self, "_retreat")
 	var rest := Callable(self, "_rest")
 	var collect_treasure := Callable(self, "_collect_treasure")
-	var fight := Callable(self, "_fight")
 	var flee := Callable(self, "_flee_encounter")
 	var show_allocation := Callable(self, "_show_level_allocation_view")
 	var show_settings := Callable(self, "_show_settings_view")
@@ -720,8 +730,9 @@ func _connect_navigation_signals() -> void:
 		rest_button.pressed.connect(rest)
 	if not collect_treasure_button.pressed.is_connected(collect_treasure):
 		collect_treasure_button.pressed.connect(collect_treasure)
-	if not fight_button.pressed.is_connected(fight):
-		fight_button.pressed.connect(fight)
+	var fight := Callable(self, "_fight")
+	if not attack_buttons.attack_pressed.is_connected(fight):
+		attack_buttons.attack_pressed.connect(fight)
 	if not flee_button.pressed.is_connected(flee):
 		flee_button.pressed.connect(flee)
 
@@ -1564,21 +1575,25 @@ func _get_monster_display_name(monster: Dictionary) -> String:
 		return tr(FALLBACK_MONSTER_NAME_KEY)
 	return LocalizedNames.monster(english_name)
 
-## Fight is disabled (with an explanation) when the attack cannot be paid; Flee stays available.
+## Refreshes the attack buttons; each attack that cannot be paid is disabled with its reason
+## inside the button (DNG-25). Only when no attack at all can be paid does the hint line also
+## say so (Flee stays available). That cannot start in the middle of a fight: every attack
+## costs energy and a run ends as soon as energy reaches 0.
 func _update_fight_availability() -> void:
-	var can_attack := CombatRules.can_afford_attack(player_state)
-	fight_button.disabled = dungeon_exit_pending or not can_attack
-	if can_attack or dungeon_exit_pending:
+	_refresh_attack_buttons()
+	if dungeon_exit_pending or CombatRules.can_afford_any_attack(player_state):
 		return
 	var hint := tr(CANNOT_AFFORD_ATTACK_KEY)
 	if not encounter_feedback.text.contains(hint):
 		_set_encounter_hint(("%s %s" % [encounter_feedback.text, hint]).strip_edges())
 
-func _fight() -> void:
+## One fight round with the attack `attack_id` (DNG-25), as chosen with an attack button;
+## "" uses the player's first attack (Strike). Does nothing while the run is ending.
+func _fight(attack_id: String = "") -> void:
 	if active_monster_location.is_empty() or dungeon_exit_pending:
 		return
 	var previous_life := int(player_state.get("current_life", 0))
-	var result: Dictionary = CombatRules.attack_monster(player_state, active_monster_location, next_attack_roll, next_dodge_roll, next_counter_roll, next_player_dodge_roll)
+	var result: Dictionary = CombatRules.attack_monster(player_state, active_monster_location, next_attack_roll, next_dodge_roll, next_counter_roll, next_player_dodge_roll, -1, attack_id)
 	next_attack_roll = -1.0
 	next_counter_roll = -1.0
 	next_dodge_roll = -1.0
@@ -1586,7 +1601,7 @@ func _fight() -> void:
 	# The fight log and floating numbers explain the round; the hint line only says why an
 	# attack could not be made.
 	_set_encounter_hint(tr(String(result["message_key"])) if bool(result.get("insufficient_resources", false)) else "")
-	var round_entries := _show_combat_entries(CombatFeedback.entries_for_attack(result, _active_monster_data_name(), _player_attack_data_name()))
+	var round_entries := _show_combat_entries(CombatFeedback.entries_for_attack(result, _active_monster_data_name(), String(result.get("attack_name", ""))))
 	_update_roll_displays(result)
 	_apply_player_stats()
 
@@ -1992,7 +2007,7 @@ func _begin_depleted_dungeon_exit(message: String, secondary_message: String) ->
 	rest_button.disabled = true
 	retreat_button.disabled = true
 	collect_treasure_button.disabled = true
-	fight_button.disabled = true
+	_refresh_attack_buttons()  # Every attack button is disabled while the run is ending.
 	flee_button.disabled = true
 	var full_message := message
 	if secondary_message != "":
@@ -2014,13 +2029,11 @@ func _finish_depleted_dungeon_exit() -> void:
 		_apply_player_stats()
 		_show_main_menu_view()
 		_show_game_result(pending_game_result_title, pending_game_result_message)
-		fight_button.disabled = false
 		flee_button.disabled = false
 		return
 	_apply_player_stats()
 	_show_new_game_view()
 	_show_game_result(pending_game_result_title, pending_game_result_message)
-	fight_button.disabled = false
 	flee_button.disabled = false
 
 func _clear_feedback() -> void:
@@ -2075,6 +2088,7 @@ func _build_runtime_ui() -> void:
 	encounter_player_stats.get_parent().add_child(player_roll_display)
 	_add_damage_overlay()
 	_add_combat_feedback_ui()  # Right after the damage overlay: numbers float above it.
+	_add_attack_buttons()
 	_add_monster_info_modal()
 	_add_level_allocation_view()
 	_add_settings_view()
@@ -3253,12 +3267,6 @@ func _move_down() -> void:
 func _move_right() -> void:
 	move_player("right")
 
-func _basic_attack() -> void:
-	_fight()
-
-func _heavy_attack() -> void:
-	_fight()
-
 func _flee_encounter() -> void:
 	if active_monster_location.is_empty() or dungeon_exit_pending:
 		return
@@ -3344,12 +3352,44 @@ func _set_encounter_hint(text: String) -> void:
 func _active_monster_data_name() -> String:
 	return String((active_monster_location.get("content", {}) as Dictionary).get("name", ""))
 
-## English data name of the attack the Fight button uses (the player's first attack).
-func _player_attack_data_name() -> String:
-	var attacks: Array = player_state.get("attacks", [])
-	if attacks.is_empty() or not attacks[0] is Dictionary:
-		return String(CombatRules.DEFAULT_PLAYER_ATTACK["name"])
-	return String((attacks[0] as Dictionary).get("name", CombatRules.DEFAULT_PLAYER_ATTACK["name"]))
+## Builds the attack buttons above Flee, taking the scene's Fight button as the first one.
+func _add_attack_buttons() -> void:
+	attack_buttons = AttackButtons.new()
+	var action_buttons := fight_button.get_parent()
+	var index := fight_button.get_index()
+	action_buttons.add_child(attack_buttons)
+	action_buttons.move_child(attack_buttons, index)
+	attack_buttons.adopt_first_button(fight_button)
+
+## Shows one button per unlocked attack with its translated name, damage (Strength bonus
+## included), costs, accuracy note and, while it cannot be paid, the reason. Every button is
+## disabled while the run is ending.
+func _refresh_attack_buttons() -> void:
+	if not is_instance_valid(attack_buttons):
+		return
+	var options: Array[Dictionary] = []
+	var strength := int(player_state.get("current_strength", player_state.get("strength", 0)))
+	for attack: Dictionary in CombatRules.get_unlocked_attacks(player_state):
+		var accuracy := CombatRules.get_accuracy_bonus(attack)
+		options.append({
+			"id": String(attack.get("id", "")),
+			"name": LocalizedNames.ability(String(attack.get("name", ""))),
+			"damage": CombatRules.get_attack_damage(attack, false, strength),
+			"energy_cost": int(attack.get("energy_cost", CombatRules.ENERGY_ATTACK_COST)),
+			"mana_cost": int(attack.get("mana_cost", 0)),
+			"accuracy_text": tr(ATTACK_ACCURACY_KEY) % str(accuracy * CombatRules.DODGE_PERCENT_PER_ROLL) if accuracy > 0 else "",
+			"reason": "" if dungeon_exit_pending else _get_attack_block_hint(attack),
+			"disabled": dungeon_exit_pending,
+		})
+	attack_buttons.set_options(options)
+
+## Localized reason why `attack` cannot be used right now ("Needs 3 mana"), or "" when it can.
+func _get_attack_block_hint(attack: Dictionary) -> String:
+	var reason := CombatRules.get_attack_block_reason(player_state, attack)
+	if reason == "":
+		return ""
+	var missing_cost := int(attack.get("energy_cost", CombatRules.ENERGY_ATTACK_COST)) if reason == CombatRules.ATTACK_BLOCKED_NO_ENERGY else int(attack.get("mana_cost", 0))
+	return tr(String(ATTACK_BLOCKED_KEYS[reason])) % str(missing_cost)
 
 func _update_monster_info_button() -> void:
 	if not is_instance_valid(monster_info_button):
