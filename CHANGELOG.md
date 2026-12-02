@@ -10,7 +10,7 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
-## 2026-12-02 — Mobile: attack selection (DNG-25)
+## 2026-12-02 — Mobile: attack selection (`43428db`, DNG-25)
 ### Changes
 - Fights: choose your attack each round. One button per unlocked attack shows its damage and energy/mana cost as icons. Attacks you can't pay are disabled with the reason ("Necesitás 3 de maná"). Fixed button height, so the fight layout never shifts (`scripts/attack_buttons.gd`).
 - New level-1 attack Aimed Strike / Golpe certero: 2 damage, 1 energy, −25% dodge chance (data-driven `accuracy_bonus` in `data/player_abilities.json`, applied in `combat_rules.gd`). It is best against fast monsters (Wasp, Bat); Strike stays better against Snake, Golem and Giant Scorpion.
