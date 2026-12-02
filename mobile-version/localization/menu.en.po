@@ -219,7 +219,7 @@ msgid "COMBAT_DEATH_SEQUEL"
 msgstr "You lost {penalty} maximum life until you level up."
 
 msgid "COMBAT_SAVE_DELETED"
-msgstr "The save was deleted"
+msgstr "Your maximum life reached 0, so this hero is lost and the save was deleted."
 
 msgid "LEVEL_ALLOCATION_TITLE"
 msgstr "Level Up"
@@ -622,10 +622,10 @@ msgid "COMBAT_OUTCOME_FLEE_FAILED"
 msgstr "No escape"
 
 msgid "COMBAT_LOG_PLAYER_HIT"
-msgstr "You hit {monster} for {damage}"
+msgstr "{attack}: {damage} damage to {monster}"
 
 msgid "COMBAT_LOG_PLAYER_CRITICAL"
-msgstr "Critical hit on {monster} for {damage}"
+msgstr "{attack}: {damage} critical damage to {monster}"
 
 msgid "COMBAT_LOG_PLAYER_DODGED"
 msgstr "{monster} dodged your {attack}"
@@ -670,3 +670,11 @@ msgstr "That's a wall"
 
 msgid "MAP_TAP_UNREACHABLE"
 msgstr "Can't reach that square"
+
+msgid "ENCOUNTER_ATTACK_PIERCING"
+msgstr "−%s armor"
+
+# Low-life warning when the next death deletes the save (DNG-38)
+
+msgid "LOW_LIFE_MESSAGE_LAST_LIFE"
+msgstr "You have {life} life left. If you die now, this hero is lost and the save is deleted: your maximum life would reach 0."

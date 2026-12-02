@@ -72,6 +72,9 @@ const LOW_LIFE_TITLE_KEY := "LOW_LIFE_TITLE"
 const LOW_LIFE_MESSAGE_KEY := "LOW_LIFE_MESSAGE"
 ## Variant used when the run has not earned run XP yet.
 const LOW_LIFE_MESSAGE_NO_EXPERIENCE_KEY := "LOW_LIFE_MESSAGE_NO_EXPERIENCE"
+## Variant used when the next death would take maximum life to 0 and delete the save (DNG-38):
+## it says plainly that the hero would be lost (placeholder {life}).
+const LOW_LIFE_MESSAGE_LAST_LIFE_KEY := "LOW_LIFE_MESSAGE_LAST_LIFE"
 ## Advice line of the low-life warning when Rest can be used right now.
 const LOW_LIFE_ADVICE_REST_KEY := "LOW_LIFE_ADVICE_REST"
 ## Advice line of the low-life warning when Rest is not affordable (not enough mana).
@@ -181,6 +184,8 @@ const ATTACK_BLOCKED_KEYS := {
 }
 ## Accuracy note on the cost line of an attack with an accuracy bonus: "-25% dodge".
 const ATTACK_ACCURACY_KEY := "ENCOUNTER_ATTACK_ACCURACY"
+## Cost-line note of an armour-piercing attack: "−10 armor" / "−10 armadura" (DNG-39).
+const ATTACK_PIERCING_KEY := "ENCOUNTER_ATTACK_PIERCING"
 ## Main menu branding: translated game title and the logo drawn above the menu buttons.
 const GAME_TITLE_KEY := "GAME_TITLE"
 const GAME_LOGO_ASSET := "res://assets/ui/logo.svg"
@@ -1929,8 +1934,9 @@ func _build_turn_back_warning() -> Dictionary:
 
 ## The low-life warning ({"title", "message", "flags"}) when life is above zero and at or below
 ## LOW_LIFE_WARNING_PERCENT of maximum life; {} otherwise or when already shown in this run.
-## It states the life left and the run XP at risk, and suggests Rest (only when it can be used
-## now), a sanctuary or going back to Retreat.
+## It states the life left and the run XP at risk (or, when the next death deletes the save, that
+## the hero would be lost), and suggests Rest (only when it can be used now), a sanctuary or going
+## back to Retreat.
 func _build_low_life_warning() -> Dictionary:
 	if bool(dungeon.get(LOW_LIFE_WARNED_FLAG, false)):
 		return {}
@@ -1939,11 +1945,21 @@ func _build_low_life_warning() -> Dictionary:
 		return {}
 	var dungeon_experience := int(player_state.get("dungeon_experience", 0))
 	var key := LOW_LIFE_MESSAGE_KEY if dungeon_experience > 0 else LOW_LIFE_MESSAGE_NO_EXPERIENCE_KEY
+	if next_death_deletes_save():
+		# DNG-38: losing the run XP and some maximum life no longer matters; the hero would be lost.
+		key = LOW_LIFE_MESSAGE_LAST_LIFE_KEY
 	# {penalty}: the maximum life a death would cost now (DNG-35), from the rule, not a fixed number.
 	var risk := tr(key).format({"life": current_life, "experience": dungeon_experience, "penalty": CombatRules.get_death_life_penalty(player_state)})
 	var can_rest := CombatRules.get_rest_block_reason(player_state) == ""
 	var advice := tr(LOW_LIFE_ADVICE_REST_KEY if can_rest else LOW_LIFE_ADVICE_NO_REST_KEY)
 	return {"title": tr(LOW_LIFE_TITLE_KEY), "message": _join_lines([risk, advice]), "flags": [LOW_LIFE_WARNED_FLAG]}
+
+## True when dying now would take maximum life to 0, so the save would be deleted (DNG-38).
+## Asks CombatRules.apply_death_sequel() itself on a copy of the player, so this check can never
+## drift from the real death rule (DEATH_MAX_LIFE_PENALTY_PERCENT, rounding, stacked penalties).
+func next_death_deletes_save() -> bool:
+	var simulated_player: Dictionary = player_state.duplicate(true)
+	return bool(CombatRules.apply_death_sequel(simulated_player).get("save_deleted", false))
 
 ## The low-energy warning ({"title", "message", "flags"}) when energy is above zero and at or
 ## below LOW_ENERGY_WARNING_PERCENT of maximum energy; {} otherwise or when already shown.
@@ -3362,8 +3378,8 @@ func _add_attack_buttons() -> void:
 	attack_buttons.adopt_first_button(fight_button)
 
 ## Shows one button per unlocked attack with its translated name, damage (Strength bonus
-## included), costs, accuracy note and, while it cannot be paid, the reason. Every button is
-## disabled while the run is ending.
+## included), costs, accuracy and armour-piercing notes and, while it cannot be paid, the
+## reason. Every button is disabled while the run is ending.
 func _refresh_attack_buttons() -> void:
 	if not is_instance_valid(attack_buttons):
 		return
@@ -3371,6 +3387,7 @@ func _refresh_attack_buttons() -> void:
 	var strength := int(player_state.get("current_strength", player_state.get("strength", 0)))
 	for attack: Dictionary in CombatRules.get_unlocked_attacks(player_state):
 		var accuracy := CombatRules.get_accuracy_bonus(attack)
+		var piercing := CombatRules.get_armor_piercing(attack)
 		options.append({
 			"id": String(attack.get("id", "")),
 			"name": LocalizedNames.ability(String(attack.get("name", ""))),
@@ -3378,6 +3395,7 @@ func _refresh_attack_buttons() -> void:
 			"energy_cost": int(attack.get("energy_cost", CombatRules.ENERGY_ATTACK_COST)),
 			"mana_cost": int(attack.get("mana_cost", 0)),
 			"accuracy_text": tr(ATTACK_ACCURACY_KEY) % str(accuracy * CombatRules.DODGE_PERCENT_PER_ROLL) if accuracy > 0 else "",
+			"piercing_text": tr(ATTACK_PIERCING_KEY) % str(piercing) if piercing > 0 else "",
 			"reason": "" if dungeon_exit_pending else _get_attack_block_hint(attack),
 			"disabled": dungeon_exit_pending,
 		})

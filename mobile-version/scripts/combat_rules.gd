@@ -66,6 +66,18 @@ const STRENGTH_DAMAGE_BASELINE := 3
 ## armour roll was measured and rejected: from level 7 it made Aimed Strike better than Strike
 ## against every monster, see docs/attack-selection-2026-12-02.md.)
 const ACCURACY_BONUS_FIELD := "accuracy_bonus"
+## Optional attack field (DNG-39): armour points of the defender the attack ignores. The armour
+## roll uses `max(0, defender armour - piercing)`, so each 2 points make the attack one d20 step
+## easier to land against an armoured defender (+5 % chance), bounded like every armour roll.
+## Against a defender with little armour (already near the minimum roll) it does little or
+## nothing, which is what makes a piercing attack the pick against armoured monsters only. The
+## dodge roll is not affected.
+const ARMOR_PIERCING_FIELD := "armor_piercing"
+## Optional attack field (DNG-39): how many times the attacker's Strength damage bonus is added to
+## the attack's damage (1 when absent). With a double bonus a two-energy attack keeps the same
+## distance to two Strikes at every Strength (Heavy Attack: twice Strike's damage minus 2), so
+## its damage per energy does not fall further behind as the player levels up.
+const STRENGTH_BONUS_MULTIPLIER_FIELD := "strength_bonus_multiplier"
 const THRESHOLD_CAP := 1 << 52
 const PLAYER_ABILITIES_PATH := "res://data/player_abilities.json"
 const PLAYER_CLASSES_PATH := "res://data/player_classes.json"
@@ -99,12 +111,16 @@ const DEFAULT_PLAYER_ATTACK := {
 ## Aimed Strike values used when data/player_abilities.json cannot be read (keep in sync with it).
 const AIMED_STRIKE_FALLBACK_DAMAGE := 2
 const AIMED_STRIKE_FALLBACK_ACCURACY := 5
+## Armour piercing of Heavy Attack and Arcane Spark used when data/player_abilities.json cannot be
+## read (keep in sync with it; values chosen in docs/balance-tuning-2026-12-02.md, DNG-39).
+const HEAVY_ATTACK_FALLBACK_ARMOR_PIERCING := 10
+const ARCANE_SPARK_FALLBACK_ARMOR_PIERCING := 10
 const FALLBACK_PLAYER_ABILITIES := [
 	{"id": "basic_attack", "name": "Strike", "unlock_level": 1, "type": "attack", "active": true, "damage": 3, "critical_threshold": 20, "critical_damage_percent": 100, "energy_cost": 1, "mana_cost": 0, "class_requirements": [], "simple_skill_group": "level_1_simple", "effects": []},
 	{"id": "aimed_strike", "name": "Aimed Strike", "unlock_level": 1, "type": "attack", "active": true, "damage": AIMED_STRIKE_FALLBACK_DAMAGE, "critical_threshold": 20, "critical_damage_percent": 100, "energy_cost": 1, "mana_cost": 0, "accuracy_bonus": AIMED_STRIKE_FALLBACK_ACCURACY, "class_requirements": [], "simple_skill_group": "", "effects": []},
 	{"id": "guarded_rest", "name": "Guarded Rest", "unlock_level": 1, "type": "self_effect", "active": true, "damage": 0, "critical_threshold": 20, "critical_damage_percent": 0, "energy_cost": 0, "mana_cost": REST_MANA_COST, "class_requirements": [], "simple_skill_group": "", "effects": ["rest"]},
-	{"id": "heavy_attack", "name": "Heavy Attack", "unlock_level": 5, "type": "attack", "active": true, "damage": 5, "critical_threshold": 19, "critical_damage_percent": 50, "energy_cost": 2, "mana_cost": 3, "class_requirements": [], "simple_skill_group": "", "effects": []},
-	{"id": "arcane_spark", "name": "Arcane Spark", "unlock_level": 10, "type": "attack", "active": true, "damage": 4, "critical_threshold": 19, "critical_damage_percent": 10, "energy_cost": 1, "mana_cost": 3, "class_requirements": ["mage"], "simple_skill_group": "level_10_simple", "effects": []},
+	{"id": "heavy_attack", "name": "Heavy Attack", "unlock_level": 5, "type": "attack", "active": true, "damage": 4, "critical_threshold": 19, "critical_damage_percent": 50, "energy_cost": 2, "mana_cost": 0, "armor_piercing": HEAVY_ATTACK_FALLBACK_ARMOR_PIERCING, "strength_bonus_multiplier": 2, "class_requirements": [], "simple_skill_group": "", "effects": []},
+	{"id": "arcane_spark", "name": "Arcane Spark", "unlock_level": 10, "type": "attack", "active": true, "damage": 2, "critical_threshold": 19, "critical_damage_percent": 10, "energy_cost": 1, "mana_cost": 2, "armor_piercing": ARCANE_SPARK_FALLBACK_ARMOR_PIERCING, "class_requirements": ["mage"], "simple_skill_group": "level_10_simple", "effects": []},
 	{"id": "mana_shell", "name": "Mana Shell", "unlock_level": 10, "type": "passive", "active": false, "damage": 0, "critical_threshold": 20, "critical_damage_percent": 0, "energy_cost": 0, "mana_cost": 0, "class_requirements": ["mage"], "simple_skill_group": "level_10_simple", "effects": ["mana_recovery"]},
 	{"id": "shield_wall", "name": "Shield Wall", "unlock_level": 10, "type": "passive", "active": false, "damage": 0, "critical_threshold": 20, "critical_damage_percent": 0, "energy_cost": 0, "mana_cost": 0, "class_requirements": ["knight"], "simple_skill_group": "level_10_simple", "effects": ["armor_boost"]},
 	{"id": "quick_hands", "name": "Quick Hands", "unlock_level": 10, "type": "passive", "active": false, "damage": 0, "critical_threshold": 20, "critical_damage_percent": 0, "energy_cost": 0, "mana_cost": 0, "class_requirements": ["thief"], "simple_skill_group": "level_10_simple", "effects": ["energy_recovery"]},
@@ -530,7 +546,7 @@ static func attack_monster(player: Dictionary, location: Dictionary, attack_roll
 
 static func resolve_attack(attacker: Dictionary, defender: Dictionary, attack: Dictionary, attack_roll: float = -1.0, dodge_roll: float = -1.0) -> Dictionary:
 	var roll := _roll_twenty(attack_roll)
-	var required_attack_roll := get_required_attack_roll(attacker, defender)
+	var required_attack_roll := get_required_attack_roll(attacker, defender, attack)
 	var resolved := roll - required_attack_roll + 1
 	var critical_threshold := _get_critical_threshold(attack)
 	var critical := roll >= critical_threshold
@@ -562,10 +578,12 @@ static func resolve_attack(attacker: Dictionary, defender: Dictionary, attack: D
 	return result
 
 ## Lowest d20 roll that beats the defender's armour: the bounded
-## `10 + armour / 2 - Strength / 2`. The same for every attack (accuracy only affects dodge).
-static func get_required_attack_roll(attacker: Dictionary, defender: Dictionary) -> int:
+## `10 + armour / 2 - Strength / 2`, where an attack with ARMOR_PIERCING_FIELD ignores that many
+## armour points (DNG-39). Accuracy does not change it (accuracy only affects dodge).
+static func get_required_attack_roll(attacker: Dictionary, defender: Dictionary, attack: Dictionary = {}) -> int:
+	var counted_armor := maxi(0, _get_armor(defender) - get_armor_piercing(attack))
 	return clampi(
-		ATTACK_BASE_DIFFICULTY + _get_effective_attribute(_get_armor(defender)) - _get_effective_attribute(_get_strength(attacker)),
+		ATTACK_BASE_DIFFICULTY + _get_effective_attribute(counted_armor) - _get_effective_attribute(_get_strength(attacker)),
 		MIN_REQUIRED_ATTACK_ROLL,
 		MAX_REQUIRED_ATTACK_ROLL
 	)
@@ -585,12 +603,20 @@ static func get_required_dodge_roll(attacker: Dictionary, defender: Dictionary, 
 static func get_accuracy_bonus(attack: Dictionary) -> int:
 	return maxi(0, int(attack.get(ACCURACY_BONUS_FIELD, 0)))
 
+## The attack's ARMOR_PIERCING_FIELD (0 when it has none, never negative).
+static func get_armor_piercing(attack: Dictionary) -> int:
+	return maxi(0, int(attack.get(ARMOR_PIERCING_FIELD, 0)))
+
+## The attack's STRENGTH_BONUS_MULTIPLIER_FIELD (1 when it has none, never below 0).
+static func get_strength_bonus_multiplier(attack: Dictionary) -> int:
+	return maxi(0, int(attack.get(STRENGTH_BONUS_MULTIPLIER_FIELD, 1)))
+
 ## Chances of each outcome of one attack, from the same rolls resolve_attack() uses:
 ## "critical" (bypasses armour and dodge), "hit" (non-critical, not dodged), "dodged" and
 ## "miss" (blocked by armour). The four add up to 1.
 static func get_attack_outcome_chances(attacker: Dictionary, defender: Dictionary, attack: Dictionary) -> Dictionary:
 	var critical_threshold := _get_critical_threshold(attack)
-	var required_attack_roll := get_required_attack_roll(attacker, defender)
+	var required_attack_roll := get_required_attack_roll(attacker, defender, attack)
 	var critical_chance := float(21 - critical_threshold) / 20.0
 	# Non-critical rolls that still beat the armour: required roll up to critical threshold - 1.
 	var passing_chance := float(maxi(0, critical_threshold - required_attack_roll)) / 20.0
@@ -623,8 +649,12 @@ static func _get_critical_threshold(attack: Dictionary) -> int:
 static func get_strength_damage_bonus(strength: int) -> int:
 	return maxi(0, floori(float(strength - STRENGTH_DAMAGE_BASELINE) / 2.0))
 
+## Damage of `attack` for an attacker with `strength`: the attack's base damage plus the Strength
+## bonus (times STRENGTH_BONUS_MULTIPLIER_FIELD), then raised by the critical percentage when
+## `critical`.
 static func get_attack_damage(attack: Dictionary, critical: bool = false, strength: int = STRENGTH_DAMAGE_BASELINE) -> int:
-	var base_damage := int(attack.get("damage", 0)) + get_strength_damage_bonus(strength)
+	var strength_bonus := get_strength_damage_bonus(strength) * get_strength_bonus_multiplier(attack)
+	var base_damage := int(attack.get("damage", 0)) + strength_bonus
 	if not critical:
 		return base_damage
 	var critical_damage_percent := int(attack.get("critical_damage_percent", 100))

@@ -218,10 +218,10 @@ func _check_log_keeps_last_entries_and_resets() -> bool:
 		var dealt := monster_before - _monster_life(main)
 		var taken := player_before - _player_life(main)
 		if round[0] == ROLLS_CRITICAL:
-			expected.append("Critical hit on Rat for %d" % dealt)
+			expected.append("Strike: %d critical damage to Rat" % dealt)
 			expected.append("Rat landed a critical Bite for %d" % taken)
 		else:
-			expected.append("You hit Rat for %d" % dealt)
+			expected.append("Strike: %d damage to Rat" % dealt)
 			expected.append("Rat hit you with Bite for %d" % taken if round[1] == ROLLS_HIT else "Your armor stopped Rat's Bite")
 	expected = expected.slice(expected.size() - FightLog.MAX_ENTRIES)
 	var texts: Array[String] = main.fight_log.get_entry_texts()
@@ -291,7 +291,7 @@ func _check_spanish_text() -> bool:
 	var taken := player_before - _player_life(main)
 	var texts: Array[String] = main.fight_log.get_entry_texts()
 	var tags := _log_tags(main)
-	var expected: Array[String] = ["Golpeaste a Rata: %d de daño" % dealt, "Rata te golpeó con Mordida: %d de daño" % taken]
+	var expected: Array[String] = ["Golpe: %d de daño a Rata" % dealt, "Rata te golpeó con Mordida: %d de daño" % taken]
 	_fight_round(main, ROLLS_DODGED, ROLLS_BLOCKED)
 	var floats: Array[String] = main.damage_numbers.get_active_texts()
 	var no_damage_texts: Array[String] = main.fight_log.get_entry_texts().slice(2)

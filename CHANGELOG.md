@@ -10,6 +10,21 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
+## 2026-12-02 — Mobile: attack tuning, game-over and fight-log wording (DNG-38 to 40)
+### Changes
+- DNG-39: new data-driven attack fields `armor_piercing` and `strength_bonus_multiplier`; buttons show "−10 armadura". Heavy Attack: 4 damage + double Strength bonus, 2 energy, no mana, ignores 10 armor (the pick against Golems and Giant Scorpions). Arcane Spark: 2 damage, 2 mana, ignores 10 armor (the Mage's armor breaker, takes much less mana from Rest).
+- DNG-38: game over explains the cause ("Tu vida máxima llegó a 0: este héroe se perdió y la partida se borró."). The low-life warning says plainly when the next death would delete the save.
+- DNG-40: fight-log hit and critical lines name the attack, attack and damage first ("Golpe certero: 2 de daño a Escorpión gigante"), so only a long monster name gets cut.
+- DNG-37 (not shipped): two Armor-energy options were measured (energy refund on block; armor lowering fight energy cost) and the owner rejected both, since fight energy tied to armor doesn't make sense. Measurements kept in the tuning doc.
+- 400 runs: default build level 2 after 3.0 runs (2.6), level 10 after 20.7 (20.6), completed 82.5% (80.0%); balanced 71.5% → 83.5%. See `mobile-version/docs/balance-tuning-2026-12-02.md`. `tools/attack_matchups.gd` compares all attacks.
+- New tests `verify_armor_and_attacks`, `verify_game_over_and_log_wording`. OpenSpec changes `balance-tuning-3`, `game-over-and-log-wording`.
+### Issues
+- Mixed builds complete more dungeons at levels 5–9 (default 85%, balanced 82%), above the DNG-28 target of about 70%, because Heavy Attack is now useful. Owner may pull it back later (`mid_monster_points_per_level`).
+- Armor builds still run out of energy (armored 11.7% completed, 27.5% out of energy); DNG-37 stays open.
+- Monster hit lines in the fight log still start with the monster name, so long names can cut the damage.
+- One playtest run in 400 hit a level-1 map with no path (`no_path@L1`): a map-generation issue.
+- OpenSpec changes not validated/archived (CLI missing, DNG-24).
+
 ## 2026-12-02 — Mobile: attack selection (`43428db`, DNG-25)
 ### Changes
 - Fights: choose your attack each round. One button per unlocked attack shows its damage and energy/mana cost as icons. Attacks you can't pay are disabled with the reason ("Necesitás 3 de maná"). Fixed button height, so the fight layout never shifts (`scripts/attack_buttons.gd`).

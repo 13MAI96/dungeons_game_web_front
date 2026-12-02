@@ -77,7 +77,7 @@ func _init() -> void:
 
 	# The fight log explains both attacks in plain language, with the damage dealt (DNG-13).
 	var log_texts: Array[String] = root.fight_log.get_entry_texts()
-	var expected_hit := "You hit Rat for %d" % (4 - expected_life)
+	var expected_hit := "Strike: %d damage to Rat" % (4 - expected_life)
 	if log_texts != [expected_hit, "Your armor stopped Rat's Bite"]:
 		push_error("Encounter should explain player and monster attack outcomes in the fight log, got %s." % [log_texts])
 		quit(1)

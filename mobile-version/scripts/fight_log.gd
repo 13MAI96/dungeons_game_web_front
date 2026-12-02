@@ -2,7 +2,7 @@ extends VBoxContainer
 ## Fight log shown in the monster encounter, above the Fight and Flee buttons (DNG-13).
 ##
 ## Keeps the last MAX_ENTRIES attacks of the current encounter as short plain-language lines
-## with numbers ("You hit Kobold for 3"). Each line starts with a coloured outcome tag
+## with numbers ("Strike: 3 damage to Kobold"). Each line starts with a coloured outcome tag
 ## ("Hit", "Critical!", "Dodged", "Blocked").
 ##
 ## Order: oldest at the top, newest at the bottom (chronological, like a chat). A round reads
@@ -15,7 +15,8 @@ extends VBoxContainer
 ## Fixed height (DNG-36): every entry is exactly one ROW_HEIGHT line and the log always reserves
 ## MAX_ENTRIES of them, so the encounter layout above never moves as the log fills. A sentence
 ## too long for the line (long monster names such as "Escorpión gigante") ends in an ellipsis
-## instead of wrapping to a second line.
+## instead of wrapping to a second line. The player's hit lines put the attack and the damage
+## first and the monster name last (DNG-40), so the ellipsis only ever cuts the monster name.
 
 const UiTheme := preload("res://scripts/ui_theme.gd")
 const CombatFeedback := preload("res://scripts/combat_feedback.gd")

@@ -6,7 +6,7 @@ extends SceneTree
 ## 2. The encounter shows one button per unlocked attack with its name, damage and costs; a
 ##    single attack fills its row.
 ## 3. An attack that cannot be paid is disabled with a short reason inside its button
-##    ("Needs 3 mana" / "Necesitás 3 de maná"), the others stay usable and no hint line appears.
+##    ("Needs 2 mana" / "Necesitás 2 de maná"), the others stay usable and no hint line appears.
 ## 4. Tapping an attack button uses that attack: its energy and mana cost and its damage.
 ## 5. Aimed Strike's accuracy bonus makes fast monsters dodge less and changes nothing else.
 ## 6. The playtest bot picks a sensible attack (the surest blow to finish, Strike against slow
@@ -235,8 +235,9 @@ func _check_one_button_per_attack() -> bool:
 		return _fail("Strike should show 3 damage and 1 energy, got %s." % strike)
 	if aimed["name"] != "Aimed Strike" or aimed["details"] != ["2", "1", "−25% dodge"]:
 		return _fail("Aimed Strike should show 2 damage, 1 energy and its accuracy note, got %s." % aimed)
-	if heavy["details"] != ["5", "2", "3"] or spark["details"] != ["4", "1", "3"]:
-		return _fail("Heavy Attack and Arcane Spark should show damage, energy and mana, got %s %s." % [heavy, spark])
+	# Heavy Attack costs no mana (DNG-39), so its mana pair is hidden and its piercing note shows.
+	if heavy["details"] != ["4", "2", "−10 armor"] or spark["details"] != ["2", "1", "2", "−10 armor"]:
+		return _fail("Heavy Attack and Arcane Spark should show damage, energy, mana and armour piercing, got %s %s." % [heavy, spark])
 	if spanish_strike["name"] != "Golpe" or spanish_aimed["name"] != "Golpe certero" or spanish_aimed["details"] != ["2", "1", "−25% esquiva"]:
 		return _fail("Spanish attack buttons are wrong: %s %s." % [spanish_strike, spanish_aimed])
 	return true
@@ -259,26 +260,27 @@ func _check_single_attack_fills_row() -> bool:
 		return _fail("A single attack should be one button filling its row (%d buttons, %.0f of %.0f px)." % [button_count, button_width, row_width])
 	return true
 
-## Heavy Attack without enough mana (or energy) is disabled with its reason inside the button;
-## Strike and Aimed Strike stay usable, the hint line stays hidden, and tapping it does nothing.
+## Arcane Spark without enough mana (or Heavy Attack without enough energy) is disabled with its
+## reason inside the button; Strike and Aimed Strike stay usable, the hint line stays hidden, and
+## tapping it does nothing.
 func _check_unaffordable_attack_shows_reason() -> bool:
 	var main := _new_main()
 	await process_frame
-	var player := _player(5)
-	player["current_mana"] = 2
+	var player := _player(10, "mage")
+	player["current_mana"] = 1
 	_start_encounter(main, player, _create_monster())
-	var heavy := _button_state(main, "heavy_attack")
+	var spark := _button_state(main, "arcane_spark")
 	var strike := _button_state(main, "basic_attack")
 	var aimed := _button_state(main, "aimed_strike")
 	var hint_visible: bool = main.encounter_feedback.visible
 	await _wait_for_input(main)
 	var energy_before := int(main.player_state["current_energy"])
-	_tap(main.attack_buttons.get_button("heavy_attack"))
+	_tap(main.attack_buttons.get_button("arcane_spark"))
 	await process_frame
 	var energy_after := int(main.player_state["current_energy"])
 	TranslationServer.set_locale("es")
 	main._apply_menu_text()
-	var spanish_mana_reason := String(_button_state(main, "heavy_attack")["reason"])
+	var spanish_mana_reason := String(_button_state(main, "arcane_spark")["reason"])
 	main.player_state["current_mana"] = 10
 	main.player_state["current_energy"] = 1
 	main._update_fight_availability()
@@ -287,18 +289,19 @@ func _check_unaffordable_attack_shows_reason() -> bool:
 	main._apply_menu_text()
 	var energy_reason := String(_button_state(main, "heavy_attack")["reason"])
 	_free_main(main)
-	if not heavy["disabled"] or heavy["reason"] != "Needs 3 mana":
-		return _fail("Heavy Attack with 2 mana should be disabled with 'Needs 3 mana', got %s." % heavy)
+	if not spark["disabled"] or spark["reason"] != "Needs 2 mana":
+		return _fail("Arcane Spark with 1 mana should be disabled with 'Needs 2 mana', got %s." % spark)
 	if strike["disabled"] or aimed["disabled"] or strike["reason"] != "" or hint_visible:
 		return _fail("Strike and Aimed Strike should stay usable and no hint should show while one attack is affordable.")
 	if energy_after != energy_before:
 		return _fail("Tapping a disabled attack should do nothing.")
-	if spanish_mana_reason != "Necesitás 3 de maná" or spanish_energy_reason != "Necesitás 2 de energía" or energy_reason != "Needs 2 energy":
+	if spanish_mana_reason != "Necesitás 2 de maná" or spanish_energy_reason != "Necesitás 2 de energía" or energy_reason != "Needs 2 energy":
 		return _fail("Reasons are wrong: '%s' / '%s' / '%s'." % [spanish_mana_reason, spanish_energy_reason, energy_reason])
 	return true
 
 ## Tapping Aimed Strike, then Heavy Attack, spends each one's cost and deals each one's damage;
-## a blocked Aimed Strike is named in the fight log ("Rat's armor stopped your Aimed Strike").
+## the fight log names the attack used, on a hit ("Aimed Strike: 2 damage to Rat", DNG-40) and
+## when blocked ("Rat's armor stopped your Aimed Strike").
 func _check_tapped_attack_is_used() -> bool:
 	var main := _new_main()
 	await process_frame
@@ -322,8 +325,8 @@ func _check_tapped_attack_is_used() -> bool:
 		})
 	_free_main(main)
 	var expected := [
-		{"damage": 2, "energy": 1, "mana": 0, "log": "You hit Rat for 2"},
-		{"damage": 5, "energy": 2, "mana": 3, "log": "You hit Rat for 5"},
+		{"damage": 2, "energy": 1, "mana": 0, "log": "Aimed Strike: 2 damage to Rat"},
+		{"damage": 4, "energy": 2, "mana": 0, "log": "Heavy Attack: 4 damage to Rat"},
 		{"damage": 0, "energy": 1, "mana": 0, "log": "Rat's armor stopped your Aimed Strike"},
 	]
 	for index in expected.size():
@@ -371,9 +374,14 @@ func _check_bot_attack_choice() -> bool:
 	var sturdy_slow := PlaytestBot.choose_attack(player, _create_monster(1, 40))
 	var mage := _player(10, "mage")
 	mage["current_mana"] = 20
-	var with_mana := PlaytestBot.choose_attack(mage, _create_monster(1, 40))
-	mage["current_mana"] = PlaytestBot.MANA_RESERVE + 2  # Arcane Spark would eat the Rest mana.
-	var keeping_rest := PlaytestBot.choose_attack(mage, _create_monster(1, 40))
+	# Arcane Spark ignores 10 armour (DNG-39): the surest one-energy blow to finish a heavily
+	# armoured monster.
+	var armoured := _create_monster(1, 2)
+	armoured["armor"] = 12
+	armoured["current_armor"] = 12
+	var with_mana := PlaytestBot.choose_attack(mage, armoured)
+	mage["current_mana"] = PlaytestBot.MANA_RESERVE + 1  # Arcane Spark would eat the Rest mana.
+	var keeping_rest := PlaytestBot.choose_attack(mage, armoured)
 	player["current_energy"] = 0
 	var exhausted := PlaytestBot.choose_attack(player, _create_monster())
 	if finishing != "aimed_strike":
@@ -394,7 +402,7 @@ func _check_layout_fits_and_stays() -> bool:
 	var main := _new_main()
 	await process_frame
 	var player := _player(10, "mage")
-	player["current_mana"] = 3  # One Arcane Spark, then its reason appears.
+	player["current_mana"] = 2  # One Arcane Spark, then its reason appears.
 	player["current_energy"] = 99
 	_start_encounter(main, player, _create_monster())
 	var original_size := get_root().size
@@ -422,11 +430,11 @@ func _check_layout_fits_and_stays() -> bool:
 			if _encounter_rects(main) != before:
 				failure = "On %s the encounter layout moved after round %d." % [screen_size, round_index + 1]
 				break
-		if failure == "" and String(_button_state(main, "arcane_spark")["reason"]) != "Necesitás 3 de maná":
+		if failure == "" and String(_button_state(main, "arcane_spark")["reason"]) != "Necesitás 2 de maná":
 			failure = "Arcane Spark should show its mana reason after spending the mana."
 		if failure != "":
 			break
-		main.player_state["current_mana"] = 3
+		main.player_state["current_mana"] = 2
 		main._update_fight_availability()
 	get_root().size = original_size
 	_free_main(main)

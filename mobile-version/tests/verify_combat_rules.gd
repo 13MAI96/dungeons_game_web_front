@@ -121,7 +121,7 @@ func _verify_leveling_rules() -> void:
 	var available_abilities := CombatRules.get_available_player_abilities(player)
 	var has_mage_ability := false
 	for ability: Dictionary in available_abilities:
-		if String(ability.get("id", "")) == "arcane_spark" and int(ability.get("mana_cost", -1)) == 3:
+		if String(ability.get("id", "")) == "arcane_spark" and int(ability.get("mana_cost", -1)) == 2:
 			has_mage_ability = true
 	if not has_mage_ability:
 		push_error("Class-gated player abilities should become available for the selected class.")

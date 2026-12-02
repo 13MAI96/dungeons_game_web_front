@@ -1,0 +1,18 @@
+## Decisions
+
+1. **DNG-37: no rule change (both options rejected).** Both owner options were measured with the playtest bot (400 runs, tank / armored / balanced / default; `docs/balance-tuning-2026-12-02.md`, section 1): (b) a 1-energy refund when armour blocks the monster's hit (cap 2 per monster) and (c) an "armor guard" (each 6 armour make one fight round per monster cost 1 energy less, at most 3). (c) helped the Armor-leaning `armored` build most without moving the default build and was implemented first, but on 2026-12-02 the owner rejected both: tying the energy cost of a fight to armour does not make sense to them. The armor guard was removed; DNG-37 stays open for a different idea (perhaps armour lowering walking energy). The measurements stay in the doc as a record.
+
+2. **The pure tank stays weak.** With Strength 3 the `tank` build cannot land enough blows on level 5+ monsters; its fights are long because it cannot kill. Neither energy option moved it much (6 → 9–10 % completed); fixing that would mean making Armor a damage stat.
+
+3. **DNG-39: two new optional attack fields, in the `accuracy_bonus` style.** `armor_piercing` lowers the defender's armour on the armour roll only (`max(0, armour − piercing)`), so it does nothing against unarmoured defenders and never touches dodge: the armoured-monster counterpart of Aimed Strike's accuracy. `strength_bonus_multiplier` multiplies the Strength damage bonus; without it a two-energy attack falls further behind Strike at every level (the bonus grows, the base does not), which is why Heavy Attack was never picked.
+
+4. **Heavy Attack 4 damage, ×2 Strength, piercing 10, 2 energy, no mana.** It deals 2 × Strike − 2, so against a lightly armoured monster two Strikes are better, and against an armoured one the piercing wins: best attack against the Giant Scorpion from level 7 and the Golem from level 10, 14–25 % of the best mix's rounds. The mana cost is removed: with 12 mana the bot (and a careful player) keeps it for two Rests, so a mana cost meant the attack was never used. 6 damage (= two Strikes) took over Strike's role; 5 damage with piercing 8 was measured in play and raised default/balanced completion to 86.5 / 83.0 % and levels 5–9 to 92–93 %, undoing the DNG-28 tuning. The final values give 82.5 / 83.5 % (80.0 / 71.5 % before) with level pacing unchanged.
+
+5. **Arcane Spark 2 damage, piercing 10, 1 energy, 2 mana.** The Mage's one-energy armour breaker: best against Golems and Giant Scorpions at levels 10–13, 9–11 % of a Mage's rounds (was 32–37 %, best against four monsters and always better than Strike). Mana 2 instead of 3 means a Rest pays for 2.5 Sparks, and the bot spent about 74 % less mana on Sparks. Rejected: 3 damage with piercing (beats Strike against 8 of 10 monsters), a high critical chance (wins every matchup), accuracy instead of piercing (overlaps Aimed Strike).
+
+6. **Button note.** The piercing note sits after the accuracy note on the cost line: "−10 armor" / "−10 armadura". The longest line (Arcane Spark: damage, energy, mana, note) fits a half-width button on a 390 px screen in Spanish, checked in `tests/verify_armor_and_attacks.gd`.
+
+## Risks
+
+- Mixed builds complete more dungeons at levels 5–9 (default 85 %, balanced 82 %; DNG-28 aimed at about 70 %, and the attack-selection change had already brought it to 80 %). Level pacing does not move. The knob is `DungeonGenerator.mid_monster_points_per_level`; not changed here.
+- Heavy Attack and Arcane Spark share the "armoured monster" niche for a Mage; Heavy Attack costs energy, Arcane Spark mana, so the Mage picks by the resource it has to spare.

@@ -219,7 +219,7 @@ msgid "COMBAT_DEATH_SEQUEL"
 msgstr "Perdiste {penalty} de vida máxima hasta que subas de nivel."
 
 msgid "COMBAT_SAVE_DELETED"
-msgstr "La partida fue eliminada"
+msgstr "Tu vida máxima llegó a 0: este héroe se perdió y la partida se borró."
 
 msgid "LEVEL_ALLOCATION_TITLE"
 msgstr "Subir Nivel"
@@ -622,10 +622,10 @@ msgid "COMBAT_OUTCOME_FLEE_FAILED"
 msgstr "Sin escape"
 
 msgid "COMBAT_LOG_PLAYER_HIT"
-msgstr "Golpeaste a {monster}: {damage} de daño"
+msgstr "{attack}: {damage} de daño a {monster}"
 
 msgid "COMBAT_LOG_PLAYER_CRITICAL"
-msgstr "Golpe crítico a {monster}: {damage} de daño"
+msgstr "{attack}: {damage} de daño crítico a {monster}"
 
 msgid "COMBAT_LOG_PLAYER_DODGED"
 msgstr "{monster} esquivó tu {attack}"
@@ -670,3 +670,11 @@ msgstr "Eso es una pared"
 
 msgid "MAP_TAP_UNREACHABLE"
 msgstr "No podés llegar a ese casillero"
+
+msgid "ENCOUNTER_ATTACK_PIERCING"
+msgstr "−%s armadura"
+
+# Low-life warning when the next death deletes the save (DNG-38)
+
+msgid "LOW_LIFE_MESSAGE_LAST_LIFE"
+msgstr "Te quedan {life} de vida. Si morís ahora, este héroe se pierde y la partida se borra: tu vida máxima llegaría a 0."

@@ -4,7 +4,7 @@ extends RefCounted
 ## A fight round has up to two attacks: the player's attack on the monster and the monster's
 ## counterattack (also used when a flee attempt fails). Each attack becomes one *entry*:
 ##
-##   {"outcome": "hit", "target": "monster", "damage": 3, "text": "You hit Kobold for 3"}
+##   {"outcome": "hit", "target": "monster", "damage": 3, "text": "Strike: 3 damage to Kobold"}
 ##
 ## - `outcome` is one of the outcomes CombatRules really produces (see below).
 ## - `target` is who received the attack: "monster" or "player". The UI floats the damage
@@ -45,6 +45,9 @@ const OUTCOME_LABEL_KEYS := {
 }
 ## Fight log sentence for each outcome of the player's attack. Placeholders: {monster},
 ## {attack} and {damage} (named, so each language can order them freely).
+## Hit and critical lines name the attack and start with it and the damage, with the monster
+## last ("Aimed Strike: 2 damage to Giant Scorpion", DNG-40): the fight log trims a line that
+## is too long at its end, so a long monster name is what gets cut, never the attack or damage.
 const PLAYER_ATTACK_TEXT_KEYS := {
 	OUTCOME_HIT: "COMBAT_LOG_PLAYER_HIT",
 	OUTCOME_CRITICAL: "COMBAT_LOG_PLAYER_CRITICAL",

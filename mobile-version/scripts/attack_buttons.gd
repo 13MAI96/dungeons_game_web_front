@@ -3,8 +3,9 @@ extends VBoxContainer
 ##
 ## Each button shows the attack name and, under it, its damage and costs as icon + number pairs
 ## (the damage, energy and mana icons of the stat bars) plus an accuracy note when the attack has
-## one ("-25% dodge"). While the attack cannot be paid the button is disabled and the cost line is
-## replaced by the reason ("Needs 3 mana"), like the Rest button (DNG-36).
+## one ("-25% dodge") and an armour-piercing note when it has one ("-10 armor", DNG-39). While
+## the attack cannot be paid the button is disabled and the cost line is replaced by the reason
+## ("Needs 2 mana"), like the Rest button (DNG-36).
 ##
 ## Layout: two buttons per row; a single attack (or the last one of an odd count) fills its row,
 ## so with only Strike unlocked the screen keeps one wide Fight button. Every button has the fixed
@@ -14,7 +15,8 @@ extends VBoxContainer
 ##
 ## The owner passes one option dictionary per attack to set_options() and listens to
 ## attack_pressed. Option keys: "id", "name" (display name), "damage", "energy_cost",
-## "mana_cost", "accuracy_text" ("" for none), "reason" ("" when usable) and "disabled".
+## "mana_cost", "accuracy_text" ("" for none), "piercing_text" ("" for none), "reason" ("" when
+## usable) and "disabled".
 
 const UiTheme := preload("res://scripts/ui_theme.gd")
 
@@ -146,6 +148,10 @@ func _prepare_button(button: Button) -> void:
 	var accuracy_label := _create_line_label("AccuracyLabel", DETAIL_FONT_SIZE)
 	_size_to_text(accuracy_label)
 	details.add_child(accuracy_label)
+	# Armour-piercing note of Heavy Attack and Arcane Spark ("-10 armor"), after the accuracy note.
+	var piercing_label := _create_line_label("PiercingLabel", DETAIL_FONT_SIZE)
+	_size_to_text(piercing_label)
+	details.add_child(piercing_label)
 	content.add_child(details)
 
 	var reason_label := _create_line_label("ReasonLabel", REASON_FONT_SIZE)
@@ -222,6 +228,9 @@ func _apply_option(button: Button, option: Dictionary) -> void:
 	var accuracy_label := details.get_node("AccuracyLabel") as Label
 	accuracy_label.text = String(option.get("accuracy_text", ""))
 	accuracy_label.visible = accuracy_label.text != ""
+	var piercing_label := details.get_node("PiercingLabel") as Label
+	piercing_label.text = String(option.get("piercing_text", ""))
+	piercing_label.visible = piercing_label.text != ""
 	var reason_label := content.get_node("ReasonLabel") as Label
 	reason_label.text = reason
 	reason_label.visible = reason != ""
