@@ -10,7 +10,7 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
-## 2026-12-02 — Mobile: attack tuning, game-over and fight-log wording (DNG-38 to 40)
+## 2026-12-02 — Mobile: attack tuning, game-over and fight-log wording (`7244357`, DNG-38 to 40)
 ### Changes
 - DNG-39: new data-driven attack fields `armor_piercing` and `strength_bonus_multiplier`; buttons show "−10 armadura". Heavy Attack: 4 damage + double Strength bonus, 2 energy, no mana, ignores 10 armor (the pick against Golems and Giant Scorpions). Arcane Spark: 2 damage, 2 mana, ignores 10 armor (the Mage's armor breaker, takes much less mana from Rest).
 - DNG-38: game over explains the cause ("Tu vida máxima llegó a 0: este héroe se perdió y la partida se borró."). The low-life warning says plainly when the next death would delete the save.
