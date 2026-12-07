@@ -10,6 +10,15 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
+## 2026-12-03 — Mobile: monster fight-log wording, playtest bot path fix (DNG-41, DNG-42)
+### Changes
+- DNG-41: every fight-log line starts with the attack. Monster hits put the damage next and the monster last ("Picadura: 2 de daño de Escorpión gigante", critical "Picadura: 4 de daño crítico de Escorpión gigante"), so only a long monster name gets cut on narrow phones. Dodged and blocked lines (yours and the monster's) also lead with the attack.
+- DNG-42: the `no_path` stop in the 2026-12-02 playtest was the bot, not the map. After fleeing it stood in a dead end and its way home crossed the monster it fled from, which its path search never crossed. The bot now walks through and fights when no monster-free way home exists (`tools/playtest_bot.gd`). The generator was already correct: 0 of 4,500 generated dungeons had an unreachable objective.
+- New tests: `verify_dungeon_reachability` (levels 1–15 × 300 seeds reachability, deterministic generation, replay of the DNG-42 state) and monster-line checks in `verify_game_over_and_log_wording`. OpenSpec changes `monster-log-wording`, `dungeon-reachability`.
+- Playtests unchanged for the default build (82.5% completed, level 10 after 20.7 runs).
+### Issues
+- OpenSpec changes not validated/archived (CLI missing, DNG-24).
+
 ## 2026-12-02 — Mobile: attack tuning, game-over and fight-log wording (`7244357`, DNG-38 to 40)
 ### Changes
 - DNG-39: new data-driven attack fields `armor_piercing` and `strength_bonus_multiplier`; buttons show "−10 armadura". Heavy Attack: 4 damage + double Strength bonus, 2 energy, no mana, ignores 10 armor (the pick against Golems and Giant Scorpions). Arcane Spark: 2 damage, 2 mana, ignores 10 armor (the Mage's armor breaker, takes much less mana from Rest).

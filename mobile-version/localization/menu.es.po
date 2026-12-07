@@ -628,22 +628,22 @@ msgid "COMBAT_LOG_PLAYER_CRITICAL"
 msgstr "{attack}: {damage} de daño crítico a {monster}"
 
 msgid "COMBAT_LOG_PLAYER_DODGED"
-msgstr "{monster} esquivó tu {attack}"
+msgstr "{attack}: {monster} esquivó tu ataque"
 
 msgid "COMBAT_LOG_PLAYER_BLOCKED"
-msgstr "La armadura de {monster} frenó tu {attack}"
+msgstr "{attack}: la armadura de {monster} frenó tu ataque"
 
 msgid "COMBAT_LOG_MONSTER_HIT"
-msgstr "{monster} te golpeó con {attack}: {damage} de daño"
+msgstr "{attack}: {damage} de daño de {monster}"
 
 msgid "COMBAT_LOG_MONSTER_CRITICAL"
-msgstr "{monster} te dio un golpe crítico con {attack}: {damage} de daño"
+msgstr "{attack}: {damage} de daño crítico de {monster}"
 
 msgid "COMBAT_LOG_MONSTER_DODGED"
-msgstr "Esquivaste el ataque de {monster} ({attack})"
+msgstr "{attack}: esquivaste el ataque de {monster}"
 
 msgid "COMBAT_LOG_MONSTER_BLOCKED"
-msgstr "Tu armadura frenó el ataque de {monster} ({attack})"
+msgstr "{attack}: tu armadura frenó el ataque de {monster}"
 
 msgid "COMBAT_LOG_FLEE_FAILED"
 msgstr "Intentaste huir, pero {monster} te cerró el paso"

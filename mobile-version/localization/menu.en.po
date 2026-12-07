@@ -628,22 +628,22 @@ msgid "COMBAT_LOG_PLAYER_CRITICAL"
 msgstr "{attack}: {damage} critical damage to {monster}"
 
 msgid "COMBAT_LOG_PLAYER_DODGED"
-msgstr "{monster} dodged your {attack}"
+msgstr "{attack}: dodged by {monster}"
 
 msgid "COMBAT_LOG_PLAYER_BLOCKED"
-msgstr "{monster}'s armor stopped your {attack}"
+msgstr "{attack}: stopped by {monster}'s armor"
 
 msgid "COMBAT_LOG_MONSTER_HIT"
-msgstr "{monster} hit you with {attack} for {damage}"
+msgstr "{attack}: {damage} damage from {monster}"
 
 msgid "COMBAT_LOG_MONSTER_CRITICAL"
-msgstr "{monster} landed a critical {attack} for {damage}"
+msgstr "{attack}: {damage} critical damage from {monster}"
 
 msgid "COMBAT_LOG_MONSTER_DODGED"
-msgstr "You dodged {monster}'s {attack}"
+msgstr "{attack}: you dodged {monster}'s attack"
 
 msgid "COMBAT_LOG_MONSTER_BLOCKED"
-msgstr "Your armor stopped {monster}'s {attack}"
+msgstr "{attack}: your armor stopped {monster}'s attack"
 
 msgid "COMBAT_LOG_FLEE_FAILED"
 msgstr "You tried to flee, but {monster} blocked your way"

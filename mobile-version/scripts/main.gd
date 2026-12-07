@@ -3351,7 +3351,7 @@ func _show_combat_entries(entries: Array[Dictionary]) -> Array[Dictionary]:
 	return entries
 
 ## Text of the damage overlay after the player was hurt: the log line of the attack that hurt
-## them ("Bat hit you with Bite for 2"), or the rules message when there is no such line.
+## them ("Bite: 2 damage from Bat"), or the rules message when there is no such line.
 func _damage_overlay_message(entries: Array[Dictionary], result: Dictionary) -> String:
 	for entry: Dictionary in entries:
 		if String(entry["target"]) == CombatFeedback.TARGET_PLAYER and int(entry.get("damage", 0)) > 0:

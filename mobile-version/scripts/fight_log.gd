@@ -15,8 +15,9 @@ extends VBoxContainer
 ## Fixed height (DNG-36): every entry is exactly one ROW_HEIGHT line and the log always reserves
 ## MAX_ENTRIES of them, so the encounter layout above never moves as the log fills. A sentence
 ## too long for the line (long monster names such as "Escorpión gigante") ends in an ellipsis
-## instead of wrapping to a second line. The player's hit lines put the attack and the damage
-## first and the monster name last (DNG-40), so the ellipsis only ever cuts the monster name.
+## instead of wrapping to a second line. Hit lines, the player's (DNG-40) and the monster's
+## (DNG-41), put the attack and the damage first and the monster name last, so the ellipsis only
+## ever cuts the monster name. Dodged and blocked lines start with the attack too.
 
 const UiTheme := preload("res://scripts/ui_theme.gd")
 const CombatFeedback := preload("res://scripts/combat_feedback.gd")

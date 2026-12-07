@@ -364,6 +364,10 @@ func _explore_turn(totals: Dictionary) -> bool:
 			return true
 		target = _step_toward(_home_predicate())
 		if target == "":
+			# DNG-42: after fleeing, the bot may have stepped past the monster it fled from, leaving
+			# living monsters as the only way back. A player would fight (or flee) through them.
+			target = _step_toward(_home_predicate(), true)
+		if target == "":
 			return false
 	main.move_player(target)
 	return true
@@ -383,7 +387,11 @@ func _target_predicate() -> Callable:
 		return not bool(location.get("visible", false))
 
 ## First step of the shortest path to the nearest cell matching `predicate` ("" if none).
-func _step_toward(predicate: Callable) -> String:
+## Paths only cross seen cells. Living monsters stop a path unless `through_monsters` is true:
+## then stepping on one is allowed (it starts a fight, as for a player who has to get past it).
+## DNG-42: without that fallback the bot reported `no_path` when the only way back to the
+## entrance crossed a monster it had fled from.
+func _step_toward(predicate: Callable, through_monsters: bool = false) -> String:
 	var start := Vector2i(int(main.current_location["column"]), int(main.current_location["row"]))
 	var first_step := {start: ""}
 	var queue: Array[Vector2i] = [start]
@@ -393,8 +401,10 @@ func _step_toward(predicate: Callable) -> String:
 		var location: Dictionary = DungeonGenerator.get_location(main.dungeon, cell.x, cell.y)
 		if cell != start and predicate.call(location):
 			return String(first_step[cell])
-		# Do not path through living monsters or unknown cells beyond the frontier.
-		if cell != start and (DungeonGenerator.is_monster_alive(location) or not bool(location.get("visible", false))):
+		# Do not path through unknown cells beyond the frontier, nor through living monsters
+		# unless `through_monsters` allows it.
+		var blocked_by_monster := DungeonGenerator.is_monster_alive(location) and not through_monsters
+		if cell != start and (blocked_by_monster or not bool(location.get("visible", false))):
 			continue
 		for direction: String in directions:
 			var next: Vector2i = cell + directions[direction]

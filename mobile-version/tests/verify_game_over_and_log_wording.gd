@@ -1,5 +1,6 @@
 extends SceneTree
-## Verifies the game-over-and-log-wording change (DNG-38, DNG-40), in English and Spanish:
+## Verifies the game-over-and-log-wording (DNG-38, DNG-40) and monster-log-wording (DNG-41)
+## changes, in English and Spanish:
 ##
 ## 1. DNG-38 game over: when a death takes maximum life to 0, the death notice and the game-over
 ##    result say why the save was deleted (maximum life reached 0, the hero is lost), and the
@@ -13,6 +14,11 @@ extends SceneTree
 ## 4. DNG-40 + DNG-36: in the real one-line fight log on the narrowest target phone, with the
 ##    longest monster name and every player attack, the attack name and the damage always stay
 ##    visible; only the monster name may be cut by the ellipsis.
+## 5. DNG-41 monster lines: the monster's hit, critical, dodged and blocked lines (and the
+##    player's dodged and blocked lines) start with the attack, with the damage next on a hit
+##    ("Sting: 2 damage from Giant Scorpion") and the monster last.
+## 6. DNG-41 + DNG-36: the same one-line fit as 4, for every monster attack in the game with the
+##    longest monster name: the attack and the damage are never cut by the ellipsis.
 ## Run: godot --headless --path . -s res://tests/verify_game_over_and_log_wording.gd
 
 const SaveGame := preload("res://scripts/save_game.gd")
@@ -55,6 +61,34 @@ const EXPECTED_HIT_LINES := {
 	"es": {"hit": "Golpe certero: 2 de daño a Escorpión gigante", "critical": "Golpe certero: 2 de daño crítico a Escorpión gigante"},
 }
 
+## Expected monster lines for Sting (2 damage, 4 on a critical) from a Giant Scorpion, by outcome.
+const EXPECTED_MONSTER_LINES := {
+	"en": {
+		"hit": "Sting: 2 damage from Giant Scorpion",
+		"critical": "Sting: 4 critical damage from Giant Scorpion",
+		"dodged": "Sting: you dodged Giant Scorpion's attack",
+		"blocked": "Sting: your armor stopped Giant Scorpion's attack",
+	},
+	"es": {
+		"hit": "Picadura: 2 de daño de Escorpión gigante",
+		"critical": "Picadura: 4 de daño crítico de Escorpión gigante",
+		"dodged": "Picadura: esquivaste el ataque de Escorpión gigante",
+		"blocked": "Picadura: tu armadura frenó el ataque de Escorpión gigante",
+	},
+}
+## CombatRules flags (and damage) of the monster's attack that produce each outcome.
+const MONSTER_OUTCOME_RESULTS := {
+	"hit": {"counterattack_hit": true, "counterattack_damage": 2},
+	"critical": {"counterattack_hit": true, "counterattack_critical": true, "counterattack_damage": 4},
+	"dodged": {"counterattack_dodged": true},
+	"blocked": {},
+}
+## Expected player dodged and blocked lines for Aimed Strike on a Giant Scorpion (DNG-41).
+const EXPECTED_PLAYER_NO_DAMAGE_LINES := {
+	"en": {"dodged": "Aimed Strike: dodged by Giant Scorpion", "blocked": "Aimed Strike: stopped by Giant Scorpion's armor"},
+	"es": {"dodged": "Golpe certero: Escorpión gigante esquivó tu ataque", "blocked": "Golpe certero: la armadura de Escorpión gigante frenó tu ataque"},
+}
+
 func _init() -> void:
 	for locale: String in LOCALES:
 		var checks: Array[Callable] = [
@@ -62,6 +96,8 @@ func _init() -> void:
 			_check_last_life_warning,
 			_check_hit_lines_name_attack,
 			_check_attack_and_damage_stay_visible,
+			_check_monster_lines_start_with_attack,
+			_check_monster_attack_and_damage_stay_visible,
 		]
 		for check: Callable in checks:
 			var passed: bool = await check.call(locale)
@@ -143,6 +179,59 @@ func _player_attack_names() -> Array[String]:
 			names.append(String(ability["name"]))
 	return names
 
+## English data names of every attack a monster can use (data/monsters.json), without repeats.
+func _monster_attack_names() -> Array[String]:
+	var names: Array[String] = []
+	for monster: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(MONSTERS_JSON)):
+		for attack: Dictionary in monster["attacks"]:
+			if not names.has(String(attack["name"])):
+				names.append(String(attack["name"]))
+	return names
+
+## Opens a real main scene in `locale` on the narrowest target phone, in an encounter with the
+## monster whose name is the longest in that locale. Returns {"main", "monster_name",
+## "original_size"}; pass it to _close_narrow_encounter() when done.
+func _open_narrow_encounter(locale: String) -> Dictionary:
+	var original_size := get_root().size
+	get_root().size = NARROW_SCREEN
+	var main: Control = await _new_main(locale)
+	var data_monster := _longest_named_monster()
+	var location := {"column": 2, "row": 1, "type": "MONSTER", "visible": true, "visited": false,
+		"content": {"name": data_monster["name"], "level": 10, "life": 999, "max_life": 999, "current_life": 999, "attacks": data_monster["attacks"]}}
+	main.player_state["in_dungeon"] = true
+	main.dungeon = {"number_of_columns": 2, "number_of_rows": 1, "locations": [location]}
+	main.current_location = location
+	main._show_monster_encounter(location)
+	return {"main": main, "monster_name": LocalizedNames.monster(String(data_monster["name"])), "original_size": original_size}
+
+## Frees the scene opened by _open_narrow_encounter() and restores the window size.
+func _close_narrow_encounter(encounter: Dictionary) -> void:
+	_free_main(encounter["main"])
+	get_root().size = encounter["original_size"]
+	await process_frame
+
+## Adds one hit or critical `line` to the real fight log of `main` and checks how it is shown:
+## it must start with `shown_attack`, keep the damage before `monster_name`, stay on one line,
+## and leave room for the attack and the damage plus the ellipsis. Returns
+## {"failure": "" or why it failed, "trimmed": true when the full line is too long to fit}.
+func _check_one_line_fit(main: Control, locale: String, line: String, outcome: String, target: String, shown_attack: String, monster_name: String) -> Dictionary:
+	var one: Array[Dictionary] = [{"outcome": outcome, "target": target, "damage": LONG_DAMAGE, "text": line}]
+	main.fight_log.add_entries(one)
+	for i in 3:
+		await process_frame
+	var newest: Node = main.fight_log.get_child(main.fight_log.get_child_count() - 1)
+	var sentence := newest.get_node("Text") as Label
+	# What must stay visible: everything before the monster name ("Picadura: 99 de daño de ").
+	var must_show := line.substr(0, line.rfind(monster_name))
+	var failure := ""
+	if not line.begins_with(shown_attack) or not must_show.contains(str(LONG_DAMAGE)):
+		failure = "(%s) \"%s\" should start with the attack and the damage, before the monster." % [locale, line]
+	elif sentence.get_line_count() != 1:
+		failure = "(%s) \"%s\" should stay on one line." % [locale, line]
+	elif _text_width(sentence, must_show) + _text_width(sentence, "…") > sentence.size.x:
+		failure = "(%s) In a %.0f px line \"%s\" would cut the attack or the damage." % [locale, sentence.size.x, line]
+	return {"failure": failure, "trimmed": _text_width(sentence, line) > sentence.size.x}
+
 # --- DNG-38: game over states the cause ---------------------------------------------------
 
 ## A hero with 1 maximum life left dies on a failed quest: the death notice and the game-over
@@ -217,6 +306,60 @@ func _check_last_life_warning(locale: String) -> bool:
 		return _fail("next_death_deletes_save() should not change the player state.")
 	return true
 
+# --- DNG-41: monster lines start with the attack ---------------------------------------
+
+## The monster's hit, critical, dodged and blocked lines (Sting from a Giant Scorpion), and the
+## player's dodged and blocked lines (Aimed Strike), are exactly the expected sentences: attack
+## first, then the damage on a hit, and the monster name last.
+func _check_monster_lines_start_with_attack(locale: String) -> bool:
+	TranslationServer.set_locale(locale)
+	for outcome: String in MONSTER_OUTCOME_RESULTS:
+		var result: Dictionary = (MONSTER_OUTCOME_RESULTS[outcome] as Dictionary).duplicate()
+		result["monster_attack_name"] = "Sting"
+		result["hit"] = true  # The player's attack hits; the monster's reply is the second entry.
+		result["player_attack_damage"] = 1
+		var entries: Array[Dictionary] = CombatFeedback.entries_for_attack(result, "Giant Scorpion", "Aimed Strike")
+		var text := String(entries[1]["text"]) if entries.size() == 2 else ""
+		var expected: String = EXPECTED_MONSTER_LINES[locale][outcome]
+		if text != expected or String(entries[1].get("outcome", "")) != outcome:
+			return _fail("(%s) The monster's %s line should be \"%s\", got \"%s\"." % [locale, outcome, expected, text])
+	var player_results := {"dodged": {"dodged": true}, "blocked": {}}
+	for outcome: String in player_results:
+		var entries: Array[Dictionary] = CombatFeedback.entries_for_attack(player_results[outcome], "Giant Scorpion", "Aimed Strike")
+		var text := String(entries[0]["text"]) if not entries.is_empty() else ""
+		var expected: String = EXPECTED_PLAYER_NO_DAMAGE_LINES[locale][outcome]
+		if text != expected:
+			return _fail("(%s) The player's %s line should be \"%s\", got \"%s\"." % [locale, outcome, expected, text])
+	TranslationServer.set_locale("en")
+	return true
+
+## In the real fight log on the narrowest phone, every monster attack's hit and critical line
+## with the longest monster name stays one line and shows its attack name and damage in full;
+## the ellipsis may only cut the monster name (and in Spanish at least one line must be cut).
+func _check_monster_attack_and_damage_stay_visible(locale: String) -> bool:
+	var encounter: Dictionary = await _open_narrow_encounter(locale)
+	var main: Control = encounter["main"]
+	var monster_name: String = encounter["monster_name"]
+	var failure := ""
+	var trimmed_somewhere := false
+	for attack_name: String in _monster_attack_names():
+		var shown_attack := LocalizedNames.ability(attack_name)
+		for outcome: String in [CombatFeedback.OUTCOME_HIT, CombatFeedback.OUTCOME_CRITICAL]:
+			var line := CombatFeedback._format(CombatFeedback.MONSTER_ATTACK_TEXT_KEYS[outcome], monster_name, shown_attack, LONG_DAMAGE)
+			var fit: Dictionary = await _check_one_line_fit(main, locale, line, outcome, CombatFeedback.TARGET_PLAYER, shown_attack, monster_name)
+			failure = fit["failure"]
+			trimmed_somewhere = trimmed_somewhere or bool(fit["trimmed"])
+			if failure != "":
+				break
+		if failure != "":
+			break
+	await _close_narrow_encounter(encounter)
+	if failure != "":
+		return _fail(failure)
+	if locale == "es" and not trimmed_somewhere:
+		return _fail("The Spanish monster lines with the longest monster name should be long enough to be trimmed, so the check means something.")
+	return true
+
 # --- DNG-40: hit lines name the attack ----------------------------------------------------
 
 ## The player's hit and critical lines name the attack and put it and the damage first.
@@ -239,47 +382,23 @@ func _check_hit_lines_name_attack(locale: String) -> bool:
 ## the longest-named monster stays one line and shows its attack name and damage in full; the
 ## ellipsis may only cut the monster name (and at least one line must be long enough to be cut).
 func _check_attack_and_damage_stay_visible(locale: String) -> bool:
-	var original_size := get_root().size
-	get_root().size = NARROW_SCREEN
-	var main: Control = await _new_main(locale)
-	var data_monster := _longest_named_monster()
-	var monster_name := LocalizedNames.monster(String(data_monster["name"]))
-	var location := {"column": 2, "row": 1, "type": "MONSTER", "visible": true, "visited": false,
-		"content": {"name": data_monster["name"], "level": 10, "life": 999, "max_life": 999, "current_life": 999, "attacks": data_monster["attacks"]}}
-	main.player_state["in_dungeon"] = true
-	main.dungeon = {"number_of_columns": 2, "number_of_rows": 1, "locations": [location]}
-	main.current_location = location
-	main._show_monster_encounter(location)
+	var encounter: Dictionary = await _open_narrow_encounter(locale)
+	var main: Control = encounter["main"]
+	var monster_name: String = encounter["monster_name"]
 	var failure := ""
 	var trimmed_somewhere := false
 	for attack_name: String in _player_attack_names():
 		var shown_attack := LocalizedNames.ability(attack_name)
 		for outcome: String in [CombatFeedback.OUTCOME_HIT, CombatFeedback.OUTCOME_CRITICAL]:
 			var line := CombatFeedback._format(CombatFeedback.PLAYER_ATTACK_TEXT_KEYS[outcome], monster_name, shown_attack, LONG_DAMAGE)
-			var one: Array[Dictionary] = [{"outcome": outcome, "target": CombatFeedback.TARGET_MONSTER, "damage": LONG_DAMAGE, "text": line}]
-			main.fight_log.add_entries(one)
-			for i in 3:
-				await process_frame
-			var newest: Node = main.fight_log.get_child(main.fight_log.get_child_count() - 1)
-			var sentence := newest.get_node("Text") as Label
-			# What must stay visible: everything before the monster name ("Golpe certero: 99 de daño a ").
-			var must_show := line.substr(0, line.rfind(monster_name))
-			var ellipsis_width := _text_width(sentence, "…")
-			if not line.begins_with(shown_attack) or not must_show.contains(str(LONG_DAMAGE)):
-				failure = "(%s) \"%s\" should start with the attack and the damage, before the monster." % [locale, line]
-			elif sentence.get_line_count() != 1:
-				failure = "(%s) \"%s\" should stay on one line." % [locale, line]
-			elif _text_width(sentence, must_show) + ellipsis_width > sentence.size.x:
-				failure = "(%s) In a %.0f px line \"%s\" would cut the attack or the damage." % [locale, sentence.size.x, line]
-			if _text_width(sentence, line) > sentence.size.x:
-				trimmed_somewhere = true
+			var fit: Dictionary = await _check_one_line_fit(main, locale, line, outcome, CombatFeedback.TARGET_MONSTER, shown_attack, monster_name)
+			failure = fit["failure"]
+			trimmed_somewhere = trimmed_somewhere or bool(fit["trimmed"])
 			if failure != "":
 				break
 		if failure != "":
 			break
-	_free_main(main)
-	get_root().size = original_size
-	await process_frame
+	await _close_narrow_encounter(encounter)
 	if failure != "":
 		return _fail(failure)
 	if locale == "es" and not trimmed_somewhere:

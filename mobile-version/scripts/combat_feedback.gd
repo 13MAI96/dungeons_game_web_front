@@ -5,6 +5,7 @@ extends RefCounted
 ## counterattack (also used when a flee attempt fails). Each attack becomes one *entry*:
 ##
 ##   {"outcome": "hit", "target": "monster", "damage": 3, "text": "Strike: 3 damage to Kobold"}
+##   {"outcome": "hit", "target": "player", "damage": 2, "text": "Bite: 2 damage from Kobold"}
 ##
 ## - `outcome` is one of the outcomes CombatRules really produces (see below).
 ## - `target` is who received the attack: "monster" or "player". The UI floats the damage
@@ -45,16 +46,21 @@ const OUTCOME_LABEL_KEYS := {
 }
 ## Fight log sentence for each outcome of the player's attack. Placeholders: {monster},
 ## {attack} and {damage} (named, so each language can order them freely).
-## Hit and critical lines name the attack and start with it and the damage, with the monster
-## last ("Aimed Strike: 2 damage to Giant Scorpion", DNG-40): the fight log trims a line that
-## is too long at its end, so a long monster name is what gets cut, never the attack or damage.
+## Every line starts with the attack. Hit and critical lines put the damage right after it and
+## the monster last ("Aimed Strike: 2 damage to Giant Scorpion", DNG-40): the fight log trims a
+## line that is too long at its end, so a long monster name is what gets cut, never the attack
+## or damage. Dodged and blocked lines also start with the attack ("Aimed Strike: dodged by
+## Giant Scorpion", DNG-41); their outcome is already shown by the log's tag.
 const PLAYER_ATTACK_TEXT_KEYS := {
 	OUTCOME_HIT: "COMBAT_LOG_PLAYER_HIT",
 	OUTCOME_CRITICAL: "COMBAT_LOG_PLAYER_CRITICAL",
 	OUTCOME_DODGED: "COMBAT_LOG_PLAYER_DODGED",
 	OUTCOME_BLOCKED: "COMBAT_LOG_PLAYER_BLOCKED",
 }
-## Fight log sentence for each outcome of the monster's attack (same placeholders).
+## Fight log sentence for each outcome of the monster's attack (same placeholders), in the same
+## order as the player's lines (DNG-41): the attack and the damage first and the monster last
+## ("Sting: 2 damage from Giant Scorpion", "Sting: you dodged Giant Scorpion's attack"), so a
+## long monster name is cut before the damage the player took.
 const MONSTER_ATTACK_TEXT_KEYS := {
 	OUTCOME_HIT: "COMBAT_LOG_MONSTER_HIT",
 	OUTCOME_CRITICAL: "COMBAT_LOG_MONSTER_CRITICAL",
