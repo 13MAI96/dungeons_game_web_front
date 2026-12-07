@@ -10,7 +10,7 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
-## 2026-12-07 — Mobile: sanctuary fully restores on every visit
+## 2026-12-07 — Mobile: sanctuary fully restores on every visit (`3130134`, DNG-43)
 ### Changes
 - Owner rule: a sanctuary now restores life, energy and mana to 100% of their maximum every time you enter it, any number of times per run (was a random 50–100%, once per run). `CombatRules.apply_sanctuary(player)` with `SANCTUARY_RESTORE_PERCENT` replaces `SANCTUARY_PERCENT_MIN/MAX` and the single-use check. This reverses release fix 1.1 of 2026-11-14 on purpose.
 - Sanctuaries are never marked visited, so the effect applies on every entry and the cell stays blue on the map. Runs saved before this change with a used sanctuary still heal there. Its message shows on every entry ("Santuario: vida, energía y maná restaurados al máximo"), so tap-to-walk still stops on it. `COMBAT_SANCTUARY_USED` removed.
