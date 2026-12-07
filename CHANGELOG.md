@@ -10,7 +10,7 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
-## 2026-12-03 — Mobile: monster fight-log wording, playtest bot path fix (DNG-41, DNG-42)
+## 2026-12-03 — Mobile: monster fight-log wording, playtest bot path fix (DNG-41, DNG-42) — `675f395`
 ### Changes
 - DNG-41: every fight-log line starts with the attack. Monster hits put the damage next and the monster last ("Picadura: 2 de daño de Escorpión gigante", critical "Picadura: 4 de daño crítico de Escorpión gigante"), so only a long monster name gets cut on narrow phones. Dodged and blocked lines (yours and the monster's) also lead with the attack.
 - DNG-42: the `no_path` stop in the 2026-12-02 playtest was the bot, not the map. After fleeing it stood in a dead end and its way home crossed the monster it fled from, which its path search never crossed. The bot now walks through and fights when no monster-free way home exists (`tools/playtest_bot.gd`). The generator was already correct: 0 of 4,500 generated dungeons had an unreachable objective.
