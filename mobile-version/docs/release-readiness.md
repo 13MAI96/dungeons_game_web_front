@@ -13,7 +13,7 @@ OpenSpec change `release-gameplay-fixes` (archived). Verified by `tests/verify_r
 
 | # | Problem | Fix |
 |---|---|---|
-| 1.1 | Sanctuary heals without limit (step off and back on) | A sanctuary restores once per dungeon, then counts as visited |
+| 1.1 | Sanctuary heals without limit (step off and back on) | A sanctuary restores once per dungeon, then counts as visited. **Reversed 2026-12-07** by the owner: a sanctuary now fully restores on every visit (OpenSpec change `sanctuary-full-restore`) |
 | 1.2 | A winning blow that spends the last energy forfeits the run | Resolve monster defeat / dungeon completion before the depletion check |
 | 1.3 | Save can be lost if the app dies while saving | Atomic replace (write temp file, rename over), fall back to the temp file on load, check write errors |
 | 1.4 | Android back gesture quits the app from any screen | Disable quit-on-back; back navigates (close modal → previous screen → confirm leave/quit) |

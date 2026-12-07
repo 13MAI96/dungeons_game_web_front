@@ -201,7 +201,7 @@ msgid "COMBAT_ATTACK_UNAVAILABLE"
 msgstr "Ese ataque no está disponible"
 
 msgid "COMBAT_SANCTUARY"
-msgstr "El santuario te restauró"
+msgstr "Santuario: vida, energía y maná restaurados al máximo"
 
 msgid "EXPLORE_RETREAT_ENTRANCE_ONLY"
 msgstr "Volvé a la entrada verde para retirarte"
@@ -289,9 +289,6 @@ msgstr "Abandonaste la expedición. Se perdió tu XP de expedición."
 
 msgid "ENCOUNTER_CANNOT_AFFORD_ATTACK"
 msgstr "No tenés suficiente energía o maná para atacar. Todavía podés huir."
-
-msgid "COMBAT_SANCTUARY_USED"
-msgstr "Este santuario ya fue usado."
 
 msgid "DUNGEON_EXPERIENCE_LOST"
 msgstr "Perdiste %s de XP de expedición."
@@ -538,7 +535,7 @@ msgid "TUTORIAL_SANCTUARY_TITLE"
 msgstr "Santuario y tesoro"
 
 msgid "TUTORIAL_SANCTUARY_BODY"
-msgstr "Un santuario (sala azul) restaura entre %s y %s%% de tu vida, energía y maná, una vez por expedición. Un tesoro (sala violeta) se abre con Recolectar Tesoro por %s de energía: con una tirada d20 de %s o más ganás %s de XP de expedición y recuperás %s%% de tu energía; si no, una trampa te quita %s de vida."
+msgstr "Un santuario (sala azul) restaura el %s%% de tu vida, energía y maná cada vez que entrás, todas las veces que quieras. Un tesoro (sala violeta) se abre con Recolectar Tesoro por %s de energía: con una tirada d20 de %s o más ganás %s de XP de expedición y recuperás %s%% de tu energía; si no, una trampa te quita %s de vida."
 
 msgid "STAT_LIFE"
 msgstr "Vida"

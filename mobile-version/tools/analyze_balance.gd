@@ -10,6 +10,10 @@ func _init() -> void:
 	_report_combat()
 	quit(0)
 
+## Prints one DUNGEON line with averages over SAMPLE_COUNT generated dungeons for `player_level`.
+## Since 2026-12-07 a sanctuary fully restores life, energy and mana on every visit, so the line
+## also reports the share of dungeons that have at least one (a free, unlimited refill there) and
+## the restore percent from the rule.
 func _report_dungeons(player_level: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7100 + player_level
@@ -20,11 +24,13 @@ func _report_dungeons(player_level: int) -> void:
 		"sanctuaries": 0,
 		"blocks": 0,
 	}
+	var dungeons_with_sanctuary := 0
 	var min_monsters := 1000000
 	var max_monsters := 0
 	for _sample in range(SAMPLE_COUNT):
 		var dungeon := DungeonGenerator.create_dungeon(1, rng, player_level)
 		var monsters := 0
+		var has_sanctuary := false
 		for location: Dictionary in dungeon["locations"]:
 			var location_type := String(location.get("type", ""))
 			match location_type:
@@ -34,13 +40,15 @@ func _report_dungeons(player_level: int) -> void:
 					totals["quests"] += 1
 				DungeonGenerator.LOCATION_SANCTUARY:
 					totals["sanctuaries"] += 1
+					has_sanctuary = true
 				DungeonGenerator.LOCATION_BLOCK:
 					totals["blocks"] += 1
+		dungeons_with_sanctuary += int(has_sanctuary)
 		totals["cells"] += int(dungeon["q_locations"])
 		totals["monsters"] += monsters
 		min_monsters = mini(min_monsters, monsters)
 		max_monsters = maxi(max_monsters, monsters)
-	print("DUNGEON level=%d samples=%d avg_cells=%.2f avg_monsters=%.2f min_monsters=%d max_monsters=%d avg_quests=%.2f avg_sanctuaries=%.2f avg_blocks=%.2f min_attack_energy=%.2f" % [
+	print("DUNGEON level=%d samples=%d avg_cells=%.2f avg_monsters=%.2f min_monsters=%d max_monsters=%d avg_quests=%.2f avg_sanctuaries=%.2f with_sanctuary=%.1f%% sanctuary_restore=%d%% avg_blocks=%.2f min_attack_energy=%.2f" % [
 		player_level,
 		SAMPLE_COUNT,
 		float(totals["cells"]) / SAMPLE_COUNT,
@@ -49,6 +57,8 @@ func _report_dungeons(player_level: int) -> void:
 		max_monsters,
 		float(totals["quests"]) / SAMPLE_COUNT,
 		float(totals["sanctuaries"]) / SAMPLE_COUNT,
+		100.0 * dungeons_with_sanctuary / SAMPLE_COUNT,
+		CombatRules.SANCTUARY_RESTORE_PERCENT,
 		float(totals["blocks"]) / SAMPLE_COUNT,
 		float(totals["monsters"]) * CombatRules.ENERGY_ATTACK_COST / SAMPLE_COUNT,
 	])

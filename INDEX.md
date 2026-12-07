@@ -85,7 +85,7 @@ Single scene app; the full description is in [mobile-version/README.md](mobile-v
 | **Life / Energy / Mana** | Hit points / movement-and-action budget / resource used to rest (restore life and energy). |
 | **Armor / Damage** | Target number an attack roll must beat / life removed by a successful hit. |
 | **Reputation / Experience** | Progression currencies. In mobile, run XP is provisional and committed only on completion or retreat. |
-| **Sanctuary** | Healing location. Mobile: restores once per dungeon. |
+| **Sanctuary** | Healing location. Mobile: fully restores life, energy and mana on every visit, unlimited uses (since 2026-12-07). |
 | **Quest** | Web: treasure check (XP) or trap (life loss). |
 | **D20 roll** | `random(1..20)` + modifiers compared to armor; natural 20 is a critical. |
 | **Base stats** | Strength, Vitality, Accuracy, Agility, Vision, Magic; derived stats are computed from them (`Player.setVisibleStats()` on web, `player_classes.json` growth on mobile). |

@@ -34,9 +34,9 @@ const ABILITY_TYPE_ATTACK := "attack"
 ## if it brings maximum life to 0 the save is deleted. The help and warning texts read this value
 ## (DNG-35), so they never drift from the rule.
 const DEATH_MAX_LIFE_PENALTY_PERCENT := 10
-## A sanctuary restores a random percentage of maximum life, energy and mana within these bounds.
-const SANCTUARY_PERCENT_MIN := 50
-const SANCTUARY_PERCENT_MAX := 100
+## Percentage of maximum life, energy and mana a sanctuary restores on every visit (full restore,
+## unlimited uses per run). The tutorial reads it so the text never drifts from the rule.
+const SANCTUARY_RESTORE_PERCENT := 100
 const LEVEL_UP_POINTS := 3
 const INITIAL_PROGRESSION_POINTS := 5
 ## Player level at which the class choice unlocks (also used by the Level Up and hub hints).
@@ -698,22 +698,17 @@ static func rest(player: Dictionary) -> Dictionary:
 static func rest_with_mana(player: Dictionary) -> Dictionary:
 	return rest(player)
 
-static func apply_sanctuary(player: Dictionary, location: Dictionary, life_percent: int = -1, energy_percent: int = -1, mana_percent: int = -1) -> Dictionary:
-	var life_restore := life_percent if life_percent >= 0 else randi_range(SANCTUARY_PERCENT_MIN, SANCTUARY_PERCENT_MAX)
-	var energy_restore := energy_percent if energy_percent >= 0 else randi_range(SANCTUARY_PERCENT_MIN, SANCTUARY_PERCENT_MAX)
-	var mana_restore := mana_percent if mana_percent >= 0 else randi_range(SANCTUARY_PERCENT_MIN, SANCTUARY_PERCENT_MAX)
-	if bool(location.get("visited", false)):
-		# Each sanctuary heals once per run; re-entering a used one does nothing.
-		return {"sanctuary": false, "message_key": "COMBAT_SANCTUARY_USED"}
-	_restore_life(player, clampi(life_restore, SANCTUARY_PERCENT_MIN, SANCTUARY_PERCENT_MAX))
-	_restore_energy(player, clampi(energy_restore, SANCTUARY_PERCENT_MIN, SANCTUARY_PERCENT_MAX))
-	_restore_mana(player, clampi(mana_restore, SANCTUARY_PERCENT_MIN, SANCTUARY_PERCENT_MAX))
-	location["visited"] = true
+## Applies a sanctuary: restores current life, energy and mana to SANCTUARY_RESTORE_PERCENT
+## (100 %) of their maximum. It works every time the player enters a sanctuary, any number of
+## times per run, so the location is never marked visited (a visited sanctuary would stop
+## main.move_player() from applying the effect and would paint the map cell as an ordinary room).
+static func apply_sanctuary(player: Dictionary) -> Dictionary:
+	_restore_life(player, SANCTUARY_RESTORE_PERCENT)
+	_restore_energy(player, SANCTUARY_RESTORE_PERCENT)
+	_restore_mana(player, SANCTUARY_RESTORE_PERCENT)
 	return {
 		"sanctuary": true,
-		"life_percent": clampi(life_restore, SANCTUARY_PERCENT_MIN, SANCTUARY_PERCENT_MAX),
-		"energy_percent": clampi(energy_restore, SANCTUARY_PERCENT_MIN, SANCTUARY_PERCENT_MAX),
-		"mana_percent": clampi(mana_restore, SANCTUARY_PERCENT_MIN, SANCTUARY_PERCENT_MAX),
+		"restore_percent": SANCTUARY_RESTORE_PERCENT,
 		"message_key": "COMBAT_SANCTUARY",
 	}
 

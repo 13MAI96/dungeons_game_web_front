@@ -371,22 +371,19 @@ func _verify_recovery_quest_and_death() -> void:
 		quit(1)
 		return
 
-	var sanctuary := _location("SANCTUARY")
-	player["current_life"] = 3
-	player["current_energy"] = 4
-	player["current_mana"] = 2
-	CombatRules.apply_sanctuary(player, sanctuary, 50, 50, 50)
-	if not bool(sanctuary["visited"]) or int(player["current_life"]) != 8 or int(player["current_energy"]) != 17 or int(player["current_mana"]) != 8:
-		push_error("Sanctuary should restore 50-100 percent life, energy, and mana and then count as visited.")
-		quit(1)
-		return
-	player["current_life"] = 3
-	var reuse: Dictionary = CombatRules.apply_sanctuary(player, sanctuary, 50, 50, 50)
-	if bool(reuse.get("sanctuary", true)) or int(player["current_life"]) != 3:
-		push_error("A used sanctuary should not heal again in the same run.")
-		quit(1)
-		return
+	# A sanctuary restores life, energy and mana to 100 % of their maximum on every use
+	# (2026-12-07); verify_release_fixes.gd covers re-entering the same cell from the map.
+	for visit in range(2):
+		player["current_life"] = 3
+		player["current_energy"] = 4
+		player["current_mana"] = 2
+		var restored: Dictionary = CombatRules.apply_sanctuary(player)
+		if not bool(restored["sanctuary"]) or int(player["current_life"]) != 10 or int(player["current_energy"]) != 25 or int(player["current_mana"]) != 12:
+			push_error("Sanctuary visit %d should restore life, energy and mana to their maximum." % (visit + 1))
+			quit(1)
+			return
 
+	player["current_energy"] = 17
 	var quest := _location("QUEST")
 	CombatRules.resolve_quest(player, quest, 10.0)
 	# Success (DNG-32): 17 - 1 energy + 10 % of 25 (3) = 19 energy, and 12 XP.

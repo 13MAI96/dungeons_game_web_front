@@ -201,7 +201,7 @@ msgid "COMBAT_ATTACK_UNAVAILABLE"
 msgstr "That attack is not available"
 
 msgid "COMBAT_SANCTUARY"
-msgstr "Sanctuary restored you"
+msgstr "Sanctuary: life, energy and mana fully restored"
 
 msgid "EXPLORE_RETREAT_ENTRANCE_ONLY"
 msgstr "Return to the green entrance to retreat"
@@ -289,9 +289,6 @@ msgstr "You abandoned the expedition. Your run XP was lost."
 
 msgid "ENCOUNTER_CANNOT_AFFORD_ATTACK"
 msgstr "Not enough energy or mana to attack. You can still flee."
-
-msgid "COMBAT_SANCTUARY_USED"
-msgstr "This sanctuary has already been used."
 
 msgid "DUNGEON_EXPERIENCE_LOST"
 msgstr "You lost %s run XP."
@@ -538,7 +535,7 @@ msgid "TUTORIAL_SANCTUARY_TITLE"
 msgstr "Sanctuary and treasure"
 
 msgid "TUTORIAL_SANCTUARY_BODY"
-msgstr "A sanctuary (blue room) restores %s to %s%% of your life, energy and mana, once per expedition. A treasure (purple room) is opened with Collect Treasure for %s energy: on a d20 roll of %s or more you gain %s run XP and recover %s%% of your energy; otherwise a trap takes %s life."
+msgstr "A sanctuary (blue room) restores %s%% of your life, energy and mana every time you enter it, as many times as you want. A treasure (purple room) is opened with Collect Treasure for %s energy: on a d20 roll of %s or more you gain %s run XP and recover %s%% of your energy; otherwise a trap takes %s life."
 
 msgid "STAT_LIFE"
 msgstr "Life"

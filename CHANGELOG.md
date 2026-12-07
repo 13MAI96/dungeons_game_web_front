@@ -10,6 +10,20 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
+## 2026-12-07 — Mobile: sanctuary fully restores on every visit
+### Changes
+- Owner rule: a sanctuary now restores life, energy and mana to 100% of their maximum every time you enter it, any number of times per run (was a random 50–100%, once per run). `CombatRules.apply_sanctuary(player)` with `SANCTUARY_RESTORE_PERCENT` replaces `SANCTUARY_PERCENT_MIN/MAX` and the single-use check. This reverses release fix 1.1 of 2026-11-14 on purpose.
+- Sanctuaries are never marked visited, so the effect applies on every entry and the cell stays blue on the map. Runs saved before this change with a used sanctuary still heal there. Its message shows on every entry ("Santuario: vida, energía y maná restaurados al máximo"), so tap-to-walk still stops on it. `COMBAT_SANCTUARY_USED` removed.
+- How-to-play sanctuary page (EN/ES) describes the unlimited full restore; treasure numbers unchanged.
+- Playtest bot goes back to a known sanctuary when hurt or tired and prefers a reachable one to retreating; `tools/analyze_balance.gd` reports dungeons with a sanctuary.
+- 400 runs per build, completed before → after: default 82.5% → 96.3%, balanced 83.5% → 96.3%, armored 11.7% → 50.7%, tank 5.3% → 26.8%. Level 10 after 18.9 runs (20.7). Table in OpenSpec change `sanctuary-full-restore` (proposal.md).
+- Tests: `verify_release_fixes` (enter the same sanctuary twice, both full heals; old-save visited sanctuary), `verify_location_effects`, `verify_combat_rules` updated. `INDEX.md` and `docs/release-readiness.md` updated.
+### Issues
+- Big difficulty drop: mixed builds finish about 96% of dungeons and levels 5–9 reach 99% completed, far above the DNG-28 target of about 70%. If that is too easy, the knobs are monster strength (`mid_monster_points_per_level`) or fewer sanctuaries; not measured.
+- Armor builds still run out of energy often (armored 25.5%, tank 57.5%, up from 43% because it goes deeper); DNG-37 stays open.
+- The playtest "after" numbers include the bot change (it now uses sanctuaries smartly), not only the rule.
+- OpenSpec change not validated/archived (CLI missing, DNG-24).
+
 ## 2026-12-03 — Mobile: monster fight-log wording, playtest bot path fix (DNG-41, DNG-42) — `675f395`
 ### Changes
 - DNG-41: every fight-log line starts with the attack. Monster hits put the damage next and the monster last ("Picadura: 2 de daño de Escorpión gigante", critical "Picadura: 4 de daño crítico de Escorpión gigante"), so only a long monster name gets cut on narrow phones. Dodged and blocked lines (yours and the monster's) also lead with the attack.

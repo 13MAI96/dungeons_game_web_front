@@ -18,13 +18,26 @@ func _init() -> void:
 	root.move_player("right")
 	await process_frame
 
-	if int(root.player_state["current_life"]) < 10 or int(root.player_state["current_energy"]) < 16 or int(root.player_state["current_mana"]) < 8:
-		push_error("Moving should cost energy and sanctuary should restore 50-100 percent life, energy, and mana.")
+	# The sanctuary fully restores life, energy and mana on every entry (owner rule, 2026-12-07).
+	if not _is_fully_restored(root.player_state):
+		push_error("Entering a sanctuary should restore life, energy and mana to their maximum.")
 		quit(1)
 		return
 
-	if not bool(root.dungeon["locations"][1]["visited"]):
-		push_error("A used sanctuary should become visited so it cannot heal again this run.")
+	if bool(root.dungeon["locations"][1]["visited"]):
+		push_error("A sanctuary should never become visited, so it can heal again on the next entry.")
+		quit(1)
+		return
+
+	# Leave and enter the same sanctuary again: it heals fully a second time.
+	root.move_player("left")
+	root.player_state["current_life"] = 2
+	root.player_state["current_energy"] = 3
+	root.player_state["current_mana"] = 1
+	root.move_player("right")
+	await process_frame
+	if not _is_fully_restored(root.player_state):
+		push_error("Re-entering the same sanctuary should restore life, energy and mana to their maximum again.")
 		quit(1)
 		return
 
@@ -131,6 +144,13 @@ func _init() -> void:
 		return
 
 	quit(0)
+
+## True when current life, energy and mana all equal their maximum (life uses the effective
+## maximum, which a death penalty can lower).
+func _is_fully_restored(player: Dictionary) -> bool:
+	return int(player["current_life"]) == CombatRules._get_effective_max_life(player) \
+		and int(player["current_energy"]) == int(player["energy"]) \
+		and int(player["current_mana"]) == int(player["mana"])
 
 func _create_effect_dungeon() -> Dictionary:
 	return {

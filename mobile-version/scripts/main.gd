@@ -1055,6 +1055,10 @@ func get_valid_directions() -> Dictionary:
 
 	return valid
 
+## Moves the hero one cell in `direction` ("left", "right", "up", "down") when that cell can be
+## entered: spends the move energy, reveals the neighbours, applies the cell's effect (a
+## sanctuary on every entry, anything else only the first time), then checks for depletion, a
+## monster encounter and the run-safety warning, and saves the run checkpoint.
 func move_player(direction: String) -> void:
 	# A move that does not come from the walk to a tapped cell (D-pad, neighbour tap) ends it.
 	if not map_walk_stepping:
@@ -1075,7 +1079,9 @@ func move_player(direction: String) -> void:
 	current_location["show"] = true
 	_mark_visible_locations()
 
-	if not was_visited:
+	# Sanctuaries apply on every entry (they are never marked visited; older saves may still
+	# have a visited one, so the type is checked too). Other cells apply their effect once.
+	if not was_visited or _is_sanctuary(current_location):
 		_apply_current_location_effect()
 
 	_render_map()
@@ -1290,6 +1296,8 @@ func _get_map_cell_size() -> int:
 	var height_cell_size: int = floori(available_height / float(rows))
 	return clampi(mini(width_cell_size, height_cell_size), MAP_CELL_MIN, MAP_CELL_MAX)
 
+## Tile colour of a map cell: unseen, entrance, wall, sanctuary (always, as it never gets used
+## up), visited, monster, treasure or plain floor, in that order of priority.
 func _get_location_color(location: Dictionary) -> Color:
 	if location.is_empty() or not bool(location.get("visible", false)):
 		return LOCATION_COLOR_UNSEEN
@@ -1297,12 +1305,13 @@ func _get_location_color(location: Dictionary) -> Color:
 		return LOCATION_COLOR_ENTRANCE
 	if location["type"] == DungeonGenerator.LOCATION_BLOCK:
 		return LOCATION_COLOR_BLOCK
+	# A sanctuary stays blue for the whole run because it can be used again any number of times.
+	if location["type"] == DungeonGenerator.LOCATION_SANCTUARY:
+		return LOCATION_COLOR_SANCTUARY
 	if bool(location.get("visited", false)):
 		return LOCATION_COLOR_VISITED
 	if location["type"] == DungeonGenerator.LOCATION_MONSTER:
 		return LOCATION_COLOR_MONSTER
-	if location["type"] == DungeonGenerator.LOCATION_SANCTUARY:
-		return LOCATION_COLOR_SANCTUARY
 	if location["type"] == DungeonGenerator.LOCATION_QUEST:
 		return LOCATION_COLOR_QUEST
 	return LOCATION_COLOR_FLOOR
@@ -1641,10 +1650,17 @@ func _fight(attack_id: String = "") -> void:
 	_warn_about_run_safety()
 	_persist_run_checkpoint()
 
+## Applies the effect of the cell the player just entered. Today only a sanctuary has one: it
+## fully restores life, energy and mana on every entry and shows its message, which also stops a
+## tap-to-walk there (see _map_walk_step_raised_event).
 func _apply_current_location_effect() -> void:
-	if current_location.get("type") == DungeonGenerator.LOCATION_SANCTUARY:
-		var result: Dictionary = CombatRules.apply_sanctuary(player_state, current_location)
+	if _is_sanctuary(current_location):
+		var result: Dictionary = CombatRules.apply_sanctuary(player_state)
 		_show_explore_message(tr(String(result.get("message_key", "COMBAT_SANCTUARY"))))
+
+## True when `location` is a sanctuary cell.
+func _is_sanctuary(location: Dictionary) -> bool:
+	return location.get("type") == DungeonGenerator.LOCATION_SANCTUARY
 
 ## Rest action of the exploration view. Does nothing while the run is ending, during a monster
 ## encounter, or when CombatRules blocks it (no mana, or life and energy already full: the

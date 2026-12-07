@@ -1,5 +1,5 @@
 extends SceneTree
-## Verifies the release-gameplay-fixes change: single-use sanctuary, victory before depletion,
+## Verifies the release-gameplay-fixes change: reusable full-restore sanctuary, victory before depletion,
 ## unaffordable Fight, integer class growth, crash-safe saves, run resume, back navigation,
 ## abandon, unreadable-save protection and the convertible level-up indicator.
 
@@ -16,7 +16,7 @@ func _init() -> void:
 	SettingsStore.save_locale("en", TEST_SETTINGS_PATH)
 	var checks: Array[Callable] = [
 		_check_class_growth_integers,
-		_check_sanctuary_single_use,
+		_check_sanctuary_reuse_heals_fully,
 		_check_victory_before_depletion,
 		_check_unaffordable_fight,
 		_check_save_recovery,
@@ -84,25 +84,41 @@ func _check_class_growth_integers() -> bool:
 				return _fail("Class %s growth for %s should be a whole number >= 1 (got %s)." % [player_class["id"], stat, growth[stat]])
 	return true
 
-func _check_sanctuary_single_use() -> bool:
+## Entering the same sanctuary twice restores life, energy and mana to the maximum both times,
+## shows its message each time and never marks the cell visited (2026-12-07: unlimited full
+## restores, replacing the old single-use rule).
+func _check_sanctuary_reuse_heals_fully() -> bool:
 	var main := _new_main()
 	await process_frame
 	main._start_new_game()
 	CombatRules.begin_dungeon_experience(main.player_state)
 	_corridor_dungeon(main)
+	for visit in range(2):
+		main.player_state["current_life"] = 2
+		main.player_state["current_energy"] = 3
+		main.player_state["current_mana"] = 1
+		main.move_player("right")
+		var player: Dictionary = main.player_state
+		var full: bool = int(player["current_life"]) == CombatRules._get_effective_max_life(player) \
+			and int(player["current_energy"]) == int(player["energy"]) \
+			and int(player["current_mana"]) == int(player["mana"])
+		var message := String(main.explore_message)
+		var visited := bool(main.dungeon["locations"][1].get("visited", false))
+		if not full or message != main.tr("COMBAT_SANCTUARY") or visited:
+			_free_main(main)
+			return _fail("Sanctuary entry %d should restore everything to the maximum, show its message and stay unvisited (full %s, message \"%s\", visited %s)." % [visit + 1, full, message, visited])
+		main.move_player("left")
+	# A run saved before 2026-12-07 can hold a sanctuary already marked visited: it must still
+	# heal fully and keep the sanctuary colour.
+	var legacy_sanctuary: Dictionary = main.dungeon["locations"][1]
+	legacy_sanctuary["visited"] = true
 	main.player_state["current_life"] = 2
 	main.move_player("right")
-	var healed := int(main.player_state["current_life"])
-	if healed <= 2:
-		_free_main(main)
-		return _fail("Entering an unused sanctuary should heal.")
-	main.move_player("left")
-	main.player_state["current_life"] = 2
-	main.move_player("right")
-	var reused := int(main.player_state["current_life"])
+	var legacy_healed := int(main.player_state["current_life"]) == CombatRules._get_effective_max_life(main.player_state)
+	var legacy_blue: bool = main._get_location_color(legacy_sanctuary).is_equal_approx(main.LOCATION_COLOR_SANCTUARY)
 	_free_main(main)
-	if reused != 2:
-		return _fail("Re-entering a used sanctuary should not heal again.")
+	if not legacy_healed or not legacy_blue:
+		return _fail("A sanctuary marked visited by an older save should still heal fully (%s) and stay blue (%s)." % [legacy_healed, legacy_blue])
 	return true
 
 func _check_victory_before_depletion() -> bool:
@@ -191,12 +207,13 @@ func _check_run_resume() -> bool:
 		and int(resumed.player_state["current_energy"]) == energy \
 		and bool(resumed.player_state["in_dungeon"]) \
 		and typeof(resumed.dungeon["locations"][0]["column"]) == TYPE_INT
-	var sanctuary_used := bool(resumed.dungeon["locations"][1]["visited"])
+	# The sanctuary the hero walked through is saved as still usable (never visited).
+	var sanctuary_usable := not bool(resumed.dungeon["locations"][1]["visited"])
 	_free_main(resumed)
 	if not ok:
 		return _fail("Loading a save with an active run should resume the same dungeon, position, encounter and provisional experience.")
-	if not sanctuary_used:
-		return _fail("The resumed run should remember the used sanctuary.")
+	if not sanctuary_usable:
+		return _fail("The resumed run should keep the sanctuary usable.")
 	_reset_files()
 	return true
 

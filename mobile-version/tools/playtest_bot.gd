@@ -3,7 +3,9 @@ extends RefCounted
 ##
 ## Plays like a sensible player: spends points, explores with path-finding toward the nearest
 ## unexplored cell or living monster, collects treasure, rests when hurt, flees when weak, and
-## walks back to retreat before energy runs out. In a fight it picks, every round, the unlocked
+## walks back to retreat before energy runs out. Sanctuaries fully restore life, energy and mana
+## on every visit (2026-12-07), so the bot walks back to a known one when it is hurt or tired,
+## and prefers it to retreating when it can reach it with the energy left. In a fight it picks, every round, the unlocked
 ## attack that needs the least expected energy to finish that monster (DNG-25, see
 ## choose_attack()). Overlay timers are skipped so runs are fast.
 ## Used by tools/playtest.gd (command line) and tests/verify_balance.gd.
@@ -30,7 +32,7 @@ const ALLOCATION_ORDERS := {
 }
 
 ## Mana the bot keeps for two Rests: an attack that costs mana is only used when the mana left
-## afterwards still pays for two Rests (Rest is the bot's only way to heal inside a dungeon).
+## afterwards still pays for two Rests (Rest is the bot's only way to heal away from a sanctuary).
 ## Measured (docs/attack-selection-2026-12-02.md): keeping only one Rest made the Mage bot spend
 ## its healing on Arcane Spark and dropped level-10+ completion by 7 to 17 points.
 const RESTS_KEPT_IN_RESERVE := 2
@@ -354,6 +356,10 @@ func _explore_turn(totals: Dictionary) -> bool:
 		return true
 	# Head home while there is still enough energy to get back and retreat.
 	var going_home := energy <= home_distance + 4 or (life_ratio < 0.3 and int(player["current_mana"]) < CombatRules.REST_MANA_COST)
+	# A reachable sanctuary refills everything, so it beats ending the run with a retreat.
+	if going_home and _can_reach_sanctuary(energy, home_distance):
+		main.move_player(_step_toward(_sanctuary_predicate()))
+		return true
 	if going_home and at_entrance:
 		main._retreat()
 		return true
@@ -372,19 +378,74 @@ func _explore_turn(totals: Dictionary) -> bool:
 	main.move_player(target)
 	return true
 
+## Matches the entrance, where the bot retreats.
 func _home_predicate() -> Callable:
 	return func(location: Dictionary) -> bool:
 		return location.get("type") == DungeonGenerator.LOCATION_ENTRANCE
 
+## Matches the next exploration target: a living monster, an unopened treasure, a sanctuary when
+## the bot wants one (see _wants_sanctuary) or a cell not seen yet.
 func _target_predicate() -> Callable:
 	return func(location: Dictionary) -> bool:
 		if DungeonGenerator.is_monster_alive(location):
 			return true
 		if location.get("type") == DungeonGenerator.LOCATION_QUEST and not bool(location.get("visited", false)):
 			return true
-		if location.get("type") == DungeonGenerator.LOCATION_SANCTUARY and not bool(location.get("visited", false)):
-			return float(main.player_state["current_life"]) < float(main.player_state["life"]) * 0.7
+		if location.get("type") == DungeonGenerator.LOCATION_SANCTUARY:
+			return _wants_sanctuary()
 		return not bool(location.get("visible", false))
+
+## Matches a sanctuary cell (any of them: they never get used up).
+func _sanctuary_predicate() -> Callable:
+	return func(location: Dictionary) -> bool:
+		return location.get("type") == DungeonGenerator.LOCATION_SANCTUARY
+
+## True when a visit to a sanctuary is worth a detour while exploring: life below 70 % or energy
+## below half of its maximum. Mana alone is not a reason (Rest is the only thing that spends it
+## outside fights, and the bot keeps a reserve).
+func _wants_sanctuary() -> bool:
+	var player: Dictionary = main.player_state
+	return float(player["current_life"]) < float(player["life"]) * 0.7 \
+		or float(player["current_energy"]) < float(player["energy"]) * 0.5
+
+## True when the bot is not standing on a sanctuary and the nearest known one can be reached
+## through seen cells, without crossing living monsters, with the `energy` it has left (each step
+## costs CombatRules.ENERGY_MOVE_COST and the bot keeps at least one point so the last step does
+## not deplete it). The detour is also skipped when even full energy would not lift the
+## "head home" threshold there (maximum energy too small for the way back from the sanctuary,
+## at most `home_distance` + the detour): the bot would bounce between the sanctuary and the
+## way home until the action cap.
+func _can_reach_sanctuary(energy: int, home_distance: int) -> bool:
+	if main.current_location.get("type") == DungeonGenerator.LOCATION_SANCTUARY:
+		return false
+	var steps := _steps_to(_sanctuary_predicate())
+	if steps <= 0 or steps * CombatRules.ENERGY_MOVE_COST >= energy:
+		return false
+	return int(main.player_state["energy"]) > home_distance + steps + 4
+
+## Number of steps of the shortest path to the nearest cell matching `predicate`, with the same
+## rules as _step_toward() (only seen cells, no living monsters on the way); -1 when there is none.
+func _steps_to(predicate: Callable) -> int:
+	var start := Vector2i(int(main.current_location["column"]), int(main.current_location["row"]))
+	var distance := {start: 0}
+	var queue: Array[Vector2i] = [start]
+	while not queue.is_empty():
+		var cell: Vector2i = queue.pop_front()
+		var location: Dictionary = DungeonGenerator.get_location(main.dungeon, cell.x, cell.y)
+		if cell != start and predicate.call(location):
+			return int(distance[cell])
+		if cell != start and (DungeonGenerator.is_monster_alive(location) or not bool(location.get("visible", false))):
+			continue
+		for offset: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var next := cell + offset
+			if distance.has(next):
+				continue
+			var neighbor: Dictionary = DungeonGenerator.get_location(main.dungeon, next.x, next.y)
+			if neighbor.is_empty() or neighbor.get("type") == DungeonGenerator.LOCATION_BLOCK:
+				continue
+			distance[next] = int(distance[cell]) + 1
+			queue.append(next)
+	return -1
 
 ## First step of the shortest path to the nearest cell matching `predicate` ("" if none).
 ## Paths only cross seen cells. Living monsters stop a path unless `through_monsters` is true:
