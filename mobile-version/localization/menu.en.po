@@ -535,7 +535,7 @@ msgid "TUTORIAL_SANCTUARY_TITLE"
 msgstr "Sanctuary and treasure"
 
 msgid "TUTORIAL_SANCTUARY_BODY"
-msgstr "A sanctuary (blue room) restores %s%% of your life, energy and mana every time you enter it, as many times as you want. A treasure (purple room) is opened with Collect Treasure for %s energy: on a d20 roll of %s or more you gain %s run XP and recover %s%% of your energy; otherwise a trap takes %s life."
+msgstr "A sanctuary (blue room) restores %s%% of your life, energy and mana every time you enter it, as many times as you want. From level %s, only about %s%% of dungeons have one. A treasure (purple room) is opened with Collect Treasure for %s energy: on a d20 roll of %s or more you gain %s run XP and recover %s%% of your energy; otherwise a trap takes %s life."
 
 msgid "STAT_LIFE"
 msgstr "Life"

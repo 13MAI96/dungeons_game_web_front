@@ -43,6 +43,11 @@ Update 2026-12-01 (`balance-tuning-2`, DNG-26/27/28/32): level 1 ends at 70 XP (
 Armor +2 per point, monster levels 5–9 get 2.75 points per level (levels 5–9 now ~72–77% completed),
 treasures give 12 XP and 10% energy. Details: `docs/balance-tuning-2026-12-01.md`.
 
+Update 2026-12-07 (`difficulty-retune`): after sanctuaries became an unlimited full restore (DNG-43) levels 5–9 were
+~99% completed. From player level 5 only half the dungeons have a sanctuary, and monster levels 5–9 get 3.5 points
+per level (was 2.75): levels 5–9 back to ~61–72% completed, level 10 after ~20 runs, levels 1–4 unchanged.
+Details: `docs/balance-tuning-2026-12-07.md`.
+
 ## Step 3 — Scope decisions (owner)
 
 | Item | Options | Effort |

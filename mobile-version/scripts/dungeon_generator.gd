@@ -21,13 +21,26 @@ static var monster_points_per_level: float = 2.0
 ## mid_monster_points_per_level instead (DNG-28): player levels 5-9 were too easy (about 90 %
 ## of dungeons completed), and those players mostly meet monsters of these levels.
 ## The rate applies to all of the monster's levels, like the base rate: a level-5 monster gets
-## floor(4 x 2.75) = 11 points instead of 8; levels up to 4 and from 10 keep the base rate.
-## The owner proposed 2.5; with all four DNG changes together it left levels 5-9 at about 80 %
-## completed, so 2.75 was measured and chosen (3.0 overshot to about 54 % with more deaths).
+## floor(4 x 3.5) = 14 points instead of 8; levels up to 4 and from 10 keep the base rate.
+## History: the owner proposed 2.5, 2.75 was chosen for DNG-28 (3.0 then overshot to about
+## 54 %), and 3.5 since 2026-12-07 (see mid_monster_points_per_level).
 const MID_MONSTER_LEVEL_MIN := 5
 const MID_MONSTER_LEVEL_MAX := 9
 ## Points per level for mid-level monsters. A var so tools/playtest.gd can try alternatives.
-static var mid_monster_points_per_level: float = 2.75
+## Raised from 2.75 to 3.5 on 2026-12-07 (difficulty-retune), together with the sanctuary
+## chance below: once sanctuaries fully restored the player on every visit (DNG-43), levels
+## 5-9 were completed about 99 % of the time. Alone, neither change got near the DNG-28 target
+## of about 70 % (3.5 alone: 95 %; half the sanctuaries alone: 84 %); together they give about
+## 72 % (docs/balance-tuning-2026-12-07.md).
+static var mid_monster_points_per_level: float = 3.5
+## Player level from which a dungeon only sometimes has a sanctuary. Below it (levels 1-4) every
+## dungeon with a free cell has one, so new players always have a place to recover.
+const SANCTUARY_CHANCE_FROM_LEVEL := 5
+## Chance (percent) that a dungeon for a player of SANCTUARY_CHANCE_FROM_LEVEL or more has a
+## sanctuary (2026-12-07, difficulty-retune). A sanctuary that is there still restores 100 %
+## on every visit (DNG-43); only how often one appears changes. A var so tools/playtest.gd can
+## try alternatives.
+static var sanctuary_chance_percent: int = 50
 const EXPERIENCE_TEMPLATE_MULTIPLIER := 4
 const EXPERIENCE_PER_MONSTER_LEVEL := 0
 ## Stat gained per random monster scaling point. Armor stays at 1 although players now get 2 per
@@ -111,7 +124,8 @@ static func create_dungeon(_dungeon_type: int = 1, rng: RandomNumberGenerator = 
 		location["type"] = LOCATION_QUEST
 		location["content"] = _create_quest_option(random_source)
 
-	var sanctuary_target := 1 if available_locations.size() - cursor > 0 else 0
+	var has_free_cell := available_locations.size() - cursor > 0
+	var sanctuary_target := 1 if has_free_cell and _rolls_sanctuary(normalized_level, random_source) else 0
 	for _index in range(sanctuary_target):
 		var location := available_locations[cursor]
 		cursor += 1
@@ -128,6 +142,21 @@ static func create_dungeon(_dungeon_type: int = 1, rng: RandomNumberGenerator = 
 
 	dungeon["q_locations"] = dungeon["locations"].size()
 	return dungeon
+
+## Chance (percent) that a dungeon for a player of `player_level` has a sanctuary: 100 below
+## SANCTUARY_CHANCE_FROM_LEVEL, sanctuary_chance_percent from that level on.
+static func get_sanctuary_chance_percent(player_level: int) -> int:
+	if maxi(1, player_level) < SANCTUARY_CHANCE_FROM_LEVEL:
+		return 100
+	return clampi(sanctuary_chance_percent, 0, 100)
+
+## Rolls whether a new dungeon for `player_level` gets a sanctuary. No random number is drawn
+## when the chance is 100 %, so dungeons of levels 1-4 are generated exactly as before.
+static func _rolls_sanctuary(player_level: int, rng: RandomNumberGenerator) -> bool:
+	var chance := get_sanctuary_chance_percent(player_level)
+	if chance >= 100:
+		return true
+	return rng.randi_range(1, 100) <= chance
 
 static func get_monster_count_target(player_level: int, available_cells: int, rng: RandomNumberGenerator = null) -> int:
 	# One formula for every level, so dungeons stay completable: level 1 has 5-7 monsters,

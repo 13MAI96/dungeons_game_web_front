@@ -10,6 +10,21 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
+## 2026-12-07 — Mobile: difficulty retune after unlimited sanctuaries
+### Changes
+- From player level 5, only half of the dungeons have a sanctuary (`DungeonGenerator.sanctuary_chance_percent` = 50, `SANCTUARY_CHANCE_FROM_LEVEL` = 5). Levels 1–4 always have one and their dungeons are generated exactly as before. A sanctuary that is there still fully restores on every visit (DNG-43 rule unchanged).
+- Monsters of levels 5–9 get 3.5 random stat points per level (was 2.75): level 5 gets 14 points (11), level 9 gets 28 (22). Other levels unchanged.
+- How-to-play sanctuary page (EN/ES) adds "From level 5, only about 50% of dungeons have one." / "Desde el nivel 5, solo alrededor del 50% de las mazmorras tiene uno.", numbers read from the generator.
+- `tools/playtest.gd` accepts `sanctuary_chance=<percent>`.
+- 400 runs per build, completed before → after: default 96.3% → 84.3% (levels 5–9: 99% → 72%), balanced 96.3% → 80.5% (99% → 61%), armored 50.7% → 31.5%, tank 26.8% → 24.8% (pre-DNG-43: 11.7% / 5.3%). Levels 1–4 unchanged; level 10 after 19.7 runs (18.9). 17 candidates measured: `mobile-version/docs/balance-tuning-2026-12-07.md`; OpenSpec change `difficulty-retune`.
+- Tests: `verify_balance_tuning` (new monster points, sanctuary chance per level, generated sanctuary share, tutorial sentence EN/ES). `INDEX.md` and `docs/release-readiness.md` updated.
+### Issues
+- Monster strength alone does not work while every dungeon has a sanctuary: up to 4.0 points per level, levels 5–9 stayed at 91–99% completed (the bot just walks back to heal); stronger monsters only add deaths. Fewer sanctuaries alone was not enough either (86% with none from level 5).
+- Deaths rise a little: default 0.8% → 2.3%, balanced 0.8% → 4.3%. Balanced is below the target at levels 5–9 (61%); the level-5–9 band is noisy (±8–10 points, ~100 runs).
+- A level-9 monster (28 points) is now much stronger than a level-10 one (18); players of levels 10–12 meet both. No wall seen in the L10+ band (84%), worth watching in play.
+- Armored loses most of its DNG-43 gain at levels 5–9 (49% → 13%) and reaches level 10 after 36 runs (26); still far above its pre-DNG-43 numbers. Armor builds still run out of energy often (armored 34%, tank 57%); DNG-37 stays open.
+- OpenSpec change not validated/archived (CLI missing, DNG-24).
+
 ## 2026-12-07 — Mobile: sanctuary fully restores on every visit (`3130134`, DNG-43)
 ### Changes
 - Owner rule: a sanctuary now restores life, energy and mana to 100% of their maximum every time you enter it, any number of times per run (was a random 50–100%, once per run). `CombatRules.apply_sanctuary(player)` with `SANCTUARY_RESTORE_PERCENT` replaces `SANCTUARY_PERCENT_MIN/MAX` and the single-use check. This reverses release fix 1.1 of 2026-11-14 on purpose.

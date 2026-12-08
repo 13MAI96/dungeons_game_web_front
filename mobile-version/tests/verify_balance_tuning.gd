@@ -4,7 +4,10 @@ extends SceneTree
 ##   new threshold on load;
 ## - each Armor point gives +2 armor before a class (classes: Mage 1, Thief 2, Knight 4) and the
 ##   Level Up guide states it;
-## - monsters of levels 5 to 9 get 2.75 scaling points per level, levels 4 and 10 keep 2;
+## - monsters of levels 5 to 9 get 3.5 scaling points per level (2.75 until the 2026-12-07
+##   difficulty-retune), levels 4 and 10 keep 2;
+## - difficulty-retune: every dungeon of player levels 1-4 has a sanctuary, from level 5 about
+##   half of them do, and the how-to-play page states both numbers;
 ## - a successful treasure grants 12 run XP and some energy, and both treasure results
 ##   state their numbers in English and Spanish.
 ## Run: godot --headless --path . -s res://tests/verify_balance_tuning.gd
@@ -13,11 +16,16 @@ const SaveGame := preload("res://scripts/save_game.gd")
 const SettingsStore := preload("res://scripts/settings_store.gd")
 const CombatRules := preload("res://scripts/combat_rules.gd")
 const DungeonGenerator := preload("res://scripts/dungeon_generator.gd")
+const Tutorial := preload("res://scripts/tutorial.gd")
 const TEST_SAVE_PATH := "user://verify_balance_tuning.json"
 const TEST_SETTINGS_PATH := "user://verify_balance_tuning.cfg"
 ## Scaling points a monster of each level must receive: floor((level - 1) x rate), with rate
-## 2.75 for levels 5 to 9 and 2 otherwise.
-const EXPECTED_MONSTER_POINTS := {1: 0, 4: 6, 5: 11, 7: 16, 9: 22, 10: 18, 12: 22}
+## 3.5 for levels 5 to 9 and 2 otherwise.
+const EXPECTED_MONSTER_POINTS := {1: 0, 4: 6, 5: 14, 7: 21, 9: 28, 10: 18, 12: 22}
+## Sanctuary chance (percent) per player level: always below level 5, then 50 % (difficulty-retune).
+const EXPECTED_SANCTUARY_CHANCE := {1: 100, 4: 100, 5: 50, 9: 50, 10: 50, 20: 50}
+## Dungeons generated per level when counting how many have a sanctuary.
+const SANCTUARY_SAMPLE_DUNGEONS := 200
 ## Armor gained per allocated point for each class id ("" = no class yet).
 const EXPECTED_ARMOR_GROWTH := {"": 2, "mage": 1, "thief": 2, "knight": 4}
 ## Run XP a successful treasure grants at every level.
@@ -34,6 +42,9 @@ func _init() -> void:
 		_check_level_up_guide_shows_armor_growth,
 		_check_monster_scaling_points,
 		_check_generated_monster_points,
+		_check_sanctuary_chance,
+		_check_generated_sanctuary_share,
+		_check_tutorial_states_sanctuary_chance,
 		_check_treasure_success_reward,
 		_check_treasure_trap,
 		_check_treasure_messages,
@@ -145,6 +156,55 @@ func _check_level_up_guide_shows_armor_growth() -> bool:
 	SaveGame.delete_save(TEST_SAVE_PATH)
 	if not found:
 		return _fail("The Level Up guide should say 'Armor: +2 per point'.")
+	return true
+
+# --- difficulty-retune: fewer sanctuaries from player level 5 -------------------------------
+
+## The sanctuary chance read by the generator and the tutorial matches the tuned values.
+func _check_sanctuary_chance() -> bool:
+	for level: int in EXPECTED_SANCTUARY_CHANCE:
+		var chance := DungeonGenerator.get_sanctuary_chance_percent(level)
+		if chance != int(EXPECTED_SANCTUARY_CHANCE[level]):
+			return _fail("Dungeons for a level-%d player should have a sanctuary %d%% of the time (got %d%%)." % [level, EXPECTED_SANCTUARY_CHANCE[level], chance])
+	return true
+
+## Generates SANCTUARY_SAMPLE_DUNGEONS dungeons for levels 1, 4, 5 and 9 and counts sanctuaries:
+## levels 1 and 4 always have exactly one, levels 5 and 9 have one in 35-65 % of the dungeons
+## (50 % expected) and never more than one.
+func _check_generated_sanctuary_share() -> bool:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12
+	for level: int in [1, 4, 5, 9]:
+		var with_sanctuary := 0
+		for _sample in range(SANCTUARY_SAMPLE_DUNGEONS):
+			var dungeon := DungeonGenerator.create_dungeon(1, rng, level)
+			var sanctuaries := 0
+			for location: Dictionary in dungeon["locations"]:
+				sanctuaries += int(location.get("type") == DungeonGenerator.LOCATION_SANCTUARY)
+			if sanctuaries > 1:
+				return _fail("A level-%d dungeon should have at most one sanctuary (got %d)." % [level, sanctuaries])
+			with_sanctuary += sanctuaries
+		var share := float(with_sanctuary) / SANCTUARY_SAMPLE_DUNGEONS
+		if level < DungeonGenerator.SANCTUARY_CHANCE_FROM_LEVEL and with_sanctuary != SANCTUARY_SAMPLE_DUNGEONS:
+			return _fail("Every level-%d dungeon should have a sanctuary (%d of %d)." % [level, with_sanctuary, SANCTUARY_SAMPLE_DUNGEONS])
+		if level >= DungeonGenerator.SANCTUARY_CHANCE_FROM_LEVEL and (share < 0.35 or share > 0.65):
+			return _fail("About half of the level-%d dungeons should have a sanctuary (got %.0f%%)." % [level, share * 100.0])
+	return true
+
+## The how-to-play sanctuary page states the level and the chance, in English and Spanish.
+func _check_tutorial_states_sanctuary_chance() -> bool:
+	var expected := {
+		"en": "From level 5, only about 50% of dungeons have one.",
+		"es": "Desde el nivel 5, solo alrededor del 50% de las mazmorras tiene uno.",
+	}
+	var arguments := Tutorial._get_body_arguments("sanctuary")
+	for locale: String in expected:
+		TranslationServer.set_locale(locale)
+		var body := tr("TUTORIAL_SANCTUARY_BODY") % arguments
+		if not body.contains(String(expected[locale])):
+			TranslationServer.set_locale("en")
+			return _fail("The %s sanctuary page should say \"%s\": %s" % [locale, expected[locale], body])
+	TranslationServer.set_locale("en")
 	return true
 
 # --- DNG-28: harder monster levels 5 to 9 -----------------------------------------------

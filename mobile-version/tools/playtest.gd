@@ -5,7 +5,8 @@ extends SceneTree
 ##   godot --headless --path . -s res://tools/playtest.gd -- [runs=200] [games=1] [seed=1] [dir=user://playtest] [allocation=default]
 ## allocation: default | strength | balanced | tank | armored (see PlaytestBot.ALLOCATION_ORDERS).
 ## Optional overrides to try alternatives: monster_points=<rate> (base monster points per level)
-## and mid_monster_points=<rate> (monster levels 5-9, see DungeonGenerator).
+## mid_monster_points=<rate> (monster levels 5-9) and sanctuary_chance=<percent> (chance of a
+## sanctuary in dungeons from player level 5), see DungeonGenerator.
 ## Prints one JSON summary line prefixed with "PLAYTEST " (rates, runs to each level, per-band
 ## results and blocked fight rounds).
 
@@ -20,6 +21,8 @@ func _init() -> void:
 		preload("res://scripts/dungeon_generator.gd").monster_points_per_level = float(options["monster_points"])
 	if options.has("mid_monster_points"):
 		preload("res://scripts/dungeon_generator.gd").mid_monster_points_per_level = float(options["mid_monster_points"])
+	if options.has("sanctuary_chance"):
+		preload("res://scripts/dungeon_generator.gd").sanctuary_chance_percent = int(options["sanctuary_chance"])
 	await process_frame
 	var bot := PlaytestBot.new(self, String(options["allocation"]))
 	var summary: Dictionary = await bot.run_playtest(int(options["runs"]), int(options["games"]), int(options["seed"]), String(options["dir"]))

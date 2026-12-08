@@ -535,7 +535,7 @@ msgid "TUTORIAL_SANCTUARY_TITLE"
 msgstr "Santuario y tesoro"
 
 msgid "TUTORIAL_SANCTUARY_BODY"
-msgstr "Un santuario (sala azul) restaura el %s%% de tu vida, energía y maná cada vez que entrás, todas las veces que quieras. Un tesoro (sala violeta) se abre con Recolectar Tesoro por %s de energía: con una tirada d20 de %s o más ganás %s de XP de expedición y recuperás %s%% de tu energía; si no, una trampa te quita %s de vida."
+msgstr "Un santuario (sala azul) restaura el %s%% de tu vida, energía y maná cada vez que entrás, todas las veces que quieras. Desde el nivel %s, solo alrededor del %s%% de las mazmorras tiene uno. Un tesoro (sala violeta) se abre con Recolectar Tesoro por %s de energía: con una tirada d20 de %s o más ganás %s de XP de expedición y recuperás %s%% de tu energía; si no, una trampa te quita %s de vida."
 
 msgid "STAT_LIFE"
 msgstr "Vida"

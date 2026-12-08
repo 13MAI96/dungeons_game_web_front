@@ -9,6 +9,7 @@ extends ColorRect
 
 const UiTheme := preload("res://scripts/ui_theme.gd")
 const CombatRules := preload("res://scripts/combat_rules.gd")
+const DungeonGenerator := preload("res://scripts/dungeon_generator.gd")
 
 ## Emitted when the tutorial is dismissed. `completed` is true for Done, false for Skip/back.
 signal closed(completed: bool)
@@ -113,9 +114,13 @@ static func _get_body_arguments(page_id: String) -> Array:
 			return [str(CombatRules.REST_MANA_COST),
 				str(CombatRules.REST_LIFE_PERCENT), str(CombatRules.REST_ENERGY_PERCENT)]
 		"sanctuary":
-			# Sanctuary: the percent it restores on every visit (100, unlimited uses). Treasure
-			# (DNG-32): energy cost, success roll, run XP, energy percent it restores, trap damage.
+			# Sanctuary: the percent it restores on every visit (100, unlimited uses), then the
+			# player level from which only some dungeons have one and that chance (difficulty-retune,
+			# 2026-12-07). Treasure (DNG-32): energy cost, success roll, run XP, energy percent it
+			# restores, trap damage.
 			return [str(CombatRules.SANCTUARY_RESTORE_PERCENT),
+				str(DungeonGenerator.SANCTUARY_CHANCE_FROM_LEVEL),
+				str(DungeonGenerator.get_sanctuary_chance_percent(DungeonGenerator.SANCTUARY_CHANCE_FROM_LEVEL)),
 				str(CombatRules.ENERGY_QUEST_COST), str(CombatRules.QUEST_SUCCESS_ROLL),
 				str(CombatRules.QUEST_REWARD_EXPERIENCE), str(CombatRules.QUEST_REWARD_ENERGY_PERCENT),
 				str(CombatRules.QUEST_FAILURE_DAMAGE)]
