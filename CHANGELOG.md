@@ -10,6 +10,16 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
+## 2026-12-08 — Mobile: playtest bot measures life after the death sequel (DNG-45)
+### Changes
+- Root cause of the Strength-only playtest hitting `MAX_ACTIONS_PER_RUN`: a playtest-bot loop, not a game soft-lock. The bot measured "hurt" against the raw `life` stat, but after a death the maximum life is `life − life_sequel_penalty` until the next level up. The Strength build never raises Life (10), so after a few deaths a fully healed player read as hurt (6/10 = 60 %): it walked sanctuary ↔ next cell forever (the sanctuary cannot heal past 6), or pressed a Rest the game refused (life and energy full) on every action.
+- `tools/playtest_bot.gd`: new `effective_life_ratio()` (current life over the maximum after the sequel) used for fleeing, resting, heading home and wanting a sanctuary; Rest is only chosen when `CombatRules.get_rest_block_reason()` allows it. No game rule changed.
+- New test `verify_playtest_life_sequel` (both traced states on a small fixed map, plus a whole run that must end; all three checks fail on the old bot).
+- 400 runs per seed (40 × 10 games), stuck before → after: strength seed 2 153 → 0, seed 3 117 → 0, seed 4 141 → 0; default seed 2 0 → 0 (completed 84.3% → 83.8%, level 10 after 20.2 → 20.1 runs).
+### Issues
+- The stuck runs were hiding deaths: a stuck run is abandoned without a death penalty. With the fix the Strength-only build completes about 40% of its runs (was 31–32%) but dies in about 44% (was 21–25%) and loses the save in all 10 games of every seed (was 0), after reaching level 8–9. A variant that kept the raw life for flee/head-home decisions did no better (seed 3: 9 of 10 games lost, 1 run still stuck). Balance finding for the owner (a Life-less build against the DNG-44 level 5–9 monsters), not changed here.
+- UI: the life bar shows `current / life` without the sequel, so after a death a healed player sees e.g. 6/10 and a sanctuary "restores to max" without filling the bar; the low-life warning also compares to the raw `life`. Not changed (owner call).
+
 ## 2026-12-07 — Mobile: difficulty retune after unlimited sanctuaries (`bf14f9d`, DNG-44)
 ### Changes
 - From player level 5, only half of the dungeons have a sanctuary (`DungeonGenerator.sanctuary_chance_percent` = 50, `SANCTUARY_CHANCE_FROM_LEVEL` = 5). Levels 1–4 always have one and their dungeons are generated exactly as before. A sanctuary that is there still fully restores on every visit (DNG-43 rule unchanged).

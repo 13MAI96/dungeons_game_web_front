@@ -3,8 +3,9 @@ extends RefCounted
 ##
 ## Plays like a sensible player: spends points, explores with path-finding toward the nearest
 ## unexplored cell or living monster, collects treasure, rests when hurt, flees when weak, and
-## walks back to retreat before energy runs out. Sanctuaries fully restore life, energy and mana
-## on every visit (2026-12-07), so the bot walks back to a known one when it is hurt or tired,
+## walks back to retreat before energy runs out. "Hurt" is measured against the maximum life
+## after the death sequel (DNG-45, see effective_life_ratio()). Sanctuaries fully restore life,
+## energy and mana on every visit (2026-12-07), so the bot walks back to a known one when it is hurt or tired,
 ## and prefers it to retreating when it can reach it with the energy left. In a fight it picks, every round, the unlocked
 ## attack that needs the least expected energy to finish that monster (DNG-25, see
 ## choose_attack()). Overlay timers are skipped so runs are fast.
@@ -229,9 +230,11 @@ func _classify(title: String, message: String) -> String:
 		return "abandoned"
 	return "energy_out"
 
+## One fight round: flees when badly hurt (see effective_life_ratio()) or when no attack can be
+## paid, otherwise fights with choose_attack() and counts the round into `totals`.
 func _combat_turn(totals: Dictionary) -> void:
 	var player: Dictionary = main.player_state
-	var life_ratio := float(player["current_life"]) / maxf(1.0, float(player["life"]))
+	var life_ratio := effective_life_ratio(player)
 	var monster: Dictionary = main.active_monster_location.get("content", {})
 	var monster_life := int(monster.get("current_life", monster.get("life", 0)))
 	var attack_id := choose_attack(player, monster)
@@ -336,6 +339,17 @@ func _count_round(totals: Dictionary, monster_died: bool) -> void:
 	totals["monster_blocked"] += int(monster_blocked)
 	totals["both_blocked"] += int(player_blocked and monster_blocked)
 
+## Share (0..1) of the life the player can have right now: current life over the maximum life
+## after the death sequel (CombatRules._get_effective_max_life(): `life` minus
+## `life_sequel_penalty`, which lasts until the next level up). DNG-45: the bot used the raw
+## `life` stat, so after a death a fully healed player still looked hurt (e.g. 6/10 with a
+## penalty of 4 = 60 %): it walked to the sanctuary and back forever (the sanctuary could not
+## heal it any further), or kept pressing a Rest the game refused, until MAX_ACTIONS_PER_RUN.
+## The Strength-only build never raises Life, so its penalty is a large share of its maximum.
+static func effective_life_ratio(player: Dictionary) -> float:
+	var max_life := CombatRules._get_effective_max_life(player)
+	return float(player["current_life"]) / maxf(1.0, float(max_life))
+
 ## One exploration action; treasure outcomes are counted into `totals`.
 func _explore_turn(totals: Dictionary) -> bool:
 	var player: Dictionary = main.player_state
@@ -349,9 +363,11 @@ func _explore_turn(totals: Dictionary) -> bool:
 	var at_entrance: bool = main.current_location.get("type") == DungeonGenerator.LOCATION_ENTRANCE
 	var energy := int(player["current_energy"])
 	var home_distance := _distance_to_entrance()
-	var life_ratio := float(player["current_life"]) / maxf(1.0, float(player["life"]))
-	# Rest when hurt and mana allows.
-	if life_ratio < 0.5 and int(player["current_mana"]) >= CombatRules.REST_MANA_COST:
+	var life_ratio := effective_life_ratio(player)
+	# Rest when hurt and the game allows it (mana for it, and something to restore). DNG-45: the
+	# rule's own check is used so a blocked Rest is never chosen; a blocked Rest changes nothing
+	# and the bot would repeat it until the action cap.
+	if life_ratio < 0.5 and CombatRules.get_rest_block_reason(player) == "":
 		main._rest()
 		return true
 	# Head home while there is still enough energy to get back and retreat.
@@ -400,12 +416,13 @@ func _sanctuary_predicate() -> Callable:
 	return func(location: Dictionary) -> bool:
 		return location.get("type") == DungeonGenerator.LOCATION_SANCTUARY
 
-## True when a visit to a sanctuary is worth a detour while exploring: life below 70 % or energy
+## True when a visit to a sanctuary is worth a detour while exploring: life below 70 % of the
+## maximum after the death sequel (effective_life_ratio(), DNG-45) or energy
 ## below half of its maximum. Mana alone is not a reason (Rest is the only thing that spends it
 ## outside fights, and the bot keeps a reserve).
 func _wants_sanctuary() -> bool:
 	var player: Dictionary = main.player_state
-	return float(player["current_life"]) < float(player["life"]) * 0.7 \
+	return effective_life_ratio(player) < 0.7 \
 		or float(player["current_energy"]) < float(player["energy"]) * 0.5
 
 ## True when the bot is not standing on a sanctuary and the nearest known one can be reached
