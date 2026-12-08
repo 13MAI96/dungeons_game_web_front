@@ -10,7 +10,7 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
-## 2026-12-08 — Mobile: playtest bot measures life after the death sequel (DNG-45)
+## 2026-12-08 — Mobile: playtest bot measures life after the death sequel (`93899b5`, DNG-45)
 ### Changes
 - Root cause of the Strength-only playtest hitting `MAX_ACTIONS_PER_RUN`: a playtest-bot loop, not a game soft-lock. The bot measured "hurt" against the raw `life` stat, but after a death the maximum life is `life − life_sequel_penalty` until the next level up. The Strength build never raises Life (10), so after a few deaths a fully healed player read as hurt (6/10 = 60 %): it walked sanctuary ↔ next cell forever (the sanctuary cannot heal past 6), or pressed a Rest the game refused (life and energy full) on every action.
 - `tools/playtest_bot.gd`: new `effective_life_ratio()` (current life over the maximum after the sequel) used for fleeing, resting, heading home and wanting a sanctuary; Rest is only chosen when `CombatRules.get_rest_block_reason()` allows it. No game rule changed.
