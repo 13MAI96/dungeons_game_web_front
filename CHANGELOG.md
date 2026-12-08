@@ -10,7 +10,7 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
-## 2026-12-07 — Mobile: difficulty retune after unlimited sanctuaries
+## 2026-12-07 — Mobile: difficulty retune after unlimited sanctuaries (`bf14f9d`, DNG-44)
 ### Changes
 - From player level 5, only half of the dungeons have a sanctuary (`DungeonGenerator.sanctuary_chance_percent` = 50, `SANCTUARY_CHANCE_FROM_LEVEL` = 5). Levels 1–4 always have one and their dungeons are generated exactly as before. A sanctuary that is there still fully restores on every visit (DNG-43 rule unchanged).
 - Monsters of levels 5–9 get 3.5 random stat points per level (was 2.75): level 5 gets 14 points (11), level 9 gets 28 (22). Other levels unchanged.
