@@ -10,7 +10,7 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
-## 2026-12-09 — Mobile: QA fixes, abandon counts as a death, class choice UI (DNG-47 to DNG-54)
+## 2026-12-09 — Mobile: QA fixes, abandon counts as a death, class choice UI (`0a52989`, DNG-47 to DNG-54)
 ### Changes
 - Abandoning an expedition (Back on the map) now counts as a death (DNG-54, owner decision): lose the run XP, lose 10 % max life until level up, save deleted on the last life. One death path (`main._begin_death_exit`). The abandon dialog states the cost (or that the hero would be lost); the tutorial retreat page mentions it. Closing the app mid-dungeon still saves and resumes.
 - With a death penalty active, the dungeon map shows at full size as soon as you enter or load a dungeon (DNG-47; the map refits after the HUD layout settles).
