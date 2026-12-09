@@ -10,7 +10,7 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
-## 2026-12-08 — Mobile: life display uses the reduced maximum after a death (DNG-46)
+## 2026-12-08 — Mobile: life display uses the reduced maximum after a death (`addc28a`, DNG-46)
 ### Changes
 - After a death the maximum life is `life − life_sequel_penalty` until the next level up (DNG-35), but the life bars showed current / raw `life`: a fully healed hero read "6/10" and a sanctuary that "fully restored" left the bar at 60 %. The hub, exploration and fight-panel life bars now use `CombatRules.get_effective_max_life()` (made public, was `_get_effective_max_life`): the same hero reads "6/6" with a full track. Monster bars unchanged.
 - While a penalty is active, a small line under the life bar says what is missing: "(max −4 until level up)" / "(máx. −4 hasta subir de nivel)" (`LIFE_PENALTY_HINT`, new `CombatRules.get_life_penalty()`). It wraps on the narrow hub and fight columns and disappears after the next level up.
