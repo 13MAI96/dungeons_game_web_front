@@ -79,7 +79,8 @@ const LOW_LIFE_MESSAGE_LAST_LIFE_KEY := "LOW_LIFE_MESSAGE_LAST_LIFE"
 const LOW_LIFE_ADVICE_REST_KEY := "LOW_LIFE_ADVICE_REST"
 ## Advice line of the low-life warning when Rest is not affordable (not enough mana).
 const LOW_LIFE_ADVICE_NO_REST_KEY := "LOW_LIFE_ADVICE_NO_REST"
-## The low-life warning fires when current life drops to this percentage of maximum life or below.
+## The low-life warning fires when current life drops to this percentage of maximum life or below
+## (the maximum after any death penalty, CombatRules.get_effective_max_life(), DNG-46).
 const LOW_LIFE_WARNING_PERCENT := 30
 ## Flag stored in the dungeon dictionary (saved with the run) so the low-life warning shows once.
 const LOW_LIFE_WARNED_FLAG := "low_life_warned"
@@ -351,6 +352,9 @@ const STAT_BAR_LABEL_KEYS := {
 const STAT_LABEL_WIDTH_COMPACT := 82
 ## Width (logical px) of the stat label column on regular (non-compact) rows.
 const STAT_LABEL_WIDTH := 96
+## Hint shown under the life bar while a death penalty lowers maximum life (DNG-46), with the
+## life lost as its %s placeholder: "(max −4 until level up)".
+const LIFE_PENALTY_HINT_KEY := "LIFE_PENALTY_HINT"
 
 var dungeon: Dictionary = {}
 var current_location: Dictionary = {}
@@ -1957,7 +1961,8 @@ func _build_low_life_warning() -> Dictionary:
 	if bool(dungeon.get(LOW_LIFE_WARNED_FLAG, false)):
 		return {}
 	var current_life := int(player_state.get("current_life", 0))
-	if not _is_at_or_below_percent(current_life, int(player_state.get("life", 0)), LOW_LIFE_WARNING_PERCENT):
+	# DNG-46: measured against the maximum life after any death penalty, as the life bar shows it.
+	if not _is_at_or_below_percent(current_life, CombatRules.get_effective_max_life(player_state), LOW_LIFE_WARNING_PERCENT):
 		return {}
 	var dungeon_experience := int(player_state.get("dungeon_experience", 0))
 	var key := LOW_LIFE_MESSAGE_KEY if dungeon_experience > 0 else LOW_LIFE_MESSAGE_NO_EXPERIENCE_KEY
@@ -2082,10 +2087,9 @@ func _get_player_current_stat(stat_name: String) -> int:
 		return int(player_state.get("dungeon_experience", 0))
 	return int(player_state.get("current_%s" % stat_name, player_state.get(stat_name, 0)))
 
+## Player maximum of a stat, as the stat rows show it (life after any death penalty, DNG-46).
 func _get_player_max_stat(stat_name: String) -> int:
-	if stat_name == "experience" or stat_name == "dungeon_experience":
-		return int(player_state.get("experience_next_level", 1))
-	return int(player_state.get(stat_name, 1))
+	return _get_max_stat(player_state, stat_name)
 
 func _build_runtime_ui() -> void:
 	_add_character_portrait()
@@ -2816,20 +2820,48 @@ func _create_stat_guide_entry(stat_key: String) -> VBoxContainer:
 
 ## Rebuilds `container` with one stat bar per stat of `stat_keys`, in the canonical stat order
 ## (DNG-19), reading the values from `source` (player state or a normalized monster).
+## While a death penalty is active, the life row is followed by the penalty hint (DNG-46).
 func _populate_stat_bars(container: Control, stat_keys: Array, source: Dictionary, compact: bool) -> void:
 	for child: Node in container.get_children():
 		container.remove_child(child)
 		child.free()
 	for stat_key: String in StatOrder.select(stat_keys):
 		container.add_child(_create_stat_bar(stat_key, source, compact))
+		if stat_key == "life" and CombatRules.get_life_penalty(source) > 0:
+			container.add_child(_create_life_penalty_hint(source))
+
+## Small caption under the life bar while deaths lower maximum life (DNG-46):
+## "(max −4 until level up)" / "(máx. −4 hasta subir de nivel)". The bar already shows the reduced
+## maximum ("6/6"); this says how much is missing and when it comes back. Named "LifePenaltyHint".
+func _create_life_penalty_hint(source: Dictionary) -> Label:
+	var hint := Label.new()
+	hint.name = "LifePenaltyHint"
+	hint.text = get_life_penalty_hint_text(source)
+	hint.add_theme_font_size_override("font_size", UiTheme.FONT_STAT)
+	hint.add_theme_color_override("font_color", UiTheme.DANGER.lightened(0.25))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	# Wraps instead of being cut on the narrow hub and fight columns.
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return hint
+
+## Text of the life penalty hint for `source`, or "" when no death penalty is active (DNG-46).
+func get_life_penalty_hint_text(source: Dictionary) -> String:
+	var penalty := CombatRules.get_life_penalty(source)
+	if penalty <= 0:
+		return ""
+	return tr(LIFE_PENALTY_HINT_KEY) % str(penalty)
 
 ## One stat row: tinted icon, optional text label, the bar and the "current/max" value.
 ## The value sits outside the bar, right-aligned in a fixed-width column (DNG-18), so it is
 ## always drawn on the plain row background and reads the same at any fill level.
 ## The row is named "<Stat>StatBar" and remembers its stat key in the STAT_KEY_META meta.
-func _create_stat_bar(stat_key: String, source: Dictionary, compact: bool) -> HBoxContainer:
+## `show_trained_life` makes the life row use the trained `life` stat as its maximum instead of
+## the maximum after the death penalty (only the Level Up preview, which shows trained values).
+func _create_stat_bar(stat_key: String, source: Dictionary, compact: bool, show_trained_life: bool = false) -> HBoxContainer:
 	var current: int = _get_current_stat(source, stat_key)
-	var maximum: int = max(1, _get_max_stat(source, stat_key))
+	var maximum: int = max(1, _get_max_stat(source, stat_key, show_trained_life))
 	var clamped_current: int = clampi(current, 0, maximum)
 	var stat_color := _get_stat_color(stat_key)
 	var row := HBoxContainer.new()
@@ -2909,9 +2941,14 @@ func _get_current_stat(source: Dictionary, stat_name: String) -> int:
 		return int(source.get("dungeon_experience", 0))
 	return int(source.get("current_%s" % stat_name, source.get(stat_name, 0)))
 
-func _get_max_stat(source: Dictionary, stat_name: String) -> int:
+## Maximum of a stat row. Life uses the maximum after any death penalty (DNG-46), so a fully
+## healed hero reads "6/6", not "6/10"; `show_trained_life` keeps the trained `life` stat instead.
+## Monsters carry no penalty, so their maximum life is unchanged.
+func _get_max_stat(source: Dictionary, stat_name: String, show_trained_life: bool = false) -> int:
 	if stat_name == "experience" or stat_name == "dungeon_experience":
 		return int(source.get("experience_next_level", 1))
+	if stat_name == "life" and not show_trained_life:
+		return CombatRules.get_effective_max_life(source)
 	return int(source.get(stat_name, 1))
 
 func _show_level_allocation_view() -> void:
@@ -2999,7 +3036,8 @@ func _create_allocation_row(stat_key: String, reserved_points: int, remaining: i
 	row.add_theme_constant_override("separation", 6)
 
 	var preview_source := _get_allocation_preview_source(stat_key)
-	var stat_bar := _create_stat_bar(stat_key, preview_source, true)
+	# The Level Up preview shows the trained stat value, so life keeps its raw maximum here.
+	var stat_bar := _create_stat_bar(stat_key, preview_source, true, true)
 	stat_bar.name = "StatPreview"
 	stat_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(stat_bar)

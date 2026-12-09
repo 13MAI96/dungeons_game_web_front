@@ -99,7 +99,7 @@ func _check_sanctuary_reuse_heals_fully() -> bool:
 		main.player_state["current_mana"] = 1
 		main.move_player("right")
 		var player: Dictionary = main.player_state
-		var full: bool = int(player["current_life"]) == CombatRules._get_effective_max_life(player) \
+		var full: bool = int(player["current_life"]) == CombatRules.get_effective_max_life(player) \
 			and int(player["current_energy"]) == int(player["energy"]) \
 			and int(player["current_mana"]) == int(player["mana"])
 		var message := String(main.explore_message)
@@ -114,7 +114,7 @@ func _check_sanctuary_reuse_heals_fully() -> bool:
 	legacy_sanctuary["visited"] = true
 	main.player_state["current_life"] = 2
 	main.move_player("right")
-	var legacy_healed := int(main.player_state["current_life"]) == CombatRules._get_effective_max_life(main.player_state)
+	var legacy_healed := int(main.player_state["current_life"]) == CombatRules.get_effective_max_life(main.player_state)
 	var legacy_blue: bool = main._get_location_color(legacy_sanctuary).is_equal_approx(main.LOCATION_COLOR_SANCTUARY)
 	_free_main(main)
 	if not legacy_healed or not legacy_blue:

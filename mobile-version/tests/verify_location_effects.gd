@@ -148,7 +148,7 @@ func _init() -> void:
 ## True when current life, energy and mana all equal their maximum (life uses the effective
 ## maximum, which a death penalty can lower).
 func _is_fully_restored(player: Dictionary) -> bool:
-	return int(player["current_life"]) == CombatRules._get_effective_max_life(player) \
+	return int(player["current_life"]) == CombatRules.get_effective_max_life(player) \
 		and int(player["current_energy"]) == int(player["energy"]) \
 		and int(player["current_mana"]) == int(player["mana"])
 

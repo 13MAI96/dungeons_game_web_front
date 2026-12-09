@@ -10,6 +10,17 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
+## 2026-12-08 — Mobile: life display uses the reduced maximum after a death (DNG-46)
+### Changes
+- After a death the maximum life is `life − life_sequel_penalty` until the next level up (DNG-35), but the life bars showed current / raw `life`: a fully healed hero read "6/10" and a sanctuary that "fully restored" left the bar at 60 %. The hub, exploration and fight-panel life bars now use `CombatRules.get_effective_max_life()` (made public, was `_get_effective_max_life`): the same hero reads "6/6" with a full track. Monster bars unchanged.
+- While a penalty is active, a small line under the life bar says what is missing: "(max −4 until level up)" / "(máx. −4 hasta subir de nivel)" (`LIFE_PENALTY_HINT`, new `CombatRules.get_life_penalty()`). It wraps on the narrow hub and fight columns and disappears after the next level up.
+- The low-life warning measures 30 % of the reduced maximum (with maximum 6 it fires at 2 life, not already at 3).
+- Unchanged on purpose: the Level Up preview rows keep the trained `life` stat as their maximum; the save keeps the raw `life` plus the penalty.
+- New test `verify_life_penalty_display` (bars after a death on three screens, sanctuary fills the bar, low-life threshold, hint EN/ES only with a penalty and gone after a level up). OpenSpec change `life-penalty-display`.
+### Issues
+- Not yet checked on a phone: the hint adds one short line under the life bar (more on the narrow fight panel in Spanish, where it may wrap).
+- OpenSpec change not validated/archived (CLI missing, DNG-24).
+
 ## 2026-12-08 — Mobile: playtest bot measures life after the death sequel (`93899b5`, DNG-45)
 ### Changes
 - Root cause of the Strength-only playtest hitting `MAX_ACTIONS_PER_RUN`: a playtest-bot loop, not a game soft-lock. The bot measured "hurt" against the raw `life` stat, but after a death the maximum life is `life − life_sequel_penalty` until the next level up. The Strength build never raises Life (10), so after a few deaths a fully healed player read as hurt (6/10 = 60 %): it walked sanctuary ↔ next cell forever (the sanctuary cannot heal past 6), or pressed a Rest the game refused (life and energy full) on every action.

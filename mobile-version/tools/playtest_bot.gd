@@ -340,14 +340,14 @@ func _count_round(totals: Dictionary, monster_died: bool) -> void:
 	totals["both_blocked"] += int(player_blocked and monster_blocked)
 
 ## Share (0..1) of the life the player can have right now: current life over the maximum life
-## after the death sequel (CombatRules._get_effective_max_life(): `life` minus
+## after the death sequel (CombatRules.get_effective_max_life(): `life` minus
 ## `life_sequel_penalty`, which lasts until the next level up). DNG-45: the bot used the raw
 ## `life` stat, so after a death a fully healed player still looked hurt (e.g. 6/10 with a
 ## penalty of 4 = 60 %): it walked to the sanctuary and back forever (the sanctuary could not
 ## heal it any further), or kept pressing a Rest the game refused, until MAX_ACTIONS_PER_RUN.
 ## The Strength-only build never raises Life, so its penalty is a large share of its maximum.
 static func effective_life_ratio(player: Dictionary) -> float:
-	var max_life := CombatRules._get_effective_max_life(player)
+	var max_life := CombatRules.get_effective_max_life(player)
 	return float(player["current_life"]) / maxf(1.0, float(max_life))
 
 ## One exploration action; treasure outcomes are counted into `totals`.

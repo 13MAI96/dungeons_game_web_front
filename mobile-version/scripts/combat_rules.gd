@@ -667,7 +667,7 @@ static func get_attack_damage(attack: Dictionary, critical: bool = false, streng
 static func get_rest_block_reason(player: Dictionary) -> String:
 	if int(player.get("current_mana", 0)) < REST_MANA_COST:
 		return REST_BLOCKED_NO_MANA
-	var life_full := int(player.get("current_life", 0)) >= _get_effective_max_life(player)
+	var life_full := int(player.get("current_life", 0)) >= get_effective_max_life(player)
 	var energy_full := int(player.get("current_energy", 0)) >= int(player.get("energy", 0))
 	if life_full and energy_full:
 		return REST_BLOCKED_FULL
@@ -742,7 +742,7 @@ static func resolve_quest(player: Dictionary, location: Dictionary, quest_roll: 
 	}
 
 static func restore_status_after_alive_exit(player: Dictionary) -> void:
-	player["current_life"] = _get_effective_max_life(player)
+	player["current_life"] = get_effective_max_life(player)
 	player["current_energy"] = int(player.get("energy", 0))
 	player["current_mana"] = int(player.get("mana", 0))
 	player["current_armor"] = int(player.get("armor", 0))
@@ -759,7 +759,7 @@ static func restore_status(player: Dictionary) -> void:
 ## current (already reduced) maximum life, rounded up, at least 1. Integer maths, so e.g. 30 max
 ## life costs exactly 3 (the old float maths turned 30 x 0.10 into 3.0000000000000004 and 4).
 static func get_death_life_penalty(player: Dictionary) -> int:
-	var current_max_life: int = _get_effective_max_life(player)
+	var current_max_life: int = get_effective_max_life(player)
 	var rounded_up_penalty: int = (current_max_life * DEATH_MAX_LIFE_PENALTY_PERCENT + 99) / 100
 	return maxi(1, rounded_up_penalty)
 
@@ -767,7 +767,7 @@ static func get_death_life_penalty(player: Dictionary) -> int:
 ## get_death_life_penalty() until the next level up (or the save is deleted when it reaches 0).
 static func apply_death_sequel(player: Dictionary) -> Dictionary:
 	discard_dungeon_experience(player)
-	var current_max_life: int = _get_effective_max_life(player)
+	var current_max_life: int = get_effective_max_life(player)
 	var sequel_amount: int = get_death_life_penalty(player)
 	var reduced_life: int = current_max_life - sequel_amount
 	player["life_sequel_active"] = true
@@ -781,8 +781,17 @@ static func apply_death_sequel(player: Dictionary) -> Dictionary:
 	player["current_mana"] = int(player.get("mana", 0))
 	return {"save_deleted": false, "sequel_amount": sequel_amount, "message_key": "COMBAT_DEATH_SEQUEL"}
 
-static func _get_effective_max_life(player: Dictionary) -> int:
-	return maxi(0, int(player.get("life", 0)) - int(player.get("life_sequel_penalty", 0)))
+## Maximum life the player really has right now: the trained `life` stat minus the death penalty
+## (`life_sequel_penalty`), which lasts until the next level up (DNG-35). Every heal is capped
+## here, and the UI shows it as the maximum of the life bar and uses it for the low-life warning
+## (DNG-46). The raw `life` stat is still the trained value (Level Up rows, save data).
+static func get_effective_max_life(player: Dictionary) -> int:
+	return maxi(0, int(player.get("life", 0)) - get_life_penalty(player))
+
+## Maximum life currently lost to deaths, until the next level up; 0 when no penalty is active.
+## The UI shows it as the "(max −N until level up)" hint beside the life bar (DNG-46).
+static func get_life_penalty(player: Dictionary) -> int:
+	return maxi(0, int(player.get("life_sequel_penalty", 0)))
 
 static func _roll_twenty(value: float) -> int:
 	if value >= 0.0:
@@ -826,7 +835,7 @@ static func _restore_energy(player: Dictionary, percent: int) -> void:
 	player["current_energy"] = mini(restored, maximum)
 
 static func _restore_life(player: Dictionary, percent: int) -> void:
-	var maximum := _get_effective_max_life(player)
+	var maximum := get_effective_max_life(player)
 	var restored := int(player.get("current_life", 0)) + roundi(float(maximum * percent) / 100.0)
 	player["current_life"] = mini(restored, maximum)
 
