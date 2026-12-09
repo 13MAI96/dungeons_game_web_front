@@ -5,6 +5,10 @@ const ENERGY_ATTACK_COST := 1
 const ENERGY_QUEST_COST := 1
 const ENERGY_RETREAT_COST := 1
 const REST_MANA_COST := 5
+## Level XP bonus per monster in the dungeon, added to the run XP when the dungeon is completed
+## (passed to commit_dungeon_experience() as its completion bonus). The completion dialog and the
+## tutorial explain it (DNG-52).
+const DUNGEON_COMPLETION_XP_PER_MONSTER := 1
 ## Run XP a successful treasure grants (was 5): about two monster kills, so it is worth the
 ## 45 % trap risk (DNG-32). Flat, like monster XP: a level-scaled reward was measured and nearly
 ## doubled XP per run from level 10 (see docs/balance-tuning-2026-12-01.md).
@@ -993,10 +997,17 @@ static func _apply_stat_increase(player: Dictionary, stat_name: String, increase
 	if not in_dungeon:
 		player["current_%s" % stat_name] = int(player.get("current_%s" % stat_name, player.get(stat_name, 0))) + increase
 
+## Ends the death penalty on a level up: maximum life is back to the trained `life` stat, and
+## current life rises by the maximum life just regained (capped at the new maximum), so a hero
+## at 18/18 with a 2 point penalty reads 20/20 afterwards instead of 18/20 (DNG-53 g).
 static func _clear_life_sequel(player: Dictionary) -> void:
 	if bool(player.get("life_sequel_active", false)):
+		var restored_max_life := get_life_penalty(player)
 		player["life_sequel_active"] = false
 		player["life_sequel_penalty"] = 0
+		var current_life := int(player.get("current_life", 0))
+		var raised_life := mini(current_life + restored_max_life, get_effective_max_life(player))
+		player["current_life"] = maxi(current_life, raised_life)  # never lowers life
 
 static func _class_requirement_is_satisfied(player: Dictionary, ability: Dictionary) -> bool:
 	if not ability.has("class_requirements") or not ability["class_requirements"] is Array:

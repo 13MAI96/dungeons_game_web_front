@@ -10,6 +10,24 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
+## 2026-12-09 — Mobile: QA fixes, abandon counts as a death, class choice UI (DNG-47 to DNG-54)
+### Changes
+- Abandoning an expedition (Back on the map) now counts as a death (DNG-54, owner decision): lose the run XP, lose 10 % max life until level up, save deleted on the last life. One death path (`main._begin_death_exit`). The abandon dialog states the cost (or that the hero would be lost); the tutorial retreat page mentions it. Closing the app mid-dungeon still saves and resumes.
+- With a death penalty active, the dungeon map shows at full size as soon as you enter or load a dungeon (DNG-47; the map refits after the HUD layout settles).
+- The fight screen fits the phone with the penalty hint, four attacks and a long monster name: the name shrinks to one line and "Nv. 25" never splits; fight stat rows a little closer; attack cost lines tighten or shrink instead of being cut (DNG-48).
+- Fight log: lines wrap to two lines instead of "…", and say who attacked ("Your Strike: 3 damage to Rat" / "Rat's Bite: 2 damage to you"; "Tu Golpe…" / "Mordida de Rata: te hizo…") with a colour per side; Spanish hit tag "Impacto" ends "Golpe Golpe" (DNG-49). The log reserves one spare line for a wrapped entry (oldest entries hide when more wrap) so the fight screen still fits.
+- Level Up (Progresión): dragging anywhere on the list scrolls it; the class choice is at the top with a highlighted title; life reads like the hub ("18/18" + penalty hint) (DNG-50).
+- Class choice: each class shows what it does (attack it unlocks, growth per point, free bonus every 2 levels, from the data files), asks "¿Elegir Mago?" before choosing (permanent), confirms "¡Clase elegida!", and the hub shows "Nivel 10 · Mago" (DNG-51).
+- Wording (DNG-52): "Te queda 1 de vida/energía."; missing full stops; "Can't reach that room" / "No podés llegar a esa sala"; hub back dialog "Back to the main menu?"; language buttons always "English" / "Español"; Rest result omits zero parts; Collect Treasure shows "· 1 energy"; dungeon-complete result explains run XP + completion bonus (1 per monster, `CombatRules.DUNGEON_COMPLETION_XP_PER_MONSTER`), also in the tutorial and help.
+- UX gaps (DNG-53): tap-to-walk passes over the entrance unless it is the target; Explore asks to spend unspent points first; after fleeing a hint says "Tap your room to fight again" / "Tocá tu sala…" (and that works); tutorial has a Previous button and a fixed card height (Skip only on page 1); the hub warns on the last life; wide stat numbers shrink instead of squeezing the hub; a level up that clears the penalty also refills the regained life.
+- `_show_confirmation()` takes an `options` dictionary (text_args, message_args, cancel_key, cancel_action).
+- New tests: verify_map_entry_size, verify_fight_layout_fits, verify_wording_polish, verify_level_up_scroll, verify_class_choice_ui, verify_abandon_as_death, verify_ux_gaps; several existing tests updated. OpenSpec changes: penalty-layout-fixes, wording-polish, class-choice-ui, abandon-as-death, ux-gaps-dng-53.
+### Issues
+- Class passives (Mana Shell, Shield Wall, Quick Hands) exist in the data but have no effect in code, so Knight and Thief differ only in stat growth; not described in the class cards.
+- The worst-case fight screen fits with a small margin; very long future monster names or texts may need another look.
+- S23 retest passed all 8 tickets; minor leftovers: treasure and dungeon-complete lines without full stops, a dark background behind the "Vida baja" dialog after resuming at 1 life, the Level Up penalty hint touching the scrollbar, the level-25 map not using the full height, the abandon dialog naming the added penalty rather than the new total.
+- OpenSpec changes not validated/archived (CLI missing, DNG-24).
+
 ## 2026-12-08 — Mobile: life display uses the reduced maximum after a death (`addc28a`, DNG-46)
 ### Changes
 - After a death the maximum life is `life − life_sequel_penalty` until the next level up (DNG-35), but the life bars showed current / raw `life`: a fully healed hero read "6/10" and a sanctuary that "fully restored" left the bar at 60 %. The hub, exploration and fight-panel life bars now use `CombatRules.get_effective_max_life()` (made public, was `_get_effective_max_life`): the same hero reads "6/6" with a full track. Monster bars unchanged.

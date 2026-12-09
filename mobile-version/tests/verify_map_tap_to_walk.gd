@@ -2,7 +2,8 @@ extends SceneTree
 ## Verifies tap-to-walk on the map (DNG-33): a real tap on a far or diagonal reachable cell walks
 ## there step by step, each step a normal move (energy, save); a paced walk shows its steps one
 ## at a time and any other move cancels it; the walk stops on an event (sanctuary message,
-## treasure, run-safety warning, entrance); a tap on a seen wall or on a cell with no known path
+## treasure, run-safety warning) but passes through the green entrance unless the entrance is
+## the target (DNG-53 a); a tap on a seen wall or on a cell with no known path
 ## only shows a short message on the feedback line (English and Spanish); an unseen cell next to
 ## the known area can still be the target; taps during the input cooldown are ignored; seen
 ## walls are drawn clearly unlike unexplored cells, and the map keeps its cell size on the S23.
@@ -41,11 +42,12 @@ func _init() -> void:
 		_check_walk_stops_on_sanctuary,
 		_check_walk_stops_on_treasure,
 		_check_walk_stops_on_warning,
-		_check_walk_stops_on_entrance,
+		_check_walk_passes_through_entrance,
+		_check_walk_to_entrance_stops_there,
 		_check_wall_tap_shows_feedback.bind("en", "That's a wall"),
 		_check_wall_tap_shows_feedback.bind("es", "Eso es una pared"),
-		_check_unreachable_tap_shows_feedback.bind("en", "Can't reach that square"),
-		_check_unreachable_tap_shows_feedback.bind("es", "No podés llegar a ese casillero"),
+		_check_unreachable_tap_shows_feedback.bind("en", "Can't reach that room"),
+		_check_unreachable_tap_shows_feedback.bind("es", "No podés llegar a esa sala"),
 		_check_unseen_cell_next_to_known_area,
 		_check_unseen_wall_target_stops_next_to_it,
 		_check_cooldown_swallows_far_tap,
@@ -284,16 +286,28 @@ func _check_walk_stops_on_warning() -> bool:
 		return _fail("The walk should stop on the step that warns (at %s, warning %s, walking %s)." % [position, warning_shown, walking])
 	return true
 
-## A walk that passes over the entrance stops there, where Retreat is possible.
-func _check_walk_stops_on_entrance() -> bool:
+## A walk whose target lies beyond the entrance passes over it without stopping (DNG-53 a):
+## before, it stopped silently on the green entrance.
+func _check_walk_passes_through_entrance() -> bool:
 	# 2x2: from the bottom-left the only way to the top-right passes over the entrance (1,1).
 	var main: Control = await _main_in_dungeon(2, 2, [1, 2], {"2,2": WALL})
 	await _tap_cell(main, 2, 1)
 	var position := _position(main)
+	var walking: bool = main.is_map_walk_active()
+	_free_main(main)
+	if position != [2, 1] or walking:
+		return _fail("The walk should pass through the entrance to the target (at %s, walking %s)." % [position, walking])
+	return true
+
+## A walk whose target is the entrance ends there, where Retreat is possible.
+func _check_walk_to_entrance_stops_there() -> bool:
+	var main: Control = await _main_in_dungeon(3, 1, [3, 1])
+	await _tap_cell(main, 1, 1)
+	var position := _position(main)
 	var retreat_enabled: bool = not main.retreat_button.disabled
 	_free_main(main)
 	if position != [1, 1] or not retreat_enabled:
-		return _fail("The walk should stop on the entrance (at %s, Retreat enabled %s)." % [position, retreat_enabled])
+		return _fail("A walk to the entrance should end on it (at %s, Retreat enabled %s)." % [position, retreat_enabled])
 	return true
 
 # --- taps that cannot walk ----------------------------------------------------------------
@@ -320,7 +334,7 @@ func _check_wall_tap_shows_feedback(locale: String, expected: String) -> bool:
 	return true
 
 ## A tap on a seen floor cell walled in on every side, and on an unseen cell far from the known
-## area, shows "Can't reach that square" in `locale` and neither moves nor spends energy.
+## area, shows "Can't reach that room" in `locale` and neither moves nor spends energy.
 func _check_unreachable_tap_shows_feedback(locale: String, expected: String) -> bool:
 	_reset_files(locale)
 	# (4,4) is seen floor enclosed by walls; (1,5) is unseen and next to unseen cells only.

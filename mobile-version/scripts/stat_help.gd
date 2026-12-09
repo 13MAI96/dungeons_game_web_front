@@ -82,6 +82,9 @@ static func _get_description_arguments(stat_key: String) -> Array:
 			return [str(CombatRules.STRENGTH_DAMAGE_BASELINE)]
 		"experience":
 			return [str(CombatRules.LEVEL_UP_POINTS)]
+		"monsters_left":
+			# Level XP bonus per monster when the dungeon is completed (DNG-52).
+			return [str(CombatRules.DUNGEON_COMPLETION_XP_PER_MONSTER)]
 	return []
 
 ## Makes `target` (a stat bar row) open this popup for `stat_key` when tapped; `icon_color` tints

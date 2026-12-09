@@ -256,6 +256,9 @@ func _check_back_navigation() -> bool:
 		return _fail("quit_on_go_back should be disabled so back is handled in-game.")
 	return true
 
+## Back on the map offers to abandon; abandoning now ends the run like a death (DNG-54): the run
+## XP is lost, the death penalty applies, the result shows and no active run stays saved.
+## tests/verify_abandon_as_death.gd covers the penalty, the last life and the dialog texts.
 func _check_abandon_expedition() -> bool:
 	var main := _new_main()
 	await process_frame
@@ -265,20 +268,22 @@ func _check_abandon_expedition() -> bool:
 	_corridor_dungeon(main)
 	main.player_state["dungeon_experience"] = 6
 	main.player_state["current_life"] = 3
+	var expected_penalty := CombatRules.get_death_life_penalty(main.player_state)
 	main.handle_back()
 	if not main.action_confirmation.visible or main.confirmation_title.text != main.tr("CONFIRM_ABANDON_TITLE"):
 		_free_main(main)
 		return _fail("Back during exploration should offer to abandon the expedition.")
 	main._confirm_pending_action()
+	main._finish_depleted_dungeon_exit()  # the death notification over the map ends the run
 	var ok: bool = main.new_game_view.visible and main.game_result_modal.visible \
 		and int(main.player_state["current_experience"]) == 10 \
 		and int(main.player_state["dungeon_experience"]) == 0 \
 		and not bool(main.player_state["in_dungeon"]) \
-		and int(main.player_state["current_life"]) == int(main.player_state["life"])
+		and CombatRules.get_life_penalty(main.player_state) == expected_penalty
 	_free_main(main)
 	var saved := SaveGame.load_player(CombatRules.create_default_player(), TEST_SAVE_PATH)
 	if not ok or not (saved.get("run", {}) as Dictionary).is_empty():
-		return _fail("Abandoning should discard run experience, restore status, show the result and leave no active run saved.")
+		return _fail("Abandoning should count as a death: run XP lost, death penalty applied, result shown, no active run saved.")
 	return true
 
 func _check_unreadable_save_protected() -> bool:

@@ -488,11 +488,11 @@ func _check_no_warning_after_run_ends() -> bool:
 ## languages; every new key has a Spanish translation.
 func _check_wording() -> bool:
 	TranslationServer.set_locale("en")
-	var english := TranslationServer.translate("LOW_ENERGY_MESSAGE") % ["5", "20"]
+	var english := TranslationServer.translate("LOW_ENERGY_MESSAGE") % "20"
 	TranslationServer.set_locale("es")
-	var spanish := TranslationServer.translate("LOW_ENERGY_MESSAGE") % ["5", "20"]
+	var spanish := TranslationServer.translate("LOW_ENERGY_MESSAGE") % "20"
 	var missing: Array[String] = []
-	for key: String in ["LOW_LIFE_TITLE", "LOW_LIFE_MESSAGE", "LOW_LIFE_MESSAGE_NO_EXPERIENCE", "LOW_LIFE_ADVICE_REST", "LOW_LIFE_ADVICE_NO_REST", "TURN_BACK_TITLE", "TURN_BACK_MESSAGE", "TURN_BACK_MESSAGE_NO_EXPERIENCE", "EXPLORE_RETURN_COST", "EXPLORE_RETURN_COST_ONE_STEP"]:
+	for key: String in ["LOW_LIFE_TITLE", "LOW_LIFE_LEFT", "LOW_LIFE_LEFT_ONE", "LOW_LIFE_MESSAGE", "LOW_LIFE_MESSAGE_NO_EXPERIENCE", "LOW_LIFE_ADVICE_REST", "LOW_LIFE_ADVICE_NO_REST", "TURN_BACK_TITLE", "TURN_BACK_MESSAGE", "TURN_BACK_MESSAGE_NO_EXPERIENCE", "EXPLORE_RETURN_COST", "EXPLORE_RETURN_COST_ONE_STEP"]:
 		if TranslationServer.translate(key) == key:
 			missing.append(key)
 	TranslationServer.set_locale("en")

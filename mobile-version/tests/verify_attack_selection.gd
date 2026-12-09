@@ -300,8 +300,8 @@ func _check_unaffordable_attack_shows_reason() -> bool:
 	return true
 
 ## Tapping Aimed Strike, then Heavy Attack, spends each one's cost and deals each one's damage;
-## the fight log names the attack used, on a hit ("Aimed Strike: 2 damage to Rat", DNG-40) and
-## when blocked ("Aimed Strike: stopped by Rat's armor").
+## the fight log names the attack used, on a hit ("Your Aimed Strike: 2 damage to Rat", DNG-40,
+## DNG-49) and when blocked ("Your Aimed Strike: bounced off Rat's armor").
 func _check_tapped_attack_is_used() -> bool:
 	var main := _new_main()
 	await process_frame
@@ -325,9 +325,9 @@ func _check_tapped_attack_is_used() -> bool:
 		})
 	_free_main(main)
 	var expected := [
-		{"damage": 2, "energy": 1, "mana": 0, "log": "Aimed Strike: 2 damage to Rat"},
-		{"damage": 4, "energy": 2, "mana": 0, "log": "Heavy Attack: 4 damage to Rat"},
-		{"damage": 0, "energy": 1, "mana": 0, "log": "Aimed Strike: stopped by Rat's armor"},
+		{"damage": 2, "energy": 1, "mana": 0, "log": "Your Aimed Strike: 2 damage to Rat"},
+		{"damage": 4, "energy": 2, "mana": 0, "log": "Your Heavy Attack: 4 damage to Rat"},
+		{"damage": 0, "energy": 1, "mana": 0, "log": "Your Aimed Strike: bounced off Rat's armor"},
 	]
 	for index in expected.size():
 		var wanted: Dictionary = expected[index]

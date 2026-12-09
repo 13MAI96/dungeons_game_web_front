@@ -219,6 +219,10 @@ func _stuck(totals: Dictionary, reason: String) -> String:
 	return "stuck"
 
 func _classify(title: String, message: String) -> String:
+	# Abandoning ends like a death (DNG-54, same Defeat / Game over title): its result starts
+	# with the abandon line, so it is told apart from a real death first.
+	if message.begins_with(main.tr("RESULT_ABANDONED_MESSAGE")):
+		return "abandoned"
 	if title == main.tr("RESULT_COMPLETED_TITLE"):
 		return "completed"
 	if title == main.tr("RESULT_DEFEAT_TITLE") or title == main.tr("RESULT_GAME_OVER_TITLE"):
@@ -226,8 +230,6 @@ func _classify(title: String, message: String) -> String:
 	# The retreat result starts with this line, then the experience summary (DNG-17).
 	if message.begins_with(main.tr("RESULT_RETREATED_MESSAGE")):
 		return "retreated"
-	if message == main.tr("RESULT_ABANDONED_MESSAGE"):
-		return "abandoned"
 	return "energy_out"
 
 ## One fight round: flees when badly hurt (see effective_life_ratio()) or when no attack can be

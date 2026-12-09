@@ -224,7 +224,8 @@ func _check_hint_spanish() -> bool:
 		return _fail("The Spanish penalty hint should read \"%s\", got \"%s\"." % [expected, hint])
 	return true
 
-## A level up clears the penalty: the hint disappears and the bar shows the raw maximum again.
+## A level up clears the penalty: the hint disappears, the bar shows the raw maximum again and
+## current life rises by the life regained (DNG-53 g), so a healed hero reads "10/10".
 func _check_hint_gone_after_level_up() -> bool:
 	var main: Control = await _main_with_penalty(_grid(3), PENALTY, RAW_MAX_LIFE - PENALTY)
 	var hint_before := _hint_text(main.stats_column)
@@ -238,7 +239,7 @@ func _check_hint_gone_after_level_up() -> bool:
 		return _fail("The hint should be shown before the level up.")
 	if hint_after != "":
 		return _fail("The hint should disappear after a level up, got \"%s\"." % hint_after)
-	var expected := "%d/%d" % [RAW_MAX_LIFE - PENALTY, RAW_MAX_LIFE]
+	var expected := "%d/%d" % [RAW_MAX_LIFE, RAW_MAX_LIFE]
 	if value_after != expected:
-		return _fail("After a level up the life bar should use the raw maximum (\"%s\"), got \"%s\"." % [expected, value_after])
+		return _fail("After a level up the life bar should use the raw maximum and refill the regained life (\"%s\"), got \"%s\"." % [expected, value_after])
 	return true

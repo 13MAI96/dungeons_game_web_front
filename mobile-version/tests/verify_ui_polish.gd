@@ -6,7 +6,9 @@ extends SceneTree
 ##   saved run, adds no height to the HUD (the map cells keep their size), and a tap on it opens
 ##   the help that explains how a dungeon is completed. The tutorial's first page mentions it.
 ## - DNG-36a: the fight log has a fixed height. With 0 to 4 of the longest Spanish entries, the
-##   encounter layout (monster name, portraits, Fight and Flee) does not move by a pixel.
+##   encounter layout (monster name, portraits, Fight and Flee) does not move by a pixel. Since
+##   DNG-49 long entries wrap to a second line instead of ending in an ellipsis: every shown entry
+##   is complete, the newest one is always shown, and the shown rows fit in the fixed height.
 ## - DNG-36b: the hub hides the Coming Soon actions (Challenge Dungeon, Shop).
 ## - DNG-36c: the Rest reason is a caption inside the disabled Rest button, under its label; it
 ##   fits there, the button and the map keep their size, the Retreat caption keeps its full row,
@@ -364,14 +366,15 @@ func _encounter_rects(main: Control) -> Dictionary:
 	return rects
 
 ## In Spanish, with the longest monster name and the longest log lines, adding 0, 1, 2, 3 and 4
-## entries never moves the encounter layout; every entry is one fixed-height line, the log keeps
-## its fixed height, and the monster name stays fully on screen. Checked on both phones.
+## entries never moves the encounter layout; the log keeps its fixed height, the monster name
+## stays fully on screen, and every shown entry is complete (wrapped, never cut, DNG-49) and as
+## tall as its lines. Checked on both phones.
 func _check_fight_layout_does_not_move() -> bool:
 	_reset_files("es")
 	var original_size := get_root().size
 	var data_monster := _longest_spanish_monster()
 	var failure := ""
-	var trimmed_somewhere := false
+	var wrapped_somewhere := false
 	for screen_size: Vector2i in SCREEN_SIZES:
 		get_root().size = screen_size
 		await process_frame
@@ -401,12 +404,10 @@ func _check_fight_layout_does_not_move() -> bool:
 				failure = "%s the log should be %d px tall, got %.1f." % [where, FightLog.LOG_HEIGHT, main.fight_log.size.y]
 			if failure == "" and not viewport_rect.encloses(main.monster_name.get_global_rect()):
 				failure = "%s the monster name should be fully on screen." % where
-			for row: Node in main.fight_log.get_children():
-				var sentence := row.get_node("Text") as Label
-				if failure == "" and (not is_equal_approx((row as Control).size.y, FightLog.ROW_HEIGHT) or sentence.get_line_count() != 1):
-					failure = "%s every entry should be one %d px line (\"%s\")." % [where, FightLog.ROW_HEIGHT, sentence.text]
-				if _text_width(sentence) > sentence.size.x:
-					trimmed_somewhere = true
+			if failure == "":
+				var fit: Dictionary = _fight_log_rows_problem(main.fight_log, where)
+				failure = fit["failure"]
+				wrapped_somewhere = wrapped_somewhere or bool(fit["wrapped"])
 			if failure != "":
 				break
 		_free_main(main)
@@ -418,9 +419,34 @@ func _check_fight_layout_does_not_move() -> bool:
 	TranslationServer.set_locale("en")
 	if failure != "":
 		return _fail(failure)
-	if not trimmed_somewhere:
-		return _fail("The test entries should include one longer than its line, so trimming is exercised.")
+	if not wrapped_somewhere:
+		return _fail("The test entries should include one longer than its line, so wrapping is exercised.")
 	return true
+
+## Checks the rows of `fight_log` (DNG-49): the newest entry is shown; every shown entry shows all
+## of its text (no ellipsis, every wrapped line visible, at most MAX_LINES_PER_ENTRY lines) and its
+## row is as tall as its lines; the shown rows fit in LOG_HEIGHT. Returns {"failure": "" or why,
+## "wrapped": true when some shown entry took more than one line}.
+func _fight_log_rows_problem(fight_log: Control, where: String) -> Dictionary:
+	var rows := fight_log.get_children()
+	var used_height := 0.0
+	var wrapped := false
+	if not rows.is_empty() and not (rows[-1] as Control).visible:
+		return {"failure": "%s the newest log entry should always be shown." % where, "wrapped": false}
+	for row: Control in rows:
+		if not row.visible:
+			continue
+		var sentence := row.get_node("Text") as Label
+		var lines := sentence.get_line_count()
+		if sentence.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING or sentence.get_visible_line_count() < lines:
+			return {"failure": "%s the entry \"%s\" should be shown in full, not cut." % [where, sentence.text], "wrapped": wrapped}
+		if lines > FightLog.MAX_LINES_PER_ENTRY or not is_equal_approx(row.size.y, FightLog.ROW_HEIGHT * lines):
+			return {"failure": "%s the entry \"%s\" should be %d line(s) of %d px, got %.1f px." % [where, sentence.text, lines, FightLog.ROW_HEIGHT, row.size.y], "wrapped": wrapped}
+		wrapped = wrapped or lines > 1
+		used_height += row.size.y
+	if used_height > FightLog.LOG_HEIGHT + 0.5:
+		return {"failure": "%s the shown entries (%.1f px) should fit in the log (%d px)." % [where, used_height, FightLog.LOG_HEIGHT], "wrapped": wrapped}
+	return {"failure": "", "wrapped": wrapped}
 
 # --- DNG-36b: hub without Coming Soon actions ---------------------------------------------
 

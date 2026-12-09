@@ -20,7 +20,7 @@ msgid "SETTINGS_LANGUAGE"
 msgstr "Idioma"
 
 msgid "SETTINGS_ENGLISH"
-msgstr "Inglés"
+msgstr "English"
 
 msgid "SETTINGS_SPANISH"
 msgstr "Español"
@@ -38,7 +38,7 @@ msgid "CONFIRM_NEW_GAME_MESSAGE"
 msgstr "La partida guardada actual será reemplazada. Esta acción no se puede deshacer."
 
 msgid "CONFIRM_EXIT_TITLE"
-msgstr "¿Salir de la partida?"
+msgstr "¿Volver al menú principal?"
 
 msgid "CONFIRM_EXIT_MESSAGE"
 msgstr "Tu progreso está guardado. Podés seguir más tarde con Cargar Partida."
@@ -118,9 +118,6 @@ msgstr "Descansar"
 msgid "EXPLORE_REST_WITH_COST"
 msgstr "Descansar · %s maná"
 
-msgid "EXPLORE_REST_RESULT"
-msgstr "+{life} de vida, +{energy} de energía, −{mana} de maná"
-
 msgid "EXPLORE_REST_NEEDS_MANA"
 msgstr "Necesitás %s de maná"
 
@@ -129,9 +126,6 @@ msgstr "Vida y energía llenas"
 
 msgid "EXPLORE_RETREAT"
 msgstr "Retirada"
-
-msgid "EXPLORE_COLLECT_TREASURE"
-msgstr "Recolectar Tesoro"
 
 msgid "ENCOUNTER_PLAYER"
 msgstr "Jugador"
@@ -210,10 +204,10 @@ msgid "EXPLORE_RETREAT_SUCCESS"
 msgstr "Te retiraste"
 
 msgid "EXPLORE_RETREAT_DEPLETED"
-msgstr "Te quedaste sin energía"
+msgstr "Te quedaste sin energía."
 
 msgid "DUNGEON_COMPLETED_REWARDS"
-msgstr "Mazmorra completa: +%s de XP de nivel, +%s de reputación"
+msgstr "Mazmorra completa: +{total} de XP de nivel, +{reputation} de reputación"
 
 msgid "COMBAT_DEATH_SEQUEL"
 msgstr "Perdiste {penalty} de vida máxima hasta que subas de nivel."
@@ -243,10 +237,10 @@ msgid "LEVEL_PROGRESSION_PENDING"
 msgstr "Puntos de progresión pendientes"
 
 msgid "DUNGEON_ENERGY_DEPLETED"
-msgstr "Te quedaste sin energía"
+msgstr "Te quedaste sin energía."
 
 msgid "DUNGEON_LIFE_DEPLETED"
-msgstr "Perdiste toda la vida"
+msgstr "Perdiste toda la vida."
 
 msgid "ENCOUNTER_MONSTER_INFO"
 msgstr "i"
@@ -282,10 +276,10 @@ msgid "CONFIRM_ABANDON_TITLE"
 msgstr "¿Abandonar la expedición?"
 
 msgid "CONFIRM_ABANDON_MESSAGE"
-msgstr "Vas a perder la XP de expedición ganada en esta mazmorra. Tu vida, energía y maná se van a restaurar."
+msgstr "Abandonar cuenta como una muerte: perdés tu XP de expedición ({experience}) y {penalty} de vida máxima hasta subir de nivel."
 
 msgid "RESULT_ABANDONED_MESSAGE"
-msgstr "Abandonaste la expedición. Se perdió tu XP de expedición."
+msgstr "Abandonaste la expedición: cuenta como una muerte."
 
 msgid "ENCOUNTER_CANNOT_AFFORD_ATTACK"
 msgstr "No tenés suficiente energía o maná para atacar. Todavía podés huir."
@@ -297,19 +291,19 @@ msgid "LOW_ENERGY_TITLE"
 msgstr "Energía baja"
 
 msgid "LOW_ENERGY_MESSAGE"
-msgstr "Te quedan %s de energía. Cada paso y cada ronda de combate gastan energía. Si llega a 0, la expedición termina y perdés toda tu XP de expedición (ahora %s). Volvé a la entrada verde y usá Retirada para sumarla a tu XP de nivel."
+msgstr "Cada paso y cada ronda de combate gastan energía. Si llega a 0, la expedición termina y perdés toda tu XP de expedición (ahora %s). Volvé a la entrada verde y usá Retirada para sumarla a tu XP de nivel."
 
 msgid "LOW_ENERGY_MESSAGE_NO_EXPERIENCE"
-msgstr "Te quedan %s de energía. Cada paso y cada ronda de combate gastan energía. Si llega a 0, la expedición termina y perdés toda la XP de expedición que ganes. Volvé a la entrada verde y usá Retirada para salir a salvo."
+msgstr "Cada paso y cada ronda de combate gastan energía. Si llega a 0, la expedición termina y perdés toda la XP de expedición que ganes. Volvé a la entrada verde y usá Retirada para salir a salvo."
 
 msgid "LOW_LIFE_TITLE"
 msgstr "Vida baja"
 
 msgid "LOW_LIFE_MESSAGE"
-msgstr "Te quedan {life} de vida. Si llega a 0, la expedición termina, perdés toda tu XP de expedición (ahora {experience}) y {penalty} de vida máxima hasta que subas de nivel."
+msgstr "Si llega a 0, la expedición termina, perdés toda tu XP de expedición (ahora {experience}) y {penalty} de vida máxima hasta que subas de nivel."
 
 msgid "LOW_LIFE_MESSAGE_NO_EXPERIENCE"
-msgstr "Te quedan {life} de vida. Si llega a 0, la expedición termina, perdés toda la XP de expedición que ganes y {penalty} de vida máxima hasta que subas de nivel."
+msgstr "Si llega a 0, la expedición termina, perdés toda la XP de expedición que ganes y {penalty} de vida máxima hasta que subas de nivel."
 
 msgid "LOW_LIFE_ADVICE_REST"
 msgstr "Descansá, buscá un santuario (sala azul) o volvé a la entrada verde y usá Retirada."
@@ -517,13 +511,13 @@ msgid "TUTORIAL_EXPERIENCE_TITLE"
 msgstr "XP de expedición"
 
 msgid "TUTORIAL_EXPERIENCE_BODY"
-msgstr "La experiencia que ganás en una mazmorra es tu XP de expedición (barra XP expedición) y es provisoria. Cuando completás la mazmorra o usás Retirada, se suma a tu XP de nivel, que llena tu barra de nivel. La perdés si te quedás sin energía o sin vida."
+msgstr "La experiencia que ganás en una mazmorra es tu XP de expedición (barra XP expedición) y es provisoria. Cuando completás la mazmorra o usás Retirada, se suma a tu XP de nivel, que llena tu barra de nivel. Completar la mazmorra además te da una bonificación de %s de XP de nivel por cada monstruo. Perdés tu XP de expedición si te quedás sin energía o sin vida."
 
 msgid "TUTORIAL_RETREAT_TITLE"
 msgstr "Retirada"
 
 msgid "TUTORIAL_RETREAT_BODY"
-msgstr "La Retirada solo funciona en la entrada verde. Cuesta %s de energía, termina la expedición a salvo y suma tu XP de expedición a tu XP de nivel. Guardá energía suficiente para volver."
+msgstr "La Retirada solo funciona en la entrada verde. Cuesta %s de energía, termina la expedición a salvo y suma tu XP de expedición a tu XP de nivel. Guardá energía suficiente para volver. Abandonar en otro lugar (botón Atrás) cuenta como una muerte."
 
 msgid "TUTORIAL_REST_TITLE"
 msgstr "Descansar"
@@ -598,7 +592,7 @@ msgid "HUD_MONSTERS_LEFT_HELP_TITLE"
 msgstr "Monstruos restantes"
 
 msgid "HUD_MONSTERS_LEFT_HELP"
-msgstr "La mazmorra se completa cuando derrotás a todos sus monstruos. Este contador muestra cuántos quedan con vida. Al completarla, tu XP de expedición se suma a tu XP de nivel."
+msgstr "La mazmorra se completa cuando derrotás a todos sus monstruos. Este contador muestra cuántos quedan con vida. Al completarla, tu XP de expedición se suma a tu XP de nivel, más una bonificación de %s de XP de nivel por monstruo."
 
 msgid "LEVEL_ALLOCATION_GUIDE_TITLE"
 msgstr "Qué hace cada atributo"
@@ -607,7 +601,7 @@ msgid "LEVEL_ALLOCATION_GUIDE_GROWTH"
 msgstr "+%s por punto"
 
 msgid "COMBAT_OUTCOME_HIT"
-msgstr "Golpe"
+msgstr "Impacto"
 
 msgid "COMBAT_OUTCOME_CRITICAL"
 msgstr "¡Crítico!"
@@ -622,28 +616,28 @@ msgid "COMBAT_OUTCOME_FLEE_FAILED"
 msgstr "Sin escape"
 
 msgid "COMBAT_LOG_PLAYER_HIT"
-msgstr "{attack}: {damage} de daño a {monster}"
+msgstr "Tu {attack}: {damage} de daño a {monster}"
 
 msgid "COMBAT_LOG_PLAYER_CRITICAL"
-msgstr "{attack}: {damage} de daño crítico a {monster}"
+msgstr "Tu {attack}: {damage} de daño crítico a {monster}"
 
 msgid "COMBAT_LOG_PLAYER_DODGED"
-msgstr "{attack}: {monster} esquivó tu ataque"
+msgstr "Tu {attack}: {monster} esquivó el ataque"
 
 msgid "COMBAT_LOG_PLAYER_BLOCKED"
-msgstr "{attack}: la armadura de {monster} frenó tu ataque"
+msgstr "Tu {attack}: rebotó en la armadura de {monster}"
 
 msgid "COMBAT_LOG_MONSTER_HIT"
-msgstr "{attack}: {damage} de daño de {monster}"
+msgstr "{attack} de {monster}: te hizo {damage} de daño"
 
 msgid "COMBAT_LOG_MONSTER_CRITICAL"
-msgstr "{attack}: {damage} de daño crítico de {monster}"
+msgstr "{attack} de {monster}: te hizo {damage} de daño crítico"
 
 msgid "COMBAT_LOG_MONSTER_DODGED"
-msgstr "{attack}: esquivaste el ataque de {monster}"
+msgstr "{attack} de {monster}: esquivaste el ataque"
 
 msgid "COMBAT_LOG_MONSTER_BLOCKED"
-msgstr "{attack}: tu armadura frenó el ataque de {monster}"
+msgstr "{attack} de {monster}: rebotó en tu armadura"
 
 msgid "COMBAT_LOG_FLEE_FAILED"
 msgstr "Intentaste huir, pero {monster} te cerró el paso"
@@ -669,7 +663,7 @@ msgid "MAP_TAP_WALL"
 msgstr "Eso es una pared"
 
 msgid "MAP_TAP_UNREACHABLE"
-msgstr "No podés llegar a ese casillero"
+msgstr "No podés llegar a esa sala"
 
 msgid "ENCOUNTER_ATTACK_PIERCING"
 msgstr "−%s armadura"
@@ -677,4 +671,110 @@ msgstr "−%s armadura"
 # Low-life warning when the next death deletes the save (DNG-38)
 
 msgid "LOW_LIFE_MESSAGE_LAST_LIFE"
-msgstr "Te quedan {life} de vida. Si morís ahora, este héroe se pierde y la partida se borra: tu vida máxima llegaría a 0."
+msgstr "Si morís ahora, este héroe se pierde y la partida se borra: tu vida máxima llegaría a 0."
+
+# DNG-49 / DNG-52 wording polish: rest parts, treasure cost, singular counts, completion bonus
+
+msgid "EXPLORE_REST_RESULT_LIFE"
+msgstr "+{life} de vida"
+
+msgid "EXPLORE_REST_RESULT_ENERGY"
+msgstr "+{energy} de energía"
+
+msgid "EXPLORE_REST_RESULT_MANA"
+msgstr "−{mana} de maná"
+
+msgid "EXPLORE_COLLECT_TREASURE_WITH_COST"
+msgstr "Recolectar Tesoro · %s energía"
+
+msgid "LOW_LIFE_LEFT"
+msgstr "Te quedan {amount} de vida."
+
+msgid "LOW_LIFE_LEFT_ONE"
+msgstr "Te queda {amount} de vida."
+
+msgid "LOW_ENERGY_LEFT"
+msgstr "Te quedan {amount} de energía."
+
+msgid "LOW_ENERGY_LEFT_ONE"
+msgstr "Te queda {amount} de energía."
+
+msgid "DUNGEON_COMPLETED_XP_BREAKDOWN"
+msgstr "XP de nivel: {run} de XP de expedición + {bonus} de bonificación por completarla ({per_monster} por monstruo)."
+
+
+# Class choice on Level Up and the hub (DNG-50, DNG-51)
+
+msgid "LEVEL_CLASS_CHOICE_HINT"
+msgstr "Se desbloquea en el nivel %s. Tu clase define cuánto da cada punto desde ahora y no se puede cambiar."
+
+msgid "CLASS_ROLE_MAGE"
+msgstr "Hechicero: el mayor maná, pero poca vida y armadura."
+
+msgid "CLASS_ROLE_KNIGHT"
+msgstr "Tanque: la mayor vida y armadura."
+
+msgid "CLASS_ROLE_THIEF"
+msgstr "Ágil: la mayor energía y velocidad."
+
+msgid "CLASS_ATTACK_LINE"
+msgstr "Ataque nuevo: {attack} ({damage} de daño, ignora {piercing} de armadura, cuesta {mana} de maná)."
+
+msgid "CLASS_GROWTH_LINE"
+msgstr "Por punto: %s"
+
+msgid "CLASS_AUTO_LINE"
+msgstr "Cada {every} niveles, gratis: {stats}"
+
+msgid "CLASS_CHOOSE_BUTTON"
+msgstr "Elegir %s"
+
+msgid "CLASS_CONFIRM_TITLE"
+msgstr "¿Elegir {class}?"
+
+msgid "CLASS_CONFIRM_MESSAGE"
+msgstr "Este héroe va a ser {class} por el resto de la partida: la clase no se puede cambiar después."
+
+msgid "CLASS_CONFIRM_ACCEPT"
+msgstr "Elegir"
+
+msgid "CLASS_CURRENT_TITLE"
+msgstr "Tu clase: %s"
+
+msgid "CLASS_CHOSEN_FEEDBACK"
+msgstr "¡Clase elegida! Ahora tus puntos rinden como %s."
+
+msgid "HUB_LEVEL_WITH_CLASS"
+msgstr "Nivel {level} · {class}"
+
+# Abandon counts as a death (DNG-54) and small UX gaps (DNG-53)
+
+msgid "CONFIRM_ABANDON_MESSAGE_LAST_LIFE"
+msgstr "Abandonar cuenta como una muerte y esta es tu última vida: tu vida máxima llegaría a 0, perderías a este héroe y se borraría la partida."
+
+msgid "CONFIRM_ABANDON_ACCEPT"
+msgstr "Abandonar"
+
+msgid "CONFIRM_UNSPENT_POINTS_TITLE"
+msgstr "Puntos sin gastar"
+
+msgid "CONFIRM_UNSPENT_POINTS_MESSAGE"
+msgstr "Tenés {points} puntos sin gastar. ¿Los gastás primero en Progresión?"
+
+msgid "CONFIRM_UNSPENT_POINTS_MESSAGE_ONE"
+msgstr "Tenés {points} punto sin gastar. ¿Lo gastás primero en Progresión?"
+
+msgid "CONFIRM_UNSPENT_POINTS_SPEND"
+msgstr "Gastar"
+
+msgid "CONFIRM_UNSPENT_POINTS_EXPLORE"
+msgstr "Explorar igual"
+
+msgid "EXPLORE_FLED_MESSAGE"
+msgstr "Huiste. Tocá tu sala para volver a pelear."
+
+msgid "HUB_LAST_LIFE_WARNING"
+msgstr "Última vida: una muerte más, o abandonar una mazmorra, borra a este héroe."
+
+msgid "TUTORIAL_PREVIOUS"
+msgstr "Anterior"

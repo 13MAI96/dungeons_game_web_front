@@ -234,6 +234,14 @@ func _capture_ui_texts(locale: String, switch_to: String = "") -> Dictionary:
 	main._request_leave_level_allocation()  # staged point: the discard confirmation opens
 	_collect(main, main, "confirm_discard", texts)
 	main._cancel_pending_action()
+	# Class choice (DNG-51): the confirmation, the chosen class card and the hub with the class.
+	main._request_player_class("mage")
+	_collect(main, main, "confirm_class", texts)
+	main._confirm_pending_action()
+	_collect(main, main, "level_up_class_chosen", texts)
+	main._show_new_game_view()
+	_collect(main, main, "hub_with_class", texts)
+	main.player_state["selected_class"] = ""
 	main._show_new_game_view()
 
 	_enter_test_dungeon(main)

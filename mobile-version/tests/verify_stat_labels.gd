@@ -46,13 +46,13 @@ const HELP_MUST_MENTION := {
 		"dungeon_experience": ["xp de nivel", "retirada", "energía", "pierde"],
 	},
 }
-## Texts outside the stat bars that talk about run XP: retreat summary, abandon and depletion
+## Texts outside the stat bars that talk about run XP: retreat summary, abandon dialog (the
+## abandon result now reads as a death, DNG-54, and the lost run XP line follows it), depletion
 ## results, low-energy, low-life and turn-back warnings (DNG-29 to DNG-31), victory screen and
 ## tutorial pages.
 const RUN_XP_TEXT_KEYS := [
 	"RESULT_RETREATED_KEPT",
 	"CONFIRM_ABANDON_MESSAGE",
-	"RESULT_ABANDONED_MESSAGE",
 	"DUNGEON_EXPERIENCE_LOST",
 	"LOW_ENERGY_MESSAGE",
 	"LOW_ENERGY_MESSAGE_NO_EXPERIENCE",

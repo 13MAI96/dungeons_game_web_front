@@ -2,7 +2,7 @@ extends SceneTree
 ## Verifies the confirmation-dialog-fixes change:
 ## - DNG-11: Back on Level Up (on-screen button and system back) asks "Discard changes?" only when
 ##   points are staged; confirming discards them and returns to the hub, cancelling keeps them.
-## - DNG-12: the hub Exit asks "Exit game?" with its own message and button, also right after a
+## - DNG-12: the hub Exit asks "Back to the main menu?" (DNG-52) with its own message and button, also right after a
 ##   Level Up discard dialog (the user-test repro), and no confirmation text leaks into another.
 ## - Both dialogs in Spanish, including re-translating an open dialog after a language change.
 ## Run: godot --headless --path . -s res://tests/verify_dialog_fixes.gd
@@ -16,10 +16,10 @@ const RESERVED_POINTS := 3
 const STAGED_POINTS := 2
 
 ## Expected texts, copied from the .po files so a wrong key or a leaked text fails loudly.
-const EN_EXIT := {"title": "Exit game?", "message": "Your progress is saved. You can continue later with Load Game.", "accept": "Exit"}
+const EN_EXIT := {"title": "Back to the main menu?", "message": "Your progress is saved. You can continue later with Load Game.", "accept": "Exit"}
 const EN_DISCARD := {"title": "Discard changes?", "message": "The points you assigned are not confirmed yet. If you leave, they go back to your reserve.", "accept": "Discard"}
 const EN_QUIT := {"title": "Quit the game?", "message": "Your progress is saved.", "accept": "Confirm"}
-const ES_EXIT := {"title": "¿Salir de la partida?", "message": "Tu progreso está guardado. Podés seguir más tarde con Cargar Partida.", "accept": "Salir"}
+const ES_EXIT := {"title": "¿Volver al menú principal?", "message": "Tu progreso está guardado. Podés seguir más tarde con Cargar Partida.", "accept": "Salir"}
 const ES_DISCARD := {"title": "¿Descartar los cambios?", "message": "Los puntos que asignaste todavía no están confirmados. Si salís, vuelven a tu reserva.", "accept": "Descartar"}
 
 func _init() -> void:

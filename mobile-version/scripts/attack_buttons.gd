@@ -33,6 +33,11 @@ const SEPARATION := 8
 const NAME_FONT_SIZE := UiTheme.FONT_BUTTON
 ## Font size of the damage and cost numbers and of the accuracy note.
 const DETAIL_FONT_SIZE := 13
+## Smallest font the cost line may shrink to when it is wider than its button (DNG-48).
+const DETAIL_MIN_FONT_SIZE := 10
+## Space between the parts of the cost line, and the tighter space used before shrinking the font.
+const DETAIL_SEPARATION := 8
+const DETAIL_TIGHT_SEPARATION := 4
 ## Font size of the reason shown while the attack cannot be paid (same as the Rest reason).
 const REASON_FONT_SIZE := UiTheme.FONT_STAT
 ## Side of the damage, energy and mana icons on the cost line.
@@ -124,6 +129,7 @@ func _prepare_button(button: Button) -> void:
 	button.clip_contents = true
 	var index := buttons.size()
 	button.pressed.connect(func() -> void: _on_button_pressed(index))
+	button.resized.connect(func() -> void: _fit_details(button))
 
 	var content := VBoxContainer.new()
 	content.name = "Content"
@@ -141,7 +147,7 @@ func _prepare_button(button: Button) -> void:
 	var details := HBoxContainer.new()
 	details.name = "Details"
 	details.alignment = BoxContainer.ALIGNMENT_CENTER
-	details.add_theme_constant_override("separation", 8)
+	details.add_theme_constant_override("separation", DETAIL_SEPARATION)
 	details.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for value_key: String in ICON_PATHS:
 		details.add_child(_create_icon_value(value_key))
@@ -235,7 +241,50 @@ func _apply_option(button: Button, option: Dictionary) -> void:
 	reason_label.text = reason
 	reason_label.visible = reason != ""
 	details.visible = reason == ""
+	_fit_details(button)
 	_apply_colors(button)
+
+## Makes the cost line fit inside `button` (DNG-48): a long line such as Arcane Spark's
+## damage, energy, mana and "−10 armadura" is wider than a half-width button on a phone and was
+## cut at the button edge. The parts first move closer together, then the font shrinks one step
+## at a time down to DETAIL_MIN_FONT_SIZE. The width is measured from the texts (see
+## _measure_details_width()) because a label's minimum size only follows a new font size later.
+## Runs again whenever the button is resized.
+func _fit_details(button: Button) -> void:
+	var available_width := button.size.x - CONTENT_MARGIN * 2
+	if available_width <= 0.0:
+		return  # Not laid out yet; the resized signal calls this again.
+	var details := button.get_node("Content/Details") as HBoxContainer
+	var separation := DETAIL_SEPARATION
+	var font_size := DETAIL_FONT_SIZE
+	if _measure_details_width(details, font_size, separation) > available_width:
+		separation = DETAIL_TIGHT_SEPARATION
+	while font_size > DETAIL_MIN_FONT_SIZE and _measure_details_width(details, font_size, separation) > available_width:
+		font_size -= 1
+	details.add_theme_constant_override("separation", separation)
+	_set_detail_font_size(details, font_size)
+
+## Width the visible parts of the cost line `details` take with `font_size` and `separation`
+## between them: each icon + number pair and each note, measured with the label font.
+func _measure_details_width(details: HBoxContainer, font_size: int, separation: int) -> float:
+	var width := 0.0
+	var visible_parts := 0
+	for child: Node in details.get_children():
+		if not (child as Control).visible:
+			continue
+		var label := child as Label if child is Label else child.get_node("Value") as Label
+		var font := label.get_theme_font("font")
+		width += ceilf(font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+		if not child is Label:
+			width += ICON_SIZE + (child as HBoxContainer).get_theme_constant("separation")
+		visible_parts += 1
+	return width + separation * maxi(0, visible_parts - 1)
+
+## Sets the font size of every text on the cost line `details` (numbers and notes).
+func _set_detail_font_size(details: HBoxContainer, font_size: int) -> void:
+	for child: Node in details.get_children():
+		var label := child as Label if child is Label else child.get_node("Value") as Label
+		label.add_theme_font_size_override("font_size", font_size)
 
 ## Colours the labels and icons like the button's own text in its current state (dark on the
 ## gold button, muted when disabled); the reason uses the caption colour of the Rest reason.

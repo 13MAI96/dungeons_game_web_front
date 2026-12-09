@@ -4,12 +4,14 @@ extends RefCounted
 ## A fight round has up to two attacks: the player's attack on the monster and the monster's
 ## counterattack (also used when a flee attempt fails). Each attack becomes one *entry*:
 ##
-##   {"outcome": "hit", "target": "monster", "damage": 3, "text": "Strike: 3 damage to Kobold"}
-##   {"outcome": "hit", "target": "player", "damage": 2, "text": "Bite: 2 damage from Kobold"}
+##   {"outcome": "hit", "target": "monster", "source": "player", "damage": 3, "text": "Your Strike: 3 damage to Kobold"}
+##   {"outcome": "hit", "target": "player", "source": "monster", "damage": 2, "text": "Kobold's Bite: 2 damage to you"}
 ##
 ## - `outcome` is one of the outcomes CombatRules really produces (see below).
 ## - `target` is who received the attack: "monster" or "player". The UI floats the damage
 ##   number (or the outcome word) over that actor's portrait.
+## - `source` is who acted: "player" (their attacks and a failed flee) or "monster". The fight
+##   log colours the sentence by it, so the two sides read apart at a glance (DNG-49).
 ## - `damage` is the life the target lost (0 when the attack did no damage).
 ## - `text` is the translated sentence shown in the fight log.
 ##
@@ -36,6 +38,10 @@ const OUTCOME_FLEE_FAILED := "flee_failed"
 const TARGET_MONSTER := "monster"
 const TARGET_PLAYER := "player"
 
+## Who acted in an entry (DNG-49): the same two sides as the targets.
+const SOURCE_PLAYER := "player"
+const SOURCE_MONSTER := "monster"
+
 ## Short outcome label of each outcome (fight log tag and floating text when there is no damage).
 const OUTCOME_LABEL_KEYS := {
 	OUTCOME_HIT: "COMBAT_OUTCOME_HIT",
@@ -46,11 +52,10 @@ const OUTCOME_LABEL_KEYS := {
 }
 ## Fight log sentence for each outcome of the player's attack. Placeholders: {monster},
 ## {attack} and {damage} (named, so each language can order them freely).
-## Every line starts with the attack. Hit and critical lines put the damage right after it and
-## the monster last ("Aimed Strike: 2 damage to Giant Scorpion", DNG-40): the fight log trims a
-## line that is too long at its end, so a long monster name is what gets cut, never the attack
-## or damage. Dodged and blocked lines also start with the attack ("Aimed Strike: dodged by
-## Giant Scorpion", DNG-41); their outcome is already shown by the log's tag.
+## Every line starts with the attacker and the attack, then the result (DNG-40, DNG-41, DNG-49):
+## "Your Aimed Strike: 2 damage to Giant Scorpion", "Your Aimed Strike: Giant Scorpion dodged it".
+## "Your"/"Tu" marks the player's own attacks, so they never read like the monster's. Long lines
+## wrap in the fight log instead of being cut.
 const PLAYER_ATTACK_TEXT_KEYS := {
 	OUTCOME_HIT: "COMBAT_LOG_PLAYER_HIT",
 	OUTCOME_CRITICAL: "COMBAT_LOG_PLAYER_CRITICAL",
@@ -58,9 +63,8 @@ const PLAYER_ATTACK_TEXT_KEYS := {
 	OUTCOME_BLOCKED: "COMBAT_LOG_PLAYER_BLOCKED",
 }
 ## Fight log sentence for each outcome of the monster's attack (same placeholders), in the same
-## order as the player's lines (DNG-41): the attack and the damage first and the monster last
-## ("Sting: 2 damage from Giant Scorpion", "Sting: you dodged Giant Scorpion's attack"), so a
-## long monster name is cut before the damage the player took.
+## order as the player's lines: the monster's attack first, then what it did to the player
+## ("Giant Scorpion's Sting: 2 damage to you", "Giant Scorpion's Sting: you dodged it", DNG-49).
 const MONSTER_ATTACK_TEXT_KEYS := {
 	OUTCOME_HIT: "COMBAT_LOG_MONSTER_HIT",
 	OUTCOME_CRITICAL: "COMBAT_LOG_MONSTER_CRITICAL",
@@ -97,7 +101,7 @@ static func entries_for_attack(result: Dictionary, monster_data_name: String, pl
 	var monster_name := _monster_display_name(monster_data_name)
 	var player_outcome := player_attack_outcome(result)
 	var damage_dealt := int(result.get("player_attack_damage", 0)) if _deals_damage(player_outcome) else 0
-	entries.append(_make_entry(player_outcome, TARGET_MONSTER, damage_dealt,
+	entries.append(_make_entry(player_outcome, TARGET_MONSTER, SOURCE_PLAYER, damage_dealt,
 		_format(PLAYER_ATTACK_TEXT_KEYS[player_outcome], monster_name, LocalizedNames.ability(player_attack_data_name), damage_dealt)))
 	var counter_entry := _monster_attack_entry(result, monster_name)
 	if not counter_entry.is_empty():
@@ -111,7 +115,7 @@ static func entries_for_flee(result: Dictionary, monster_data_name: String) -> A
 	if not bool(result.get("failed", false)):
 		return entries
 	var monster_name := _monster_display_name(monster_data_name)
-	entries.append(_make_entry(OUTCOME_FLEE_FAILED, TARGET_PLAYER, 0,
+	entries.append(_make_entry(OUTCOME_FLEE_FAILED, TARGET_PLAYER, SOURCE_PLAYER, 0,
 		TranslationServer.translate(FLEE_FAILED_TEXT_KEY).format({"monster": monster_name})))
 	var counter_entry := _monster_attack_entry(result, monster_name)
 	if not counter_entry.is_empty():
@@ -158,11 +162,12 @@ static func _monster_attack_entry(result: Dictionary, monster_name: String) -> D
 		return {}
 	var damage_taken := int(result.get("counterattack_damage", 0)) if _deals_damage(outcome) else 0
 	var attack_name := LocalizedNames.ability(String(result.get("monster_attack_name", "")))
-	return _make_entry(outcome, TARGET_PLAYER, damage_taken,
+	return _make_entry(outcome, TARGET_PLAYER, SOURCE_MONSTER, damage_taken,
 		_format(MONSTER_ATTACK_TEXT_KEYS[outcome], monster_name, attack_name, damage_taken))
 
-static func _make_entry(outcome: String, target: String, damage: int, text: String) -> Dictionary:
-	return {"outcome": outcome, "target": target, "damage": damage, "text": text}
+## One fight log entry (see the header for the meaning of each field).
+static func _make_entry(outcome: String, target: String, source: String, damage: int, text: String) -> Dictionary:
+	return {"outcome": outcome, "target": target, "source": source, "damage": damage, "text": text}
 
 ## Translates `key` and fills its {monster}, {attack} and {damage} placeholders.
 static func _format(key: String, monster_name: String, attack_name: String, damage: int) -> String:

@@ -23,7 +23,7 @@ msgid "SETTINGS_ENGLISH"
 msgstr "English"
 
 msgid "SETTINGS_SPANISH"
-msgstr "Spanish"
+msgstr "Español"
 
 msgid "SETTINGS_BACK"
 msgstr "Back"
@@ -38,7 +38,7 @@ msgid "CONFIRM_NEW_GAME_MESSAGE"
 msgstr "Your current saved game will be replaced. This cannot be undone."
 
 msgid "CONFIRM_EXIT_TITLE"
-msgstr "Exit game?"
+msgstr "Back to the main menu?"
 
 msgid "CONFIRM_EXIT_MESSAGE"
 msgstr "Your progress is saved. You can continue later with Load Game."
@@ -118,9 +118,6 @@ msgstr "Rest"
 msgid "EXPLORE_REST_WITH_COST"
 msgstr "Rest · %s mana"
 
-msgid "EXPLORE_REST_RESULT"
-msgstr "+{life} life, +{energy} energy, −{mana} mana"
-
 msgid "EXPLORE_REST_NEEDS_MANA"
 msgstr "Needs %s mana"
 
@@ -129,9 +126,6 @@ msgstr "Life and energy full"
 
 msgid "EXPLORE_RETREAT"
 msgstr "Retreat"
-
-msgid "EXPLORE_COLLECT_TREASURE"
-msgstr "Collect Treasure"
 
 msgid "ENCOUNTER_PLAYER"
 msgstr "Player"
@@ -210,10 +204,10 @@ msgid "EXPLORE_RETREAT_SUCCESS"
 msgstr "You retreated"
 
 msgid "EXPLORE_RETREAT_DEPLETED"
-msgstr "You ran out of energy"
+msgstr "You ran out of energy."
 
 msgid "DUNGEON_COMPLETED_REWARDS"
-msgstr "Dungeon complete: +%s level XP, +%s reputation"
+msgstr "Dungeon complete: +{total} level XP, +{reputation} reputation"
 
 msgid "COMBAT_DEATH_SEQUEL"
 msgstr "You lost {penalty} maximum life until you level up."
@@ -243,10 +237,10 @@ msgid "LEVEL_PROGRESSION_PENDING"
 msgstr "Progression points pending"
 
 msgid "DUNGEON_ENERGY_DEPLETED"
-msgstr "You ran out of energy"
+msgstr "You ran out of energy."
 
 msgid "DUNGEON_LIFE_DEPLETED"
-msgstr "You lost all life"
+msgstr "You lost all your life."
 
 msgid "ENCOUNTER_MONSTER_INFO"
 msgstr "i"
@@ -282,10 +276,10 @@ msgid "CONFIRM_ABANDON_TITLE"
 msgstr "Abandon the expedition?"
 
 msgid "CONFIRM_ABANDON_MESSAGE"
-msgstr "You will lose the run XP earned in this dungeon. Your life, energy and mana will be restored."
+msgstr "Abandoning counts as a death: you lose your run XP ({experience}) and {penalty} maximum life until you level up."
 
 msgid "RESULT_ABANDONED_MESSAGE"
-msgstr "You abandoned the expedition. Your run XP was lost."
+msgstr "You abandoned the expedition: it counts as a death."
 
 msgid "ENCOUNTER_CANNOT_AFFORD_ATTACK"
 msgstr "Not enough energy or mana to attack. You can still flee."
@@ -297,19 +291,19 @@ msgid "LOW_ENERGY_TITLE"
 msgstr "Low energy"
 
 msgid "LOW_ENERGY_MESSAGE"
-msgstr "You have %s energy left. Every step and every fight round costs energy. If it reaches 0, the expedition ends and you lose all your run XP (now %s). Go back to the green entrance and use Retreat to add it to your level XP."
+msgstr "Every step and every fight round costs energy. If it reaches 0, the expedition ends and you lose all your run XP (now %s). Go back to the green entrance and use Retreat to add it to your level XP."
 
 msgid "LOW_ENERGY_MESSAGE_NO_EXPERIENCE"
-msgstr "You have %s energy left. Every step and every fight round costs energy. If it reaches 0, the expedition ends and you lose all the run XP you earn. Go back to the green entrance and use Retreat to leave safely."
+msgstr "Every step and every fight round costs energy. If it reaches 0, the expedition ends and you lose all the run XP you earn. Go back to the green entrance and use Retreat to leave safely."
 
 msgid "LOW_LIFE_TITLE"
 msgstr "Low life"
 
 msgid "LOW_LIFE_MESSAGE"
-msgstr "You have {life} life left. If it reaches 0, the expedition ends, you lose all your run XP (now {experience}) and {penalty} maximum life until you level up."
+msgstr "If it reaches 0, the expedition ends, you lose all your run XP (now {experience}) and {penalty} maximum life until you level up."
 
 msgid "LOW_LIFE_MESSAGE_NO_EXPERIENCE"
-msgstr "You have {life} life left. If it reaches 0, the expedition ends, you lose all the run XP you earn and {penalty} maximum life until you level up."
+msgstr "If it reaches 0, the expedition ends, you lose all the run XP you earn and {penalty} maximum life until you level up."
 
 msgid "LOW_LIFE_ADVICE_REST"
 msgstr "Rest, find a sanctuary (blue room) or go back to the green entrance and use Retreat."
@@ -517,13 +511,13 @@ msgid "TUTORIAL_EXPERIENCE_TITLE"
 msgstr "Run XP"
 
 msgid "TUTORIAL_EXPERIENCE_BODY"
-msgstr "Experience earned in a dungeon is your run XP (Run XP bar) and it is provisional. When you complete the dungeon or Retreat, it is added to your level XP, which fills your level bar. You lose it if your energy or your life run out."
+msgstr "Experience earned in a dungeon is your run XP (Run XP bar) and it is provisional. When you complete the dungeon or Retreat, it is added to your level XP, which fills your level bar. Completing the dungeon also gives a bonus of %s level XP per monster in it. You lose your run XP if your energy or your life run out."
 
 msgid "TUTORIAL_RETREAT_TITLE"
 msgstr "Retreat"
 
 msgid "TUTORIAL_RETREAT_BODY"
-msgstr "Retreat only works on the green entrance. It costs %s energy, ends the expedition safely and adds your run XP to your level XP. Save enough energy to walk back."
+msgstr "Retreat only works on the green entrance. It costs %s energy, ends the expedition safely and adds your run XP to your level XP. Save enough energy to walk back. Abandoning anywhere else (Back button) counts as a death."
 
 msgid "TUTORIAL_REST_TITLE"
 msgstr "Rest"
@@ -598,7 +592,7 @@ msgid "HUD_MONSTERS_LEFT_HELP_TITLE"
 msgstr "Monsters left"
 
 msgid "HUD_MONSTERS_LEFT_HELP"
-msgstr "The dungeon is complete when every monster in it is defeated. This counter shows how many are still alive. Completing the dungeon adds your run XP to your level XP."
+msgstr "The dungeon is complete when every monster in it is defeated. This counter shows how many are still alive. Completing the dungeon adds your run XP to your level XP, plus a bonus of %s level XP per monster."
 
 msgid "LEVEL_ALLOCATION_GUIDE_TITLE"
 msgstr "What each stat does"
@@ -622,28 +616,28 @@ msgid "COMBAT_OUTCOME_FLEE_FAILED"
 msgstr "No escape"
 
 msgid "COMBAT_LOG_PLAYER_HIT"
-msgstr "{attack}: {damage} damage to {monster}"
+msgstr "Your {attack}: {damage} damage to {monster}"
 
 msgid "COMBAT_LOG_PLAYER_CRITICAL"
-msgstr "{attack}: {damage} critical damage to {monster}"
+msgstr "Your {attack}: {damage} critical damage to {monster}"
 
 msgid "COMBAT_LOG_PLAYER_DODGED"
-msgstr "{attack}: dodged by {monster}"
+msgstr "Your {attack}: {monster} dodged it"
 
 msgid "COMBAT_LOG_PLAYER_BLOCKED"
-msgstr "{attack}: stopped by {monster}'s armor"
+msgstr "Your {attack}: bounced off {monster}'s armor"
 
 msgid "COMBAT_LOG_MONSTER_HIT"
-msgstr "{attack}: {damage} damage from {monster}"
+msgstr "{monster}'s {attack}: {damage} damage to you"
 
 msgid "COMBAT_LOG_MONSTER_CRITICAL"
-msgstr "{attack}: {damage} critical damage from {monster}"
+msgstr "{monster}'s {attack}: {damage} critical damage to you"
 
 msgid "COMBAT_LOG_MONSTER_DODGED"
-msgstr "{attack}: you dodged {monster}'s attack"
+msgstr "{monster}'s {attack}: you dodged it"
 
 msgid "COMBAT_LOG_MONSTER_BLOCKED"
-msgstr "{attack}: your armor stopped {monster}'s attack"
+msgstr "{monster}'s {attack}: bounced off your armor"
 
 msgid "COMBAT_LOG_FLEE_FAILED"
 msgstr "You tried to flee, but {monster} blocked your way"
@@ -669,7 +663,7 @@ msgid "MAP_TAP_WALL"
 msgstr "That's a wall"
 
 msgid "MAP_TAP_UNREACHABLE"
-msgstr "Can't reach that square"
+msgstr "Can't reach that room"
 
 msgid "ENCOUNTER_ATTACK_PIERCING"
 msgstr "−%s armor"
@@ -677,4 +671,110 @@ msgstr "−%s armor"
 # Low-life warning when the next death deletes the save (DNG-38)
 
 msgid "LOW_LIFE_MESSAGE_LAST_LIFE"
-msgstr "You have {life} life left. If you die now, this hero is lost and the save is deleted: your maximum life would reach 0."
+msgstr "If you die now, this hero is lost and the save is deleted: your maximum life would reach 0."
+
+# DNG-49 / DNG-52 wording polish: rest parts, treasure cost, singular counts, completion bonus
+
+msgid "EXPLORE_REST_RESULT_LIFE"
+msgstr "+{life} life"
+
+msgid "EXPLORE_REST_RESULT_ENERGY"
+msgstr "+{energy} energy"
+
+msgid "EXPLORE_REST_RESULT_MANA"
+msgstr "−{mana} mana"
+
+msgid "EXPLORE_COLLECT_TREASURE_WITH_COST"
+msgstr "Collect Treasure · %s energy"
+
+msgid "LOW_LIFE_LEFT"
+msgstr "You have {amount} life left."
+
+msgid "LOW_LIFE_LEFT_ONE"
+msgstr "You have {amount} life left."
+
+msgid "LOW_ENERGY_LEFT"
+msgstr "You have {amount} energy left."
+
+msgid "LOW_ENERGY_LEFT_ONE"
+msgstr "You have {amount} energy left."
+
+msgid "DUNGEON_COMPLETED_XP_BREAKDOWN"
+msgstr "Level XP: {run} run XP + {bonus} completion bonus ({per_monster} per monster)."
+
+
+# Class choice on Level Up and the hub (DNG-50, DNG-51)
+
+msgid "LEVEL_CLASS_CHOICE_HINT"
+msgstr "Unlocked at level %s. Your class sets what each point gives from now on, and it can't be changed."
+
+msgid "CLASS_ROLE_MAGE"
+msgstr "Spellcaster: the most mana, but little life and armor."
+
+msgid "CLASS_ROLE_KNIGHT"
+msgstr "Tank: the most life and armor."
+
+msgid "CLASS_ROLE_THIEF"
+msgstr "Nimble: the most energy and speed."
+
+msgid "CLASS_ATTACK_LINE"
+msgstr "New attack: {attack} ({damage} damage, ignores {piercing} armor, costs {mana} mana)."
+
+msgid "CLASS_GROWTH_LINE"
+msgstr "Per point: %s"
+
+msgid "CLASS_AUTO_LINE"
+msgstr "Every {every} levels, free: {stats}"
+
+msgid "CLASS_CHOOSE_BUTTON"
+msgstr "Choose %s"
+
+msgid "CLASS_CONFIRM_TITLE"
+msgstr "Choose {class}?"
+
+msgid "CLASS_CONFIRM_MESSAGE"
+msgstr "This hero will be a {class} for the rest of the game: the class can't be changed later."
+
+msgid "CLASS_CONFIRM_ACCEPT"
+msgstr "Choose"
+
+msgid "CLASS_CURRENT_TITLE"
+msgstr "Your class: %s"
+
+msgid "CLASS_CHOSEN_FEEDBACK"
+msgstr "Class chosen! Your points now grow as a %s."
+
+msgid "HUB_LEVEL_WITH_CLASS"
+msgstr "Level {level} · {class}"
+
+# Abandon counts as a death (DNG-54) and small UX gaps (DNG-53)
+
+msgid "CONFIRM_ABANDON_MESSAGE_LAST_LIFE"
+msgstr "Abandoning counts as a death, and this is your last life: your maximum life would reach 0, this hero would be lost and the save deleted."
+
+msgid "CONFIRM_ABANDON_ACCEPT"
+msgstr "Abandon"
+
+msgid "CONFIRM_UNSPENT_POINTS_TITLE"
+msgstr "Unspent points"
+
+msgid "CONFIRM_UNSPENT_POINTS_MESSAGE"
+msgstr "You have {points} unspent points. Spend them in Progression first?"
+
+msgid "CONFIRM_UNSPENT_POINTS_MESSAGE_ONE"
+msgstr "You have {points} unspent point. Spend it in Progression first?"
+
+msgid "CONFIRM_UNSPENT_POINTS_SPEND"
+msgstr "Spend"
+
+msgid "CONFIRM_UNSPENT_POINTS_EXPLORE"
+msgstr "Explore anyway"
+
+msgid "EXPLORE_FLED_MESSAGE"
+msgstr "You fled. Tap your room to fight again."
+
+msgid "HUB_LAST_LIFE_WARNING"
+msgstr "Last life: one more death, or abandoning a dungeon, deletes this hero."
+
+msgid "TUTORIAL_PREVIOUS"
+msgstr "Previous"

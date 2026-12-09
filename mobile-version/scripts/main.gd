@@ -32,15 +32,22 @@ const SHOP_KEY := "NEW_GAME_SHOP"
 const EXIT_KEY := "NEW_GAME_EXIT"
 ## Rest button label with its mana cost ("Rest · 5 mana").
 const REST_KEY := "EXPLORE_REST_WITH_COST"
-## Result line after resting, with the real points gained and spent (DNG-16).
-const REST_RESULT_KEY := "EXPLORE_REST_RESULT"
+## Parts of the result line after resting, with the real points gained and spent (DNG-16). Each
+## part is shown only when its amount is not zero (DNG-52), joined by REST_RESULT_SEPARATOR:
+## "+3 life, +2 energy, −5 mana", or "+2 energy, −5 mana" when life was already full.
+const REST_RESULT_LIFE_KEY := "EXPLORE_REST_RESULT_LIFE"
+const REST_RESULT_ENERGY_KEY := "EXPLORE_REST_RESULT_ENERGY"
+const REST_RESULT_MANA_KEY := "EXPLORE_REST_RESULT_MANA"
+const REST_RESULT_SEPARATOR := ", "
 ## Reasons shown inside the Rest button while it is disabled, by CombatRules.REST_BLOCKED_* reason.
 const REST_BLOCKED_KEYS := {
 	CombatRules.REST_BLOCKED_NO_MANA: "EXPLORE_REST_NEEDS_MANA",
 	CombatRules.REST_BLOCKED_FULL: "EXPLORE_REST_NOT_NEEDED",
 }
 const RETREAT_KEY := "EXPLORE_RETREAT"
-const COLLECT_TREASURE_KEY := "EXPLORE_COLLECT_TREASURE"
+## Collect Treasure button label with its energy cost ("Collect Treasure · 1 energy", DNG-52),
+## like the Rest button shows its mana cost.
+const COLLECT_TREASURE_KEY := "EXPLORE_COLLECT_TREASURE_WITH_COST"
 const FLEE_KEY := "ENCOUNTER_FLEE"
 const PLAYER_TITLE_KEY := "ENCOUNTER_PLAYER"
 const ALLOCATION_TITLE_KEY := "LEVEL_ALLOCATION_TITLE"
@@ -59,6 +66,10 @@ const LOW_ENERGY_TITLE_KEY := "LOW_ENERGY_TITLE"
 const LOW_ENERGY_MESSAGE_KEY := "LOW_ENERGY_MESSAGE"
 ## Variant used when the run has not earned dungeon experience yet (nothing to lose but the run).
 const LOW_ENERGY_MESSAGE_NO_EXPERIENCE_KEY := "LOW_ENERGY_MESSAGE_NO_EXPERIENCE"
+## Opening sentence of the low-energy warning with the energy left ({amount}), and its singular
+## variant for exactly 1 ("Te queda 1 de energía.", DNG-52).
+const LOW_ENERGY_LEFT_KEY := "LOW_ENERGY_LEFT"
+const LOW_ENERGY_LEFT_ONE_KEY := "LOW_ENERGY_LEFT_ONE"
 ## Delay before a run-safety warning (low energy, low life, turn back) when a short feedback
 ## overlay (0.8 s) is still visible.
 const LOW_ENERGY_WARNING_DELAY_SECONDS := 0.85
@@ -75,6 +86,10 @@ const LOW_LIFE_MESSAGE_NO_EXPERIENCE_KEY := "LOW_LIFE_MESSAGE_NO_EXPERIENCE"
 ## Variant used when the next death would take maximum life to 0 and delete the save (DNG-38):
 ## it says plainly that the hero would be lost (placeholder {life}).
 const LOW_LIFE_MESSAGE_LAST_LIFE_KEY := "LOW_LIFE_MESSAGE_LAST_LIFE"
+## Opening sentence of every low-life warning with the life left ({amount}), and its singular
+## variant for exactly 1 ("Te queda 1 de vida.", DNG-52).
+const LOW_LIFE_LEFT_KEY := "LOW_LIFE_LEFT"
+const LOW_LIFE_LEFT_ONE_KEY := "LOW_LIFE_LEFT_ONE"
 ## Advice line of the low-life warning when Rest can be used right now.
 const LOW_LIFE_ADVICE_REST_KEY := "LOW_LIFE_ADVICE_REST"
 ## Advice line of the low-life warning when Rest is not affordable (not enough mana).
@@ -132,6 +147,10 @@ const CONFIRM_ACCEPT_KEY := "CONFIRM_ACCEPT"
 const CONFIRM_CANCEL_KEY := "CONFIRM_CANCEL"
 const RESULT_CONTINUE_KEY := "RESULT_CONTINUE"
 const RESULT_COMPLETED_TITLE_KEY := "RESULT_COMPLETED_TITLE"
+## Dungeon-complete reward line ({total} level XP, {reputation}) and the line that explains the
+## level XP as run XP plus the completion bonus ({run}, {bonus}, {per_monster}, DNG-52).
+const DUNGEON_COMPLETED_REWARDS_KEY := "DUNGEON_COMPLETED_REWARDS"
+const DUNGEON_COMPLETED_XP_BREAKDOWN_KEY := "DUNGEON_COMPLETED_XP_BREAKDOWN"
 const RESULT_RETREATED_TITLE_KEY := "RESULT_RETREATED_TITLE"
 const RESULT_RETREATED_MESSAGE_KEY := "RESULT_RETREATED_MESSAGE"
 ## Retreat result line with the dungeon experience banked by retreating ("You kept +47 experience").
@@ -176,6 +195,22 @@ const CONFIRM_QUIT_MESSAGE_KEY := "CONFIRM_QUIT_MESSAGE"
 const CONFIRM_ABANDON_TITLE_KEY := "CONFIRM_ABANDON_TITLE"
 const CONFIRM_ABANDON_MESSAGE_KEY := "CONFIRM_ABANDON_MESSAGE"
 const RESULT_ABANDONED_MESSAGE_KEY := "RESULT_ABANDONED_MESSAGE"
+## Abandoning counts as a death (DNG-54): accept label of the abandon dialog, and the message
+## used instead of CONFIRM_ABANDON_MESSAGE ({experience}, {penalty}) when that death would take
+## maximum life to 0 and delete the save.
+const CONFIRM_ABANDON_ACCEPT_KEY := "CONFIRM_ABANDON_ACCEPT"
+const CONFIRM_ABANDON_MESSAGE_LAST_LIFE_KEY := "CONFIRM_ABANDON_MESSAGE_LAST_LIFE"
+## Explore with unspent level points (DNG-53 b): title, message ({points}) and its one-point
+## variant, Spend (opens Progression) and Explore anyway (starts the run) button labels.
+const CONFIRM_UNSPENT_POINTS_TITLE_KEY := "CONFIRM_UNSPENT_POINTS_TITLE"
+const CONFIRM_UNSPENT_POINTS_MESSAGE_KEY := "CONFIRM_UNSPENT_POINTS_MESSAGE"
+const CONFIRM_UNSPENT_POINTS_MESSAGE_ONE_KEY := "CONFIRM_UNSPENT_POINTS_MESSAGE_ONE"
+const CONFIRM_UNSPENT_POINTS_SPEND_KEY := "CONFIRM_UNSPENT_POINTS_SPEND"
+const CONFIRM_UNSPENT_POINTS_EXPLORE_KEY := "CONFIRM_UNSPENT_POINTS_EXPLORE"
+## Exploration feedback line after a successful flee: how to fight that monster again (DNG-53 c).
+const FLED_MESSAGE_KEY := "EXPLORE_FLED_MESSAGE"
+## Hub warning line shown while the next death (or abandon) would delete the save (DNG-53 e).
+const HUB_LAST_LIFE_WARNING_KEY := "HUB_LAST_LIFE_WARNING"
 const CANNOT_AFFORD_ATTACK_KEY := "ENCOUNTER_CANNOT_AFFORD_ATTACK"
 ## Reasons shown inside a disabled attack button (DNG-25), by CombatRules.ATTACK_BLOCKED_* reason,
 ## each with the missing cost: "Needs 2 energy", "Needs 3 mana".
@@ -193,6 +228,13 @@ const GAME_LOGO_ASSET := "res://assets/ui/logo.svg"
 ## Encounter header "<monster> Lv. <level>" and the name used when a monster has none.
 const MONSTER_NAME_LEVEL_KEY := "ENCOUNTER_MONSTER_NAME_LEVEL"
 const FALLBACK_MONSTER_NAME_KEY := "ENCOUNTER_MONSTER"
+## Smallest font the encounter monster name may shrink to so it stays on one line (DNG-48).
+const MONSTER_NAME_MIN_FONT_SIZE := 14
+## Non-breaking space: keeps "Nv. 25" / "Lv. 25" together when the monster name has to wrap.
+const NO_BREAK_SPACE := "\u00a0"
+## Space between the stat rows of the fight panels: tighter than elsewhere so the encounter with
+## the penalty hint, four attacks and a long name still fits a phone screen (DNG-48).
+const ENCOUNTER_STAT_SEPARATION := 3
 ## Tooltips of the D-pad arrow buttons (visible on hover with a mouse).
 const DIRECTION_TOOLTIP_KEYS := {
 	"left": "DIRECTION_LEFT",
@@ -294,6 +336,9 @@ const STAT_BAR_TRACK_HEIGHT := 14
 ## Minimum width of the right-aligned "current/max" column of a stat row: fits "999/999" at
 ## the stat value font size, so the values of stacked rows line up (DNG-18).
 const STAT_VALUE_MIN_WIDTH := 56
+## Smallest font size a stat value may shrink to so that a wide number ("5000/5328") still fits
+## STAT_VALUE_MIN_WIDTH and the column keeps its width on every row and screen (DNG-53 f).
+const STAT_VALUE_MIN_FONT_SIZE := 10
 ## Minimum width of the hub character portrait: narrower than the other character images so
 ## the hub stat rows, with their number column, fit large phones (DNG-18).
 const HUB_PORTRAIT_MIN_WIDTH := 112
@@ -414,6 +459,9 @@ var pending_confirmation_action: Callable
 ## Every confirmation sets all of them, so no text can carry over from a previous dialog, and a
 ## language change can re-translate the open dialog.
 var confirmation_text_keys: Dictionary = {}
+## Action of the open confirmation's Cancel button when it does more than closing the dialog
+## (e.g. "Explore anyway", DNG-53 b). System back never runs it: back only closes the dialog.
+var pending_cancel_action: Callable
 var ad_slot: Panel
 var ad_slot_label: Label
 var current_screen: String = AdSlotConfig.SCREEN_MENU
@@ -422,7 +470,12 @@ var explore_hud: MarginContainer
 var hub_level_label: Label
 ## Hub caption under the level: starting points, class unlock level or class ready (DNG-15).
 var hub_progression_hint_label: Label
+## Hub warning line under the progression hint, shown only on the last life (DNG-53 e).
+var hub_last_life_warning_label: Label
 var map_player_marker: Panel
+## Cell size (px) the map was last drawn with; lets a HUD resize redraw the map only when the
+## size it computes changed (DNG-47).
+var map_rendered_cell_size := 0
 ## Caption under the Rest/Retreat row that says why Retreat is disabled (DNG-17) and how far
 ## the entrance is in steps and energy (DNG-29).
 var retreat_hint_label: Label
@@ -449,7 +502,14 @@ var allocation_points_hint_label: Label
 var allocation_class_hint_label: Label
 var allocation_buttons_container: VBoxContainer
 var allocation_confirm_button: Button
+## Top section of the Level Up list (DNG-50/51): the class choices while the class is
+## available, then the chosen class card.
 var class_choice_container: VBoxContainer
+## Scrollable list of the Level Up screen (class section, stat rows and stat guide).
+var allocation_scroll: ScrollContainer
+## True right after a class is chosen, so the chosen class card shows the "Class chosen!" feedback
+## once; reset each time the Level Up screen opens.
+var class_just_chosen := false
 var monster_info_button: Button
 var monster_info_modal: Control
 var monster_info_text: Label
@@ -608,7 +668,7 @@ func _apply_menu_text() -> void:
 	_update_retreat_hint()
 	_update_rest_hint()
 	_update_monsters_left()
-	collect_treasure_button.text = tr(COLLECT_TREASURE_KEY)
+	collect_treasure_button.text = tr(COLLECT_TREASURE_KEY) % str(CombatRules.ENERGY_QUEST_COST)
 	_refresh_attack_buttons()
 	flee_button.text = tr(FLEE_KEY)
 	encounter_player_title.text = tr(PLAYER_TITLE_KEY)
@@ -662,10 +722,28 @@ func _apply_player_stats() -> void:
 	_update_progression_indicator()
 	_update_hub_header()
 
+## Hub header: "Level 10", or "Level 10 · Mage" once a class is chosen (DNG-51), and the
+## progression hint under it.
 func _update_hub_header() -> void:
 	if is_instance_valid(hub_level_label):
-		hub_level_label.text = tr(HUB_LEVEL_KEY) % str(int(player_state.get("level", 1)))
+		var level := int(player_state.get("level", 1))
+		if _has_selected_class():
+			var class_label := _get_class_display_name(String(player_state["selected_class"]))
+			hub_level_label.text = tr(HUB_LEVEL_WITH_CLASS_KEY).format({"level": level, "class": class_label})
+		else:
+			hub_level_label.text = tr(HUB_LEVEL_KEY) % str(level)
 	_update_hub_progression_hint()
+	_update_hub_last_life_warning()
+
+## Shows the hub "last life" warning while the next death (or abandoning a dungeon, which counts
+## as one) would take maximum life to 0 and delete the save, so the player knows before Explore
+## and not only after the first step in a dungeon (DNG-53 e). Hidden otherwise.
+func _update_hub_last_life_warning() -> void:
+	if not is_instance_valid(hub_last_life_warning_label):
+		return
+	var on_last_life := session_active and next_death_deletes_save()
+	hub_last_life_warning_label.text = tr(HUB_LAST_LIFE_WARNING_KEY) if on_last_life else ""
+	hub_last_life_warning_label.visible = on_last_life
 
 ## True once the player has picked a class (from level CombatRules.CLASS_CHOICE_LEVEL on).
 func _has_selected_class() -> bool:
@@ -697,7 +775,7 @@ func _connect_navigation_signals() -> void:
 	var request_new_game := Callable(self, "_request_new_game")
 	var load_game := Callable(self, "_load_game")
 	var request_exit_to_menu := Callable(self, "_request_exit_to_menu")
-	var start_explore := Callable(self, "start_dungeon_exploration")
+	var start_explore := Callable(self, "_request_explore")
 	var move_left := Callable(self, "_move_left")
 	var move_up := Callable(self, "_move_up")
 	var move_down := Callable(self, "_move_down")
@@ -760,8 +838,9 @@ func _request_new_game() -> void:
 		return
 	_start_new_game()
 
-## Hub Exit button and system back on the hub: asks "Exit game?" and, if confirmed, leaves the
-## current game for the main menu. Progress is already saved, so nothing is lost.
+## Hub Exit button and system back on the hub: asks "Back to the main menu?" (DNG-52) and, if
+## confirmed, leaves the current game for the main menu. Progress is already saved, so nothing
+## is lost.
 func _request_exit_to_menu() -> void:
 	_show_confirmation(CONFIRM_EXIT_TITLE_KEY, CONFIRM_EXIT_MESSAGE_KEY, Callable(self, "_show_main_menu_view"), CONFIRM_EXIT_ACCEPT_KEY)
 
@@ -769,25 +848,45 @@ func _request_exit_to_menu() -> void:
 ## and both button labels are all set on every call (the accept label defaults to "Confirm"),
 ## so nothing from the previously shown confirmation can leak into this one (DNG-12).
 ## `action` runs only if the player accepts.
-func _show_confirmation(title_key: String, message_key: String, action: Callable, accept_key: String = CONFIRM_ACCEPT_KEY) -> void:
+## `options` (all optional): "text_args" (Dictionary) fills {named} placeholders of the title
+## and the message (e.g. {"class": "Mage"} for "Choose {class}?", DNG-51); "message_args"
+## (Dictionary) fills placeholders of the message only (DNG-54); "cancel_key" relabels the
+## Cancel button (default "Cancel"); "cancel_action" (Callable) runs when that button is
+## pressed, but never on system back, which only closes.
+func _show_confirmation(title_key: String, message_key: String, action: Callable, accept_key: String = CONFIRM_ACCEPT_KEY, options: Dictionary = {}) -> void:
 	pending_confirmation_action = action
-	confirmation_text_keys = {"title": title_key, "message": message_key, "accept": accept_key}
+	pending_cancel_action = options.get("cancel_action", Callable()) as Callable
+	confirmation_text_keys = {
+		"title": title_key,
+		"message": message_key,
+		"accept": accept_key,
+		"cancel": String(options.get("cancel_key", CONFIRM_CANCEL_KEY)),
+		"args": options.get("text_args", {}) as Dictionary,
+		"message_args": options.get("message_args", {}) as Dictionary,
+	}
 	_refresh_confirmation_text()
 	action_confirmation.visible = true
 	confirmation_cancel_button.grab_focus.call_deferred()
 
 ## Translates the open confirmation's texts from confirmation_text_keys. With no confirmation
-## open, the labels are cleared and the buttons get their default labels.
+## open, the labels are cleared and the buttons get their default labels. The title and message
+## get the dialog's "text_args", the message also its "message_args" (see _show_confirmation()).
 func _refresh_confirmation_text() -> void:
+	var args: Dictionary = confirmation_text_keys.get("args", {})
 	confirmation_title.text = tr(String(confirmation_text_keys["title"])) if confirmation_text_keys.has("title") else ""
-	confirmation_message.text = tr(String(confirmation_text_keys["message"])) if confirmation_text_keys.has("message") else ""
+	var message := tr(String(confirmation_text_keys["message"])) if confirmation_text_keys.has("message") else ""
+	var message_args: Dictionary = args.merged(confirmation_text_keys.get("message_args", {}) as Dictionary)
+	confirmation_message.text = message.format(message_args) if not message_args.is_empty() else message
+	if not args.is_empty():
+		confirmation_title.text = confirmation_title.text.format(args)
 	confirmation_accept_button.text = tr(String(confirmation_text_keys.get("accept", CONFIRM_ACCEPT_KEY)))
-	confirmation_cancel_button.text = tr(CONFIRM_CANCEL_KEY)
+	confirmation_cancel_button.text = tr(String(confirmation_text_keys.get("cancel", CONFIRM_CANCEL_KEY)))
 
 ## Hides the confirmation and forgets its action and texts, so a later dialog starts clean.
 func _close_confirmation() -> void:
 	action_confirmation.visible = false
 	pending_confirmation_action = Callable()
+	pending_cancel_action = Callable()
 	confirmation_text_keys = {}
 	_refresh_confirmation_text()
 
@@ -801,6 +900,14 @@ func _confirm_pending_action() -> void:
 ## Cancel (button or system back): closes the dialog without running its action.
 func _cancel_pending_action() -> void:
 	_close_confirmation()
+
+## Cancel button: closes the dialog, then runs its cancel action when the dialog has one
+## ("Explore anyway", DNG-53 b); otherwise it is a plain cancel.
+func _press_confirmation_cancel() -> void:
+	var cancel_action := pending_cancel_action
+	_close_confirmation()
+	if cancel_action.is_valid():
+		cancel_action.call()
 
 func _load_game() -> void:
 	var result := SaveGame.load_player(CombatRules.create_default_player(), save_path)
@@ -945,26 +1052,29 @@ func _handle_back() -> void:
 		AdSlotConfig.SCREEN_ENCOUNTER:
 			pass  # Fight or flee; leaving an encounter must not dodge its outcome.
 
+## System back on the dungeon map: asks before abandoning (not during a fight, nor while the
+## run is already ending). Abandoning counts as a death (DNG-54), so the dialog states the run XP
+## and the maximum life it costs, or that the hero would be lost when this is the last life.
 func _request_abandon_expedition() -> void:
 	if dungeon.is_empty() or dungeon_exit_pending or not active_monster_location.is_empty():
 		return
-	_show_confirmation(CONFIRM_ABANDON_TITLE_KEY, CONFIRM_ABANDON_MESSAGE_KEY, Callable(self, "_abandon_expedition"))
+	var message_key := CONFIRM_ABANDON_MESSAGE_LAST_LIFE_KEY if next_death_deletes_save() else CONFIRM_ABANDON_MESSAGE_KEY
+	var message_args := {
+		"experience": int(player_state.get("dungeon_experience", 0)),
+		"penalty": CombatRules.get_death_life_penalty(player_state),
+	}
+	_show_confirmation(CONFIRM_ABANDON_TITLE_KEY, message_key, Callable(self, "_abandon_expedition"),
+		CONFIRM_ABANDON_ACCEPT_KEY, {"message_args": message_args})
 
-## Leaves the dungeon from any cell: the run's experience is lost, status restored as an alive exit.
+## Leaves the dungeon from any cell as a death (DNG-54): the same exit as life reaching 0 (run
+## XP lost, death penalty on maximum life, save deleted when maximum life reaches 0), only the
+## first line says the expedition was abandoned. A closed or killed app is not an abandon: the
+## run is saved and resumed (see _notification and _resume_run).
 func _abandon_expedition() -> void:
 	if dungeon.is_empty() or dungeon_exit_pending:
 		return
-	CombatRules.discard_dungeon_experience(player_state)
-	CombatRules.restore_status_after_alive_exit(player_state)
-	dungeon = {}
-	current_location = {}
-	previous_location = {}
-	active_monster_location = {}
-	_clear_feedback()
-	_persist_player_state()
-	_apply_player_stats()
-	_show_new_game_view()
-	_show_game_result(tr(RESULT_ENDED_TITLE_KEY), tr(RESULT_ABANDONED_MESSAGE_KEY))
+	_cancel_map_walk()
+	_begin_death_exit(tr(RESULT_ABANDONED_MESSAGE_KEY))
 
 func _update_load_game_button() -> void:
 	if is_instance_valid(load_game_button):
@@ -1022,6 +1132,29 @@ func _update_settings_view() -> void:
 	settings_english_button.disabled = locale == LOCALE_ENGLISH
 	# Both use the SelectedButton variation: the active (disabled) language is highlighted, not dimmed.
 	settings_spanish_button.disabled = locale == LOCALE_SPANISH
+
+## Hub Explore button. With level points still unspent it first asks "Spend them first?"
+## (DNG-53 b): Spend opens Progression, Explore anyway starts the run, back closes the dialog.
+## Without unspent points the run starts at once.
+func _request_explore() -> void:
+	var points := get_unspent_level_points()
+	if points <= 0:
+		start_dungeon_exploration()
+		return
+	var message_key := CONFIRM_UNSPENT_POINTS_MESSAGE_ONE_KEY if points == 1 else CONFIRM_UNSPENT_POINTS_MESSAGE_KEY
+	_show_confirmation(CONFIRM_UNSPENT_POINTS_TITLE_KEY, message_key, Callable(self, "_show_level_allocation_view"),
+		CONFIRM_UNSPENT_POINTS_SPEND_KEY, {
+			"message_args": {"points": points},
+			"cancel_key": CONFIRM_UNSPENT_POINTS_EXPLORE_KEY,
+			"cancel_action": Callable(self, "start_dungeon_exploration"),
+		})
+
+## Level points the player could spend in Progression now: the reserve plus the points of levels
+## already earned but not converted yet. Converts on a copy, so the player is not changed.
+func get_unspent_level_points() -> int:
+	var simulated_player: Dictionary = player_state.duplicate(true)
+	CombatRules.convert_available_level_ups(simulated_player)
+	return int(simulated_player.get("reserved_progression_points", 0))
 
 func start_dungeon_exploration(dungeon_type: int = 1) -> void:
 	_cancel_map_walk()
@@ -1153,6 +1286,7 @@ func _render_map() -> void:
 	var window := _get_map_window()
 	map_grid.columns = int(window["columns"])
 	var cell_size := _get_map_cell_size()
+	map_rendered_cell_size = cell_size
 	map_player_marker = null
 	var entrance_arrow := _get_entrance_arrow(window)
 
@@ -1443,18 +1577,23 @@ func _location_cell(location: Dictionary) -> Vector2i:
 # (DungeonPaths.find_walk_path). Each step is a normal move_player() call, so energy, location
 # effects, encounters, warnings and saves are exactly those of the D-pad. The walk stops after a
 # step that raised anything worth the player's attention (see _map_walk_step_raised_event) and
-# is cancelled by any other move or action. A seen wall or a cell with no known path only shows
-# a short message on the exploration feedback line.
+# is cancelled by any other move or action. It walks over the green entrance like any other
+# cell and only ends there when the entrance is the tapped cell (DNG-53 a). A seen wall or a
+# cell with no known path only shows a short message on the exploration feedback line. A tap on
+# the player's own cell, after fleeing its monster, starts that fight again (DNG-53 c).
 
 ## Acts on a tap on the map cell `cell`: stops a running walk, then shows the wall or
-## unreachable message, or starts walking to the cell. A tap on the player's own cell only stops
-## the walk.
+## unreachable message, or starts walking to the cell. A tap on the player's own cell stops the
+## walk, and re-engages a monster the player fled from on that cell (DNG-53 c).
 func _on_map_cell_tapped(cell: Vector2i) -> void:
 	_cancel_map_walk()
 	if dungeon.is_empty() or current_location.is_empty() or dungeon_exit_pending:
 		return
 	var target := DungeonGenerator.get_location(dungeon, cell.x, cell.y)
-	if target.is_empty() or _is_current_location(target):
+	if target.is_empty():
+		return
+	if _is_current_location(target):
+		_reengage_fled_monster()
 		return
 	if _is_seen_wall(target):
 		_show_explore_message(tr(MAP_TAP_WALL_KEY))
@@ -1514,13 +1653,21 @@ func _is_map_walk_unobstructed() -> bool:
 
 ## True when the step just taken needs the player's attention, so the walk stops there: a fight
 ## started, the run ended or a warning, result or overlay opened, the cell showed a message
-## (e.g. a sanctuary), it holds a treasure to collect, or it is the entrance (where Retreat is).
+## (e.g. a sanctuary) or it holds a treasure to collect. The green entrance is not an event: a
+## walk to a cell beyond it passes through (DNG-53 a); a walk to the entrance ends there anyway.
 func _map_walk_step_raised_event() -> bool:
 	if not _is_map_walk_unobstructed() or not active_monster_location.is_empty():
 		return true
-	if explore_message != "" or collect_treasure_button.visible:
-		return true
-	return current_location.get("type") == DungeonGenerator.LOCATION_ENTRANCE
+	return explore_message != "" or collect_treasure_button.visible
+
+## Starts the fight again with the living monster on the player's own cell, which is only
+## possible after fleeing from it (stepping on a monster always starts its fight).
+## Does nothing on a cell without a living monster (DNG-53 c).
+func _reengage_fled_monster() -> void:
+	if not active_monster_location.is_empty() or not DungeonGenerator.is_monster_alive(current_location):
+		return
+	_show_monster_encounter(current_location)
+	_persist_run_checkpoint()
 
 ## Stops the walk to a tapped map cell, if any: drops the remaining steps and the pending timer.
 func _cancel_map_walk() -> void:
@@ -1578,13 +1725,38 @@ func _update_monster_encounter() -> void:
 	monster_image_asset.texture = load(_get_monster_asset_path(monster))
 	var display_name := _get_monster_display_name(monster)
 	monster_image.text = display_name
-	monster_name.text = tr(MONSTER_NAME_LEVEL_KEY) % [display_name, str(int(monster.get("level", 1)))]
+	monster_name.text = _get_monster_name_with_level(display_name, int(monster.get("level", 1)))
+	_fit_monster_name_font()
 	monster_stats.visible = false
 	encounter_player_stats.visible = false
 	_populate_stat_bars(monster_stat_bars, MONSTER_STATS, _normalize_monster_stat_source(monster), true)
 	_populate_stat_bars(encounter_player_stat_bars, ENCOUNTER_PLAYER_STATS, player_state, true)
 	_update_monster_info_button()
 	_update_fight_availability()
+
+## Encounter header "<name> Lv. <level>" whose level never wraps apart from its "Lv." / "Nv."
+## prefix: the space before the number becomes a non-breaking space (DNG-48).
+func _get_monster_name_with_level(display_name: String, level: int) -> String:
+	var level_text := str(level)
+	var text: String = tr(MONSTER_NAME_LEVEL_KEY) % [display_name, level_text]
+	var space_index := text.rfind(" " + level_text)
+	if space_index < 0:
+		return text
+	return text.substr(0, space_index) + NO_BREAK_SPACE + text.substr(space_index + 1)
+
+## Shrinks the encounter monster name font (from the HeaderLabel size down to
+## MONSTER_NAME_MIN_FONT_SIZE) until the name fits on one line of its column, so a long name such
+## as "Murciélago Nv. 25" does not take two lines and push the fight screen off the top (DNG-48).
+## Longer names still wrap at the smallest size. Runs again whenever the label is resized.
+func _fit_monster_name_font() -> void:
+	var available_width := monster_name.size.x
+	if available_width <= 0.0:
+		return  # Not laid out yet; the resized signal calls this again.
+	var font := monster_name.get_theme_font("font")
+	var font_size := UiTheme.FONT_HEADER
+	while font_size > MONSTER_NAME_MIN_FONT_SIZE and font.get_string_size(monster_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > available_width:
+		font_size -= 1
+	monster_name.add_theme_font_size_override("font_size", font_size)
 
 ## Translated monster name for the UI; the data keeps the English name (used for its art).
 func _get_monster_display_name(monster: Dictionary) -> String:
@@ -1684,13 +1856,20 @@ func _rest() -> void:
 	# Rest only adds life and energy, so it can never deplete the player: just save the run.
 	_persist_run_checkpoint()
 
-## Localized rest result line from a successful CombatRules.rest() result.
+## Localized rest result line from a successful CombatRules.rest() result. Parts whose amount is
+## 0 are left out (DNG-52): resting with full life says "+2 energy, −5 mana", not "+0 life".
 func _format_rest_result(result: Dictionary) -> String:
-	return tr(REST_RESULT_KEY).format({
-		"life": int(result.get("life_restored", 0)),
-		"energy": int(result.get("energy_restored", 0)),
-		"mana": int(result.get("mana_spent", 0)),
-	})
+	var parts: Array[String] = []
+	var life_restored := int(result.get("life_restored", 0))
+	var energy_restored := int(result.get("energy_restored", 0))
+	var mana_spent := int(result.get("mana_spent", 0))
+	if life_restored != 0:
+		parts.append(tr(REST_RESULT_LIFE_KEY).format({"life": life_restored}))
+	if energy_restored != 0:
+		parts.append(tr(REST_RESULT_ENERGY_KEY).format({"energy": energy_restored}))
+	if mana_spent != 0:
+		parts.append(tr(REST_RESULT_MANA_KEY).format({"mana": mana_spent}))
+	return REST_RESULT_SEPARATOR.join(parts)
 
 ## Localized reason why Rest is disabled right now, or "" when it can be used (or the run is
 ## ending, when every action is disabled anyway).
@@ -1869,20 +2048,11 @@ func _exit_dungeon_if_player_depleted() -> bool:
 	if dungeon_exit_pending:
 		return true
 
-	# Captured before the depletion rules reset it, so the result can say what the run cost.
-	var experience_lost := int(player_state.get("dungeon_experience", 0))
-	var lost_line := _format_experience_lost(experience_lost)
-
 	if int(player_state.get("current_life", 0)) <= 0:
-		var death_result := CombatRules.apply_death_sequel(player_state)
-		_persist_player_state()
-		# {penalty} in the death message is the maximum life just lost (DNG-35).
-		var death_message := tr(String(death_result.get("message_key", "COMBAT_DEATH_SEQUEL"))).format({"penalty": int(death_result.get("sequel_amount", 0))})
-		var death_details := _join_lines([lost_line, death_message])
-		pending_game_result_title = tr(RESULT_GAME_OVER_TITLE_KEY) if bool(death_result.get("save_deleted", false)) else tr(RESULT_DEFEAT_TITLE_KEY)
-		pending_game_result_message = _join_lines([tr(DUNGEON_LIFE_DEPLETED_KEY), death_details])
-		_begin_depleted_dungeon_exit(tr(DUNGEON_LIFE_DEPLETED_KEY), death_details)
+		_begin_death_exit(tr(DUNGEON_LIFE_DEPLETED_KEY))
 	else:
+		# Captured before the depletion rules reset it, so the result can say what the run cost.
+		var lost_line := _format_experience_lost(int(player_state.get("dungeon_experience", 0)))
 		CombatRules.discard_dungeon_experience(player_state)
 		CombatRules.restore_status_after_alive_exit(player_state)
 		_persist_player_state()
@@ -1890,6 +2060,22 @@ func _exit_dungeon_if_player_depleted() -> bool:
 		pending_game_result_message = _join_lines([tr(DUNGEON_ENERGY_DEPLETED_KEY), lost_line])
 		_begin_depleted_dungeon_exit(tr(DUNGEON_ENERGY_DEPLETED_KEY), lost_line)
 	return true
+
+## Ends the run as a death, the one path shared by life reaching 0 and abandoning (DNG-54):
+## applies CombatRules.apply_death_sequel() (run XP lost, maximum life penalty, save deleted when
+## maximum life reaches 0), saves (or deletes the save), then shows `cause` with what the death
+## cost, first over the map and then as the Defeat / Game over result.
+func _begin_death_exit(cause: String) -> void:
+	# Captured before the death rule resets it, so the result can say what the run cost.
+	var lost_line := _format_experience_lost(int(player_state.get("dungeon_experience", 0)))
+	var death_result := CombatRules.apply_death_sequel(player_state)
+	_persist_player_state()
+	# {penalty} in the death message is the maximum life just lost (DNG-35).
+	var death_message := tr(String(death_result.get("message_key", "COMBAT_DEATH_SEQUEL"))).format({"penalty": int(death_result.get("sequel_amount", 0))})
+	var death_details := _join_lines([lost_line, death_message])
+	pending_game_result_title = tr(RESULT_GAME_OVER_TITLE_KEY) if bool(death_result.get("save_deleted", false)) else tr(RESULT_DEFEAT_TITLE_KEY)
+	pending_game_result_message = _join_lines([cause, death_details])
+	_begin_depleted_dungeon_exit(cause, death_details)
 
 ## Localized "You lost N dungeon experience" line, or "" when the run had earned nothing.
 func _format_experience_lost(experience_lost: int) -> String:
@@ -1970,7 +2156,8 @@ func _build_low_life_warning() -> Dictionary:
 		# DNG-38: losing the run XP and some maximum life no longer matters; the hero would be lost.
 		key = LOW_LIFE_MESSAGE_LAST_LIFE_KEY
 	# {penalty}: the maximum life a death would cost now (DNG-35), from the rule, not a fixed number.
-	var risk := tr(key).format({"life": current_life, "experience": dungeon_experience, "penalty": CombatRules.get_death_life_penalty(player_state)})
+	var consequences := tr(key).format({"experience": dungeon_experience, "penalty": CombatRules.get_death_life_penalty(player_state)})
+	var risk := "%s %s" % [_amount_left_sentence(LOW_LIFE_LEFT_KEY, LOW_LIFE_LEFT_ONE_KEY, current_life), consequences]
 	var can_rest := CombatRules.get_rest_block_reason(player_state) == ""
 	var advice := tr(LOW_LIFE_ADVICE_REST_KEY if can_rest else LOW_LIFE_ADVICE_NO_REST_KEY)
 	return {"title": tr(LOW_LIFE_TITLE_KEY), "message": _join_lines([risk, advice]), "flags": [LOW_LIFE_WARNED_FLAG]}
@@ -1992,10 +2179,17 @@ func _build_low_energy_warning() -> Dictionary:
 	if not _is_at_or_below_percent(current_energy, int(player_state.get("energy", 0)), LOW_ENERGY_WARNING_PERCENT):
 		return {}
 	var dungeon_experience := int(player_state.get("dungeon_experience", 0))
-	var message := tr(LOW_ENERGY_MESSAGE_KEY) % [str(current_energy), str(dungeon_experience)]
+	var consequences := tr(LOW_ENERGY_MESSAGE_KEY) % str(dungeon_experience)
 	if dungeon_experience <= 0:
-		message = tr(LOW_ENERGY_MESSAGE_NO_EXPERIENCE_KEY) % str(current_energy)
+		consequences = tr(LOW_ENERGY_MESSAGE_NO_EXPERIENCE_KEY)
+	var message := "%s %s" % [_amount_left_sentence(LOW_ENERGY_LEFT_KEY, LOW_ENERGY_LEFT_ONE_KEY, current_energy), consequences]
 	return {"title": tr(LOW_ENERGY_TITLE_KEY), "message": message, "flags": [LOW_ENERGY_WARNED_FLAG]}
+
+## "You have 3 life left." style sentence that opens a run-safety warning (DNG-52). Uses
+## `one_key` when `amount` is exactly 1, so Spanish says "Te queda 1 de vida." instead of the
+## plural "Te quedan 1 de vida."; both keys fill the {amount} placeholder.
+func _amount_left_sentence(key: String, one_key: String, amount: int) -> String:
+	return tr(one_key if amount == 1 else key).format({"amount": amount})
 
 ## True when `current` is above zero and at or below `percent` of `maximum`, rounded up and never
 ## under 1 (so a small maximum still has a threshold).
@@ -2110,15 +2304,16 @@ func _build_runtime_ui() -> void:
 	monster_image.get_parent().move_child(monster_image_asset, monster_image.get_parent().get_child_count() - 1)
 	encounter_player_image.get_parent().move_child(encounter_player_asset, 0)
 	_add_monster_info_button()
+	monster_name.resized.connect(_fit_monster_name_font)
 	monster_stat_bars = VBoxContainer.new()
 	monster_stat_bars.name = "MonsterStatBars"
-	monster_stat_bars.add_theme_constant_override("separation", 5)
+	monster_stat_bars.add_theme_constant_override("separation", ENCOUNTER_STAT_SEPARATION)
 	monster_stats.get_parent().add_child(monster_stat_bars)
 	monster_roll_display = _create_roll_display("MonsterRollDisplay")
 	monster_stats.get_parent().add_child(monster_roll_display)
 	encounter_player_stat_bars = VBoxContainer.new()
 	encounter_player_stat_bars.name = "EncounterPlayerStatBars"
-	encounter_player_stat_bars.add_theme_constant_override("separation", 5)
+	encounter_player_stat_bars.add_theme_constant_override("separation", ENCOUNTER_STAT_SEPARATION)
 	encounter_player_stats.get_parent().add_child(encounter_player_stat_bars)
 	player_roll_display = _create_roll_display("PlayerRollDisplay")
 	encounter_player_stats.get_parent().add_child(player_roll_display)
@@ -2287,7 +2482,7 @@ func _add_action_confirmation() -> void:
 	# Cancel first and neutral; the accepting action is the emphasised one on the right.
 	confirmation_cancel_button = _create_button("CancelButton")
 	confirmation_cancel_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	confirmation_cancel_button.pressed.connect(Callable(self, "_cancel_pending_action"))
+	confirmation_cancel_button.pressed.connect(Callable(self, "_press_confirmation_cancel"))
 	actions.add_child(confirmation_cancel_button)
 	confirmation_accept_button = _create_button("AcceptButton", &"PrimaryButton")
 	confirmation_accept_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2461,6 +2656,12 @@ func _add_hub_header() -> void:
 	hub_progression_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	hub_progression_hint_label.visible = false
 	rows.add_child(hub_progression_hint_label)
+	# Last-life warning (DNG-53 e): danger colour, hidden unless the next death deletes the save.
+	hub_last_life_warning_label = _create_label("LastLifeWarning", &"CaptionLabel")
+	hub_last_life_warning_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	hub_last_life_warning_label.add_theme_color_override("font_color", UiTheme.DANGER.lightened(0.25))
+	hub_last_life_warning_label.visible = false
+	rows.add_child(hub_last_life_warning_label)
 
 ## Survival stats as a compact HUD above the map, so the bottom third holds only controls.
 func _add_explore_hud() -> void:
@@ -2480,6 +2681,21 @@ func _add_explore_hud() -> void:
 	exploration_stats_container.name = "ExplorationStats"
 	exploration_stats_container.add_theme_constant_override("separation", 4)
 	card.add_child(exploration_stats_container)
+	explore_hud.resized.connect(_on_explore_hud_resized)
+
+## The map cell size depends on the HUD height, which is only right once the layout has settled:
+## a freshly built penalty hint (DNG-46) wraps word by word until it gets its width, so a map
+## drawn on entry measured a far too tall HUD and came out at about half size (DNG-47). When the
+## HUD settles, the map is redrawn (deferred, outside the container sort) if its size changed.
+func _on_explore_hud_resized() -> void:
+	call_deferred("_refit_map_to_layout")
+
+## Redraws the visible map when the cell size the current layout allows differs from the drawn one.
+func _refit_map_to_layout() -> void:
+	if not dungeon_explore_view.visible or dungeon.is_empty():
+		return
+	if _get_map_cell_size() != map_rendered_cell_size:
+		_render_map()
 
 func _add_character_portrait() -> void:
 	character_placeholder.visible = false
@@ -2645,11 +2861,19 @@ func _add_level_allocation_view() -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	layout.add_child(scroll)
+	allocation_scroll = scroll
 	var panel := VBoxContainer.new()
 	panel.name = "AllocationPanel"
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.add_theme_constant_override("separation", 10)
 	scroll.add_child(panel)
+
+	# The class section comes first (DNG-50): at the bottom, under every stat description, the
+	# class choice was effectively hidden.
+	class_choice_container = VBoxContainer.new()
+	class_choice_container.name = "ClassChoices"
+	class_choice_container.add_theme_constant_override("separation", 8)
+	panel.add_child(class_choice_container)
 
 	allocation_buttons_container = VBoxContainer.new()
 	allocation_buttons_container.name = "StatButtons"
@@ -2657,11 +2881,6 @@ func _add_level_allocation_view() -> void:
 	panel.add_child(allocation_buttons_container)
 
 	allocation_stat_guide = _create_allocation_stat_guide(panel)
-
-	class_choice_container = VBoxContainer.new()
-	class_choice_container.name = "ClassChoices"
-	class_choice_container.add_theme_constant_override("separation", 8)
-	panel.add_child(class_choice_container)
 
 	var actions := HBoxContainer.new()
 	actions.name = "Actions"
@@ -2857,11 +3076,9 @@ func get_life_penalty_hint_text(source: Dictionary) -> String:
 ## The value sits outside the bar, right-aligned in a fixed-width column (DNG-18), so it is
 ## always drawn on the plain row background and reads the same at any fill level.
 ## The row is named "<Stat>StatBar" and remembers its stat key in the STAT_KEY_META meta.
-## `show_trained_life` makes the life row use the trained `life` stat as its maximum instead of
-## the maximum after the death penalty (only the Level Up preview, which shows trained values).
-func _create_stat_bar(stat_key: String, source: Dictionary, compact: bool, show_trained_life: bool = false) -> HBoxContainer:
+func _create_stat_bar(stat_key: String, source: Dictionary, compact: bool) -> HBoxContainer:
 	var current: int = _get_current_stat(source, stat_key)
-	var maximum: int = max(1, _get_max_stat(source, stat_key, show_trained_life))
+	var maximum: int = max(1, _get_max_stat(source, stat_key))
 	var clamped_current: int = clampi(current, 0, maximum)
 	var stat_color := _get_stat_color(stat_key)
 	var row := HBoxContainer.new()
@@ -2910,17 +3127,28 @@ func _create_stat_bar(stat_key: String, source: Dictionary, compact: bool, show_
 
 ## The "current/max" number of a stat row (DNG-18). Light text on the row background, right
 ## aligned in a column at least STAT_VALUE_MIN_WIDTH wide, so the numbers of stacked rows line
-## up; a longer value widens its own column instead of being clipped.
+## up. A wide value ("5000/5328") shrinks its font to stay inside that width, so it does not
+## squeeze the hub portrait or move the buttons (DNG-53 f); only a value too wide even at
+## STAT_VALUE_MIN_FONT_SIZE widens its column, so it is never clipped.
 func _create_stat_value_label(current: int, maximum: int) -> Label:
 	var value := Label.new()
 	value.name = "Value"
 	value.text = "%s/%s" % [str(maxi(0, current)), str(maximum)]
-	value.add_theme_font_size_override("font_size", UiTheme.FONT_STAT_VALUE)
+	value.add_theme_font_size_override("font_size", get_stat_value_font_size(value.text))
 	value.add_theme_color_override("font_color", UiTheme.TEXT)
 	value.custom_minimum_size = Vector2(STAT_VALUE_MIN_WIDTH, 0)
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return value
+
+## Largest font size, from UiTheme.FONT_STAT_VALUE down to STAT_VALUE_MIN_FONT_SIZE, at which
+## the stat value `text` fits STAT_VALUE_MIN_WIDTH with the game's Label font (DNG-53 f).
+func get_stat_value_font_size(text: String) -> int:
+	var font := get_theme_font("font", "Label")
+	for font_size in range(UiTheme.FONT_STAT_VALUE, STAT_VALUE_MIN_FONT_SIZE, -1):
+		if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x <= STAT_VALUE_MIN_WIDTH:
+			return font_size
+	return STAT_VALUE_MIN_FONT_SIZE
 
 func _create_stat_stylebox(color: Color) -> StyleBoxFlat:
 	var stylebox := StyleBoxFlat.new()
@@ -2942,23 +3170,28 @@ func _get_current_stat(source: Dictionary, stat_name: String) -> int:
 	return int(source.get("current_%s" % stat_name, source.get(stat_name, 0)))
 
 ## Maximum of a stat row. Life uses the maximum after any death penalty (DNG-46), so a fully
-## healed hero reads "6/6", not "6/10"; `show_trained_life` keeps the trained `life` stat instead.
+## healed hero reads "6/6", not "6/10" (on every screen, Level Up included: DNG-50).
 ## Monsters carry no penalty, so their maximum life is unchanged.
-func _get_max_stat(source: Dictionary, stat_name: String, show_trained_life: bool = false) -> int:
+func _get_max_stat(source: Dictionary, stat_name: String) -> int:
 	if stat_name == "experience" or stat_name == "dungeon_experience":
 		return int(source.get("experience_next_level", 1))
-	if stat_name == "life" and not show_trained_life:
+	if stat_name == "life":
 		return CombatRules.get_effective_max_life(source)
 	return int(source.get(stat_name, 1))
 
+## Opens the Level Up (Progression) screen: converts any reached levels into points, clears the
+## staged points and shows the screen scrolled to the top.
 func _show_level_allocation_view() -> void:
 	CombatRules.convert_available_level_ups(player_state)
 	staged_allocation = {}
 	for stat_variant: Variant in CombatRules.STAT_GROWTH.keys():
 		staged_allocation[String(stat_variant)] = 0
+	class_just_chosen = false
 	_activate_screen(level_allocation_view, AdSlotConfig.SCREEN_LEVEL_UP)
 	_update_progression_indicator()
 	_update_level_allocation_view()
+	# Always open at the top, where the class section is (DNG-50).
+	allocation_scroll.scroll_vertical = 0
 
 func _get_staged_points() -> int:
 	var total: int = 0
@@ -3007,6 +3240,8 @@ func _confirm_level_allocation() -> void:
 	_apply_player_stats()
 	_show_new_game_view()
 
+## Refreshes every part of the Level Up screen (points, rows, guide, hints, class section) and
+## lets touch drags anywhere on the list scroll it (DNG-50).
 func _update_level_allocation_view() -> void:
 	var reserved_points: int = int(player_state.get("reserved_progression_points", player_state.get("pending_level_points", 0)))
 	var remaining: int = maxi(0, reserved_points - _get_staged_points())
@@ -3018,8 +3253,10 @@ func _update_level_allocation_view() -> void:
 	_rebuild_allocation_stat_guide()
 	_update_allocation_hints()
 	_rebuild_class_choices()
+	_let_drags_scroll(allocation_scroll)
 	allocation_confirm_button.disabled = reserved_points <= 0 or _get_staged_points() <= 0
 
+## Rebuilds one +/− row per allocatable stat, plus the life penalty hint under the life row.
 func _rebuild_allocation_rows(reserved_points: int, remaining: int) -> void:
 	for child: Node in allocation_buttons_container.get_children():
 		if child is CanvasItem:
@@ -3027,7 +3264,13 @@ func _rebuild_allocation_rows(reserved_points: int, remaining: int) -> void:
 		child.queue_free()
 	for stat_key: String in StatOrder.select(ALLOCATABLE_STATS):
 		allocation_buttons_container.add_child(_create_allocation_row(stat_key, reserved_points, remaining))
+		# Same life reading as the hub (DNG-50): the maximum after the death penalty plus the hint
+		# saying how much is missing until the next level up.
+		if stat_key == "life" and CombatRules.get_life_penalty(player_state) > 0:
+			allocation_buttons_container.add_child(_create_life_penalty_hint(player_state))
 
+## One Level Up row: preview stat bar (with the staged points applied), "+N" staged label and
+## the − / + buttons.
 func _create_allocation_row(stat_key: String, reserved_points: int, remaining: int) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.name = "%sAllocationRow" % stat_key.capitalize()
@@ -3036,8 +3279,9 @@ func _create_allocation_row(stat_key: String, reserved_points: int, remaining: i
 	row.add_theme_constant_override("separation", 6)
 
 	var preview_source := _get_allocation_preview_source(stat_key)
-	# The Level Up preview shows the trained stat value, so life keeps its raw maximum here.
-	var stat_bar := _create_stat_bar(stat_key, preview_source, true, true)
+	# Life reads like on the hub (DNG-50): "18/18" after a death, with the penalty hint under the
+	# row, so the value seen here is the one the hub shows after confirming.
+	var stat_bar := _create_stat_bar(stat_key, preview_source, true)
 	stat_bar.name = "StatPreview"
 	stat_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(stat_bar)
@@ -3108,30 +3352,216 @@ func _update_allocation_hints() -> void:
 	allocation_class_hint_label.text = _get_allocation_class_hint_text()
 	allocation_class_hint_label.visible = allocation_class_hint_label.text != ""
 
+# --- Class choice (DNG-50, DNG-51) -----------------------------------------------------------
+
+## Caption under the class choice title: when it unlocked, what it changes and that it is final.
+const CLASS_CHOICE_HINT_KEY := "LEVEL_CLASS_CHOICE_HINT"
+## Prefix of the one-line role of each class: CLASS_ROLE_<ID> ("Tank: the most life and armor.").
+const CLASS_ROLE_PREFIX := "CLASS_ROLE_"
+## "Per point: Life +7 · Energy +4 · …", the class's growth per allocated point.
+const CLASS_GROWTH_LINE_KEY := "CLASS_GROWTH_LINE"
+## "Every {every} levels, free: {stats}", the class's automatic level-up bonus.
+const CLASS_AUTO_LINE_KEY := "CLASS_AUTO_LINE"
+## "New attack: {attack} ({damage} damage, ignores {piercing} armor, {mana} mana)".
+const CLASS_ATTACK_LINE_KEY := "CLASS_ATTACK_LINE"
+## Button under each class option: "Choose %s".
+const CLASS_CHOOSE_BUTTON_KEY := "CLASS_CHOOSE_BUTTON"
+## Confirmation dialog: "Choose {class}?", the "can't be changed" message and the accept label.
+const CLASS_CONFIRM_TITLE_KEY := "CLASS_CONFIRM_TITLE"
+const CLASS_CONFIRM_MESSAGE_KEY := "CLASS_CONFIRM_MESSAGE"
+const CLASS_CONFIRM_ACCEPT_KEY := "CLASS_CONFIRM_ACCEPT"
+## Title of the chosen class card on Level Up: "Your class: %s".
+const CLASS_CURRENT_TITLE_KEY := "CLASS_CURRENT_TITLE"
+## Feedback shown on the chosen class card right after choosing: "Class chosen! …".
+const CLASS_CHOSEN_FEEDBACK_KEY := "CLASS_CHOSEN_FEEDBACK"
+## Hub header once a class is chosen: "Level {level} · {class}".
+const HUB_LEVEL_WITH_CLASS_KEY := "HUB_LEVEL_WITH_CLASS"
+## Separator between the stat gains of a class description line.
+const CLASS_STAT_SEPARATOR := " · "
+
+## Rebuilds the class section at the top of the Level Up list. From the class level and without
+## a class it lists every class with its description and a "Choose" button; once a class is
+## chosen it shows that class (and, right after choosing, the feedback line). Before the class
+## level the section is hidden (the class unlock hint covers it).
 func _rebuild_class_choices() -> void:
+	# Detached at once (freed later, as a button signal may still be running), so the new cards
+	# keep their names ("MageClassOption", "ChosenClassCard").
 	for child: Node in class_choice_container.get_children():
-		if child is CanvasItem:
-			(child as CanvasItem).visible = false
+		class_choice_container.remove_child(child)
 		child.queue_free()
-	if int(player_state.get("level", 1)) < CombatRules.CLASS_CHOICE_LEVEL or _has_selected_class():
+	if _has_selected_class():
+		class_choice_container.visible = true
+		class_choice_container.add_child(_create_chosen_class_card())
+		return
+	if int(player_state.get("level", 1)) < CombatRules.CLASS_CHOICE_LEVEL:
 		class_choice_container.visible = false
 		return
 	class_choice_container.visible = true
+	class_choice_container.add_child(_create_class_choice_header())
+	for player_class: Dictionary in CombatRules.load_player_classes():
+		class_choice_container.add_child(_create_class_option(player_class))
+
+## Highlighted "Choose Class" banner with the unlock hint, so the choice stands out at the top.
+func _create_class_choice_header() -> VBoxContainer:
+	var header := VBoxContainer.new()
+	header.name = "ClassChoiceHeader"
+	header.add_theme_constant_override("separation", 2)
 	var title := _create_label("ClassChoiceTitle", &"HeaderLabel")
 	title.text = tr(CLASS_CHOICE_TITLE_KEY)
-	class_choice_container.add_child(title)
-	for player_class: Dictionary in CombatRules.load_player_classes():
-		var button := _create_button("%sClassButton" % String(player_class.get("id", "class")).capitalize())
-		var class_id := String(player_class.get("id", ""))
-		button.text = LocalizedNames.player_class(class_id, String(player_class.get("name", class_id)))
-		button.pressed.connect(Callable(self, "_select_player_class").bind(String(player_class.get("id", ""))), CONNECT_DEFERRED)
-		class_choice_container.add_child(button)
+	title.add_theme_color_override("font_color", UiTheme.ACCENT_BRIGHT)
+	header.add_child(title)
+	var hint := _create_label("ClassChoiceHint", &"CaptionLabel")
+	hint.text = tr(CLASS_CHOICE_HINT_KEY) % str(CombatRules.CLASS_CHOICE_LEVEL)
+	header.add_child(hint)
+	return header
 
+## Card for one selectable class: name, description (see _get_class_description_lines()) and a
+## "Choose <class>" button that opens the confirmation. Named "<Id>ClassOption"; the button
+## keeps the old "<Id>ClassButton" name.
+func _create_class_option(player_class: Dictionary) -> PanelContainer:
+	var class_id := String(player_class.get("id", ""))
+	var card := _create_class_card("%sClassOption" % class_id.capitalize(), UiTheme.BORDER)
+	var content := card.get_child(0) as VBoxContainer
+	var name_label := _create_label("ClassName", &"HeaderLabel")
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	name_label.text = _get_class_display_name(class_id)
+	content.add_child(name_label)
+	content.add_child(_create_class_description(player_class))
+	var button := _create_button("%sClassButton" % class_id.capitalize(), &"PrimaryButton")
+	button.text = tr(CLASS_CHOOSE_BUTTON_KEY) % _get_class_display_name(class_id)
+	button.pressed.connect(Callable(self, "_request_player_class").bind(class_id), CONNECT_DEFERRED)
+	content.add_child(button)
+	return card
+
+## Card of the class already chosen ("Your class: Mage" plus its description), with the
+## "Class chosen!" feedback line right after the choice (class_just_chosen).
+func _create_chosen_class_card() -> PanelContainer:
+	var class_id := String(player_state.get("selected_class", ""))
+	var card := _create_class_card("ChosenClassCard", UiTheme.ACCENT)
+	var content := card.get_child(0) as VBoxContainer
+	var title := _create_label("ChosenClassTitle", &"HeaderLabel")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	title.text = tr(CLASS_CURRENT_TITLE_KEY) % _get_class_display_name(class_id)
+	title.add_theme_color_override("font_color", UiTheme.ACCENT_BRIGHT)
+	content.add_child(title)
+	if class_just_chosen:
+		var feedback := _create_label("ClassChosenFeedback", &"FeedbackLabel")
+		feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		feedback.text = tr(CLASS_CHOSEN_FEEDBACK_KEY) % _get_class_display_name(class_id)
+		content.add_child(feedback)
+	content.add_child(_create_class_description(CombatRules.get_player_class(class_id)))
+	return card
+
+## Empty class card (rounded panel with a `border_color` border) holding one VBoxContainer
+## named "Content" as its only child.
+func _create_class_card(node_name: String, border_color: Color) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.name = node_name
+	card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.SURFACE_RAISED, border_color, 2, 14, 12, 12))
+	var content := VBoxContainer.new()
+	content.name = "Content"
+	content.add_theme_constant_override("separation", 6)
+	card.add_child(content)
+	return card
+
+## Caption with the description lines of `player_class`, one per line.
+func _create_class_description(player_class: Dictionary) -> Label:
+	var description := _create_label("ClassDescription", &"CaptionLabel")
+	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	description.text = "\n".join(_get_class_description_lines(player_class))
+	return description
+
+## What a class really does, built from data/player_classes.json and player_abilities.json so
+## the text cannot drift from the rules:
+## - its role (CLASS_ROLE_<ID>);
+## - the attacks it unlocks (abilities of type "attack" that require the class, e.g. Arcane
+##   Spark for the Mage) with damage, armor ignored and mana cost;
+## - the stat gained per allocated point (CombatRules.get_stat_growth_for_player());
+## - the free automatic bonus every N levels (each automatic point gives the base
+##   CombatRules.STAT_GROWTH of its stat, as CombatRules._apply_stat_increments() does).
+## Passive class abilities (Mana Shell, Shield Wall, Quick Hands) are not listed: their effects
+## are not implemented in the combat rules yet.
+func _get_class_description_lines(player_class: Dictionary) -> Array[String]:
+	var class_id := String(player_class.get("id", ""))
+	var lines: Array[String] = []
+	var role_key := CLASS_ROLE_PREFIX + class_id.to_upper()
+	if tr(role_key) != role_key:
+		lines.append(tr(role_key))
+	for attack: Dictionary in _get_class_attacks(class_id):
+		lines.append(tr(CLASS_ATTACK_LINE_KEY).format({
+			"attack": LocalizedNames.ability(String(attack.get("name", ""))),
+			"damage": int(attack.get("damage", 0)),
+			"piercing": CombatRules.get_armor_piercing(attack),
+			"mana": int(attack.get("mana_cost", 0)),
+		}))
+	var as_class := {"selected_class": class_id}
+	var growth: Array[String] = []
+	for stat_key: String in StatOrder.select(ALLOCATABLE_STATS):
+		growth.append(_format_stat_gain(stat_key, CombatRules.get_stat_growth_for_player(as_class, stat_key)))
+	lines.append(tr(CLASS_GROWTH_LINE_KEY) % CLASS_STAT_SEPARATOR.join(growth))
+	var progression := player_class.get("progression", {}) as Dictionary
+	var every := int(progression.get("automatic_increment_every", 0))
+	var increments := progression.get("automatic_increments", {}) as Dictionary
+	if every > 0 and not increments.is_empty():
+		var bonuses: Array[String] = []
+		for stat_key: String in StatOrder.select(increments.keys()):
+			bonuses.append(_format_stat_gain(stat_key, int(CombatRules.STAT_GROWTH.get(stat_key, 0)) * int(increments[stat_key])))
+		lines.append(tr(CLASS_AUTO_LINE_KEY).format({"every": every, "stats": CLASS_STAT_SEPARATOR.join(bonuses)}))
+	return lines
+
+## Active attacks reserved for `class_id` (their class_requirements name it), in data order.
+func _get_class_attacks(class_id: String) -> Array[Dictionary]:
+	var attacks: Array[Dictionary] = []
+	for ability: Dictionary in CombatRules.load_player_abilities():
+		var requirements: Array = ability.get("class_requirements", [])
+		if String(ability.get("type", "")) == CombatRules.ABILITY_TYPE_ATTACK and bool(ability.get("active", true)) and requirements.has(class_id):
+			attacks.append(ability)
+	return attacks
+
+## "Life +7": translated stat name and the gain.
+func _format_stat_gain(stat_key: String, amount: int) -> String:
+	return "%s +%s" % [StatHelp.get_stat_name(stat_key), str(amount)]
+
+## Translated class name from its id ("mage" -> "Mage" / "Mago").
+func _get_class_display_name(class_id: String) -> String:
+	var player_class := CombatRules.get_player_class(class_id)
+	return LocalizedNames.player_class(class_id, String(player_class.get("name", class_id)))
+
+## Tap on "Choose <class>" (DNG-51): asks "Choose Mage?" first, because CombatRules refuses a
+## second class choice (CLASS_ALREADY_SELECTED), so the choice is final for this hero.
+func _request_player_class(class_id: String) -> void:
+	var class_name_text := _get_class_display_name(class_id)
+	_show_confirmation(CLASS_CONFIRM_TITLE_KEY, CLASS_CONFIRM_MESSAGE_KEY, Callable(self, "_select_player_class").bind(class_id), CLASS_CONFIRM_ACCEPT_KEY, {"text_args": {"class": class_name_text}})
+
+## Confirmed class choice: stores it, saves, and refreshes Level Up (the class section turns into
+## the chosen class card with the "Class chosen!" feedback, scrolled into view) and the hub.
 func _select_player_class(class_id: String) -> void:
 	var result: Dictionary = CombatRules.select_player_class(player_state, class_id)
 	if bool(result.get("selected", false)):
+		class_just_chosen = true
 		_persist_player_state()
 		_update_level_allocation_view()
+		_update_hub_header()
+		allocation_scroll.scroll_vertical = 0
+
+## Lets a touch drag that starts on any control inside `scroll` scroll it (DNG-50). Godot passes
+## a press to the parent ScrollContainer only through controls whose mouse_filter is PASS, and
+## Buttons and PanelContainers default to STOP, so dragging on the − / + buttons, the stat guide
+## card or the class cards did nothing (only the thin scrollbar worked). Switching STOP to PASS
+## keeps taps working: a tap still presses the button, and a drag past the deadzone scrolls
+## and cancels the press. IGNORE controls are left alone.
+func _let_drags_scroll(scroll: ScrollContainer) -> void:
+	for child: Node in scroll.get_children():
+		if child is Control:
+			_pass_mouse_recursive(child as Control)
+
+## Sets every STOP control in the subtree of `control` (itself included) to PASS.
+func _pass_mouse_recursive(control: Control) -> void:
+	if control.mouse_filter == Control.MOUSE_FILTER_STOP:
+		control.mouse_filter = Control.MOUSE_FILTER_PASS
+	for child: Node in control.get_children():
+		if child is Control:
+			_pass_mouse_recursive(child as Control)
 
 func _normalize_monster_stat_source(monster: Dictionary) -> Dictionary:
 	return {
@@ -3305,12 +3735,17 @@ func _complete_dungeon_if_ready(_experience_gained: int, victory_summary: String
 		return false
 	dungeon["completed"] = true
 	var reputation_gained: int = defeated_monsters
+	# Level XP bonus for clearing the dungeon, on top of the run XP (DNG-52 explains it).
+	var completion_bonus: int = defeated_monsters * CombatRules.DUNGEON_COMPLETION_XP_PER_MONSTER
+	var run_experience: int
 	var experience_gained: int
 	if bool(player_state.get("in_dungeon", false)):
-		experience_gained = CombatRules.commit_dungeon_experience(player_state, reputation_gained)
+		run_experience = int(player_state.get("dungeon_experience", 0))
+		experience_gained = CombatRules.commit_dungeon_experience(player_state, completion_bonus)
 	else:
-		experience_gained = maxi(0, _experience_gained) + reputation_gained
-		player_state["current_experience"] = int(player_state.get("current_experience", 0)) + reputation_gained
+		run_experience = maxi(0, _experience_gained)
+		experience_gained = run_experience + completion_bonus
+		player_state["current_experience"] = int(player_state.get("current_experience", 0)) + completion_bonus
 	player_state["current_reputation"] = int(player_state.get("current_reputation", 0)) + reputation_gained
 	CombatRules.restore_status_after_alive_exit(player_state)
 	_persist_player_state()
@@ -3321,9 +3756,21 @@ func _complete_dungeon_if_ready(_experience_gained: int, victory_summary: String
 	_clear_feedback()
 	_apply_player_stats()
 	_show_new_game_view()
-	var rewards := tr("DUNGEON_COMPLETED_REWARDS") % [str(experience_gained), str(reputation_gained)]
+	var rewards := _format_completion_rewards(experience_gained, run_experience, completion_bonus, reputation_gained)
 	_show_game_result(tr(RESULT_COMPLETED_TITLE_KEY), _join_lines([victory_summary, rewards]))
 	return true
+
+## Reward lines of the dungeon-complete result (DNG-52): the level XP and reputation gained, then
+## where the level XP comes from, so "+41 level XP" after a 36 run XP expedition is explained:
+## "Level XP: 36 run XP + 5 completion bonus (1 per monster)."
+func _format_completion_rewards(experience_gained: int, run_experience: int, completion_bonus: int, reputation_gained: int) -> String:
+	var rewards := tr(DUNGEON_COMPLETED_REWARDS_KEY).format({"total": experience_gained, "reputation": reputation_gained})
+	var breakdown := tr(DUNGEON_COMPLETED_XP_BREAKDOWN_KEY).format({
+		"run": run_experience,
+		"bonus": completion_bonus,
+		"per_monster": CombatRules.DUNGEON_COMPLETION_XP_PER_MONSTER,
+	})
+	return _join_lines([rewards, breakdown])
 
 func _move_left() -> void:
 	move_player("left")
@@ -3360,6 +3807,8 @@ func _flee_encounter() -> void:
 		active_monster_location = {}
 		_set_encounter_hint("")
 		_show_dungeon_explore_view()
+		# The hero is still on the monster's cell: say so and how to fight it again (DNG-53 c).
+		_show_explore_message(tr(FLED_MESSAGE_KEY))
 		_warn_about_run_safety()
 		_persist_run_checkpoint()
 		return
@@ -3405,7 +3854,7 @@ func _show_combat_entries(entries: Array[Dictionary]) -> Array[Dictionary]:
 	return entries
 
 ## Text of the damage overlay after the player was hurt: the log line of the attack that hurt
-## them ("Bite: 2 damage from Bat"), or the rules message when there is no such line.
+## them ("Bat's Bite: 2 damage to you"), or the rules message when there is no such line.
 func _damage_overlay_message(entries: Array[Dictionary], result: Dictionary) -> String:
 	for entry: Dictionary in entries:
 		if String(entry["target"]) == CombatFeedback.TARGET_PLAYER and int(entry.get("damage", 0)) > 0:

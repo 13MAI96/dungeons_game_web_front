@@ -132,7 +132,8 @@ func _check_warning_without_experience() -> bool:
 	main.player_state["dungeon_experience"] = 0
 	main.player_state["current_energy"] = _threshold(main) + 1
 	main.move_player("right")
-	var expected: String = main.tr("LOW_ENERGY_MESSAGE_NO_EXPERIENCE") % str(_threshold(main))
+	# DNG-52: the energy left opens the warning in its own sentence, then the variant's text.
+	var expected: String = "%s %s" % [main.tr("LOW_ENERGY_LEFT").format({"amount": _threshold(main)}), main.tr("LOW_ENERGY_MESSAGE_NO_EXPERIENCE")]
 	var ok: bool = _warning_visible(main) and main.game_result_message.text == expected
 	_free_main(main)
 	if not ok:
@@ -186,7 +187,7 @@ func _check_life_depletion_states_experience_lost() -> bool:
 
 func _check_spanish_strings_exist() -> bool:
 	TranslationServer.set_locale("es")
-	var keys := ["LOW_ENERGY_TITLE", "LOW_ENERGY_MESSAGE", "LOW_ENERGY_MESSAGE_NO_EXPERIENCE", "DUNGEON_EXPERIENCE_LOST"]
+	var keys := ["LOW_ENERGY_TITLE", "LOW_ENERGY_LEFT", "LOW_ENERGY_LEFT_ONE", "LOW_ENERGY_MESSAGE", "LOW_ENERGY_MESSAGE_NO_EXPERIENCE", "DUNGEON_EXPERIENCE_LOST"]
 	var missing: Array[String] = []
 	for key: String in keys:
 		if TranslationServer.translate(key) == key:

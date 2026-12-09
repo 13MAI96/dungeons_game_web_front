@@ -14,7 +14,7 @@ const TEST_SETTINGS_PATH := "user://verify_first_run_tutorial.cfg"
 ## Physical portrait resolutions the tutorial card must fit (the window is resized to each).
 const SCREEN_SIZES := [Vector2i(1440, 3088), Vector2i(1080, 2220)]
 ## Keys that are not tied to a tutorial page but belong to this change.
-const EXTRA_KEYS := ["TUTORIAL_TITLE", "TUTORIAL_PAGE_COUNTER", "TUTORIAL_NEXT", "TUTORIAL_SKIP",
+const EXTRA_KEYS := ["TUTORIAL_TITLE", "TUTORIAL_PAGE_COUNTER", "TUTORIAL_NEXT", "TUTORIAL_PREVIOUS", "TUTORIAL_SKIP",
 	"TUTORIAL_DONE", "SETTINGS_HOW_TO_PLAY"]
 
 func _init() -> void:
@@ -194,7 +194,7 @@ func _check_fits_portrait_screens() -> bool:
 				await process_frame
 				await process_frame
 				var screen := Rect2(Vector2.ZERO, main.get_viewport_rect().size)
-				var buttons: Array[Button] = [tutorial.skip_button, tutorial.next_button, tutorial.done_button]
+				var buttons: Array[Button] = [tutorial.skip_button, tutorial.previous_button, tutorial.next_button, tutorial.done_button]
 				for button: Button in buttons:
 					if button.visible and (not screen.encloses(button.get_global_rect()) or button.size.y < 48):
 						get_root().size = original_size
