@@ -10,7 +10,7 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
-## 2026-12-09 — Mobile: UI polish leftovers (DNG-55)
+## 2026-12-09 — Mobile: UI polish leftovers (`44be765`, DNG-55)
 ### Changes
 - Punctuation rule (EN/ES): message lines end with a full stop (every line of a dialog body, even "+4 run XP.", and the sentence messages under the map); labels do not (titles, buttons, hints, stat values, outcome tags, fight-log entries, the Rest amount list). Full stops added to "Treasure! +12 run XP, +3 energy." / "¡Tesoro! … +3 de energía.", "It was a trap: −2 life." / "Era una trampa: −2 de vida.", the sanctuary message, "That's a wall." / "Eso es una pared.", "Can't reach that room." / "No podés llegar a esa sala.", "Enemy defeated: Rat." / "Enemigo vencido: Rata.", "+4 run XP." / "+4 de XP de expedición." and "Dungeon complete: …" / "Mazmorra completa: …".
 - Low life / low energy / turn back warnings now dim the map like the confirmation dialogs: they reused the run-result backdrop (background colour at 96 %), so the "Vida baja" warning after loading a run at 1 life looked like a dark screen. Run results keep their opaque backdrop (`RESULT_SCRIM_COLOR` / `RUN_WARNING_SCRIM_COLOR`).
