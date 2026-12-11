@@ -177,10 +177,10 @@ msgid "STAT_DUNGEON_EXPERIENCE"
 msgstr "Run XP"
 
 msgid "COMBAT_QUEST_SUCCESS"
-msgstr "Treasure! +{xp} run XP, +{energy} energy"
+msgstr "Treasure! +{xp} run XP, +{energy} energy."
 
 msgid "COMBAT_QUEST_TRAP"
-msgstr "It was a trap: −{life} life"
+msgstr "It was a trap: −{life} life."
 
 msgid "COMBAT_REST"
 msgstr "You rested"
@@ -195,7 +195,7 @@ msgid "COMBAT_ATTACK_UNAVAILABLE"
 msgstr "That attack is not available"
 
 msgid "COMBAT_SANCTUARY"
-msgstr "Sanctuary: life, energy and mana fully restored"
+msgstr "Sanctuary: life, energy and mana fully restored."
 
 msgid "EXPLORE_RETREAT_ENTRANCE_ONLY"
 msgstr "Return to the green entrance to retreat"
@@ -207,7 +207,7 @@ msgid "EXPLORE_RETREAT_DEPLETED"
 msgstr "You ran out of energy."
 
 msgid "DUNGEON_COMPLETED_REWARDS"
-msgstr "Dungeon complete: +{total} level XP, +{reputation} reputation"
+msgstr "Dungeon complete: +{total} level XP, +{reputation} reputation."
 
 msgid "COMBAT_DEATH_SEQUEL"
 msgstr "You lost {penalty} maximum life until you level up."
@@ -356,10 +356,10 @@ msgid "FIGHT_VICTORY_TITLE"
 msgstr "Victory!"
 
 msgid "FIGHT_VICTORY_DEFEATED"
-msgstr "Enemy defeated: %s"
+msgstr "Enemy defeated: %s."
 
 msgid "FIGHT_VICTORY_EXPERIENCE"
-msgstr "+%s run XP"
+msgstr "+%s run XP."
 
 msgid "FIGHT_VICTORY_RUN_TOTAL"
 msgstr "Run XP so far: %s. Retreat from the entrance or clear the dungeon to add it to your level XP."
@@ -660,10 +660,10 @@ msgstr "Choose your class in Progression."
 # Map taps (DNG-33): feedback when a tapped cell cannot be walked to
 
 msgid "MAP_TAP_WALL"
-msgstr "That's a wall"
+msgstr "That's a wall."
 
 msgid "MAP_TAP_UNREACHABLE"
-msgstr "Can't reach that room"
+msgstr "Can't reach that room."
 
 msgid "ENCOUNTER_ATTACK_PIERCING"
 msgstr "−%s armor"
@@ -778,3 +778,16 @@ msgstr "Last life: one more death, or abandoning a dungeon, deletes this hero."
 
 msgid "TUTORIAL_PREVIOUS"
 msgstr "Previous"
+
+# DNG-55 UI polish leftovers: abandon dialog with the resulting penalty total
+
+msgid "CONFIRM_ABANDON_MESSAGE_WITH_TOTAL"
+msgstr "Abandoning counts as a death: you lose your run XP ({experience}) and {penalty} more maximum life (−{total} in total) until you level up."
+
+# DNG-55 retest: low-life warning with the resulting penalty total
+
+msgid "LOW_LIFE_MESSAGE_WITH_TOTAL"
+msgstr "If it reaches 0, the expedition ends, you lose all your run XP (now {experience}) and {penalty} more maximum life (−{total} in total) until you level up."
+
+msgid "LOW_LIFE_MESSAGE_NO_EXPERIENCE_WITH_TOTAL"
+msgstr "If it reaches 0, the expedition ends, you lose all the run XP you earn and {penalty} more maximum life (−{total} in total) until you level up."

@@ -5,6 +5,7 @@ extends SceneTree
 ## the save is deleted (Game over). The dialog says it counts as a death and states the penalty,
 ## or that the hero would be lost (English and Spanish). Abandon stays blocked during a fight,
 ## and closing the app mid-dungeon still saves the run and resumes it with no penalty.
+## DNG-55: with a death penalty already active the dialog also states the resulting total.
 ## Run: godot --headless --path . -s res://tests/verify_abandon_as_death.gd
 
 const SaveGame := preload("res://scripts/save_game.gd")
@@ -21,6 +22,20 @@ const DIALOG_TEXTS := {
 	"en": {"death": "counts as a death", "accept": "Abandon", "lost": "hero would be lost"},
 	"es": {"death": "cuenta como una muerte", "accept": "Abandonar", "lost": "perderías a este héroe"},
 }
+## DNG-55 total check: trained life and an active penalty (maximum 40 − 4 = 36, so this death adds
+## 10 % of 36 rounded up = 4, total 8), and the expected dialog texts with and without it.
+const TOTAL_LIFE := 40
+const TOTAL_CURRENT_PENALTY := 4
+const TOTAL_TEXTS := {
+	"en": {
+		"with_total": "Abandoning counts as a death: you lose your run XP (7) and 4 more maximum life (−8 in total) until you level up.",
+		"without_total": "Abandoning counts as a death: you lose your run XP (7) and 4 maximum life until you level up.",
+	},
+	"es": {
+		"with_total": "Abandonar cuenta como una muerte: perdés tu XP de expedición (7) y 4 de vida máxima más (en total −8) hasta subir de nivel.",
+		"without_total": "Abandonar cuenta como una muerte: perdés tu XP de expedición (7) y 4 de vida máxima hasta subir de nivel.",
+	},
+}
 
 func _init() -> void:
 	var checks: Array[Callable] = [
@@ -29,6 +44,8 @@ func _init() -> void:
 		_check_abandon_on_last_life_deletes_save,
 		_check_dialog_warns.bind("en"),
 		_check_dialog_warns.bind("es"),
+		_check_dialog_states_total.bind("en"),
+		_check_dialog_states_total.bind("es"),
 		_check_blocked_during_fight,
 		_check_app_close_still_resumes,
 	]
@@ -185,6 +202,32 @@ func _check_dialog_warns(locale: String) -> bool:
 		return _fail("%s abandon dialog on the last life should say the hero would be lost: '%s'." % [locale, last_life_message])
 	if not still_in_run:
 		return _fail("Cancelling the abandon dialog should keep the run going.")
+	return true
+
+## DNG-55: the abandon dialog in `locale` states only the added penalty when none is active yet,
+## and also the resulting total ("4 more maximum life (−8 in total)") when one already is.
+func _check_dialog_states_total(locale: String) -> bool:
+	_reset_files(locale)
+	var main: Control = await _main_in_dungeon()
+	var expected: Dictionary = TOTAL_TEXTS[locale]
+	# No penalty yet: maximum life 40, so the death adds 4 and there is no total to state.
+	main.player_state["life"] = TOTAL_LIFE
+	main.player_state["current_life"] = TOTAL_LIFE
+	main.handle_back()
+	var without_total: String = main.confirmation_message.text
+	main._cancel_pending_action()
+	# Penalty 4 already active: maximum life 36, the death adds 4 more, 8 in total.
+	main.player_state["life_sequel_active"] = true
+	main.player_state["life_sequel_penalty"] = TOTAL_CURRENT_PENALTY
+	main.player_state["current_life"] = TOTAL_LIFE - TOTAL_CURRENT_PENALTY
+	main.handle_back()
+	var with_total: String = main.confirmation_message.text
+	main._cancel_pending_action()
+	_free_main(main)
+	if without_total != String(expected["without_total"]):
+		return _fail("%s abandon dialog without a penalty should be '%s', got '%s'." % [locale, expected["without_total"], without_total])
+	if with_total != String(expected["with_total"]):
+		return _fail("%s abandon dialog with a penalty should state the total: '%s', got '%s'." % [locale, expected["with_total"], with_total])
 	return true
 
 ## Back during a fight does not offer to abandon (the fight must be fought or fled).

@@ -272,8 +272,8 @@ func _check_treasure_messages() -> bool:
 	var spanish := [main.format_treasure_result(success), main.format_treasure_result(trap)]
 	main._select_locale("en")
 	_free_main(main)
-	var expected_english := ["Treasure! +12 run XP, +3 energy", "It was a trap: −2 life"]
-	var expected_spanish := ["¡Tesoro! +12 de XP de expedición, +3 de energía", "Era una trampa: −2 de vida"]
+	var expected_english := ["Treasure! +12 run XP, +3 energy.", "It was a trap: −2 life."]
+	var expected_spanish := ["¡Tesoro! +12 de XP de expedición, +3 de energía.", "Era una trampa: −2 de vida."]
 	if english != expected_english:
 		return _fail("English treasure messages should state the numbers: %s" % [english])
 	if spanish != expected_spanish:

@@ -22,9 +22,16 @@ extends VBoxContainer
 ## rebotó en la armadura de Araña gigante" are longer than their English versions). When the
 ## wrapped entries no longer fit in LOG_HEIGHT, the oldest ones are hidden: the newest entry is
 ## always shown in full.
+##
+## No orphan words (DNG-55): when a sentence would wrap only its last word onto the second line
+## ("Your Strike: Rat dodged / it"), _fit_rows() breaks it before the last two words instead
+## ("... Rat / dodged it"), with TextWrap.avoid_orphan_word() at the real text width.
 
 const UiTheme := preload("res://scripts/ui_theme.gd")
 const CombatFeedback := preload("res://scripts/combat_feedback.gd")
+const TextWrap := preload("res://scripts/text_wrap.gd")
+## Row metadata key holding the entry's sentence as written, before any orphan-word line break.
+const SENTENCE_META := &"sentence"
 
 ## How many attacks the log keeps. Two rounds of "player attack + monster reply".
 const MAX_ENTRIES := 4
@@ -149,6 +156,7 @@ func _create_row(entry: Dictionary) -> HBoxContainer:
 	var sentence := Label.new()
 	sentence.name = "Text"
 	sentence.text = String(entry.get("text", ""))
+	row.set_meta(SENTENCE_META, sentence.text)
 	sentence.add_theme_font_size_override("font_size", FONT_SIZE)
 	sentence.add_theme_color_override("font_color", sentence_color(entry))
 	# No extra space between wrapped lines: a two-line entry is exactly two ROW_HEIGHT lines.
@@ -180,7 +188,8 @@ func _fit_rows() -> void:
 			used_height += row_height + ROW_SEPARATION
 
 ## Lines (1 to MAX_LINES_PER_ENTRY) the sentence of `row` takes at the current log width,
-## measured with the label's own font and word-wrapping rules.
+## measured with the label's own font and word-wrapping rules. First lays the sentence out for
+## that width without an orphan word on its second line (DNG-55, TextWrap.avoid_orphan_word()).
 func _sentence_line_count(row: HBoxContainer) -> int:
 	if size.x <= 0.0:
 		return 1
@@ -192,6 +201,7 @@ func _sentence_line_count(row: HBoxContainer) -> int:
 	if text_width <= 0.0:
 		return MAX_LINES_PER_ENTRY
 	var font := sentence.get_theme_font("font")
+	sentence.text = TextWrap.avoid_orphan_word(String(row.get_meta(SENTENCE_META, sentence.text)), font, FONT_SIZE, text_width)
 	var wrap_flags := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
 	var text_height := font.get_multiline_string_size(sentence.text, HORIZONTAL_ALIGNMENT_LEFT, text_width, FONT_SIZE, -1, wrap_flags).y
 	var lines := ceili(text_height / font.get_height(FONT_SIZE) - 0.01)

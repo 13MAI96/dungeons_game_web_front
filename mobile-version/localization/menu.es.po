@@ -177,10 +177,10 @@ msgid "STAT_DUNGEON_EXPERIENCE"
 msgstr "XP expedición"
 
 msgid "COMBAT_QUEST_SUCCESS"
-msgstr "¡Tesoro! +{xp} de XP de expedición, +{energy} de energía"
+msgstr "¡Tesoro! +{xp} de XP de expedición, +{energy} de energía."
 
 msgid "COMBAT_QUEST_TRAP"
-msgstr "Era una trampa: −{life} de vida"
+msgstr "Era una trampa: −{life} de vida."
 
 msgid "COMBAT_REST"
 msgstr "Descansaste"
@@ -195,7 +195,7 @@ msgid "COMBAT_ATTACK_UNAVAILABLE"
 msgstr "Ese ataque no está disponible"
 
 msgid "COMBAT_SANCTUARY"
-msgstr "Santuario: vida, energía y maná restaurados al máximo"
+msgstr "Santuario: vida, energía y maná restaurados al máximo."
 
 msgid "EXPLORE_RETREAT_ENTRANCE_ONLY"
 msgstr "Volvé a la entrada verde para retirarte"
@@ -207,7 +207,7 @@ msgid "EXPLORE_RETREAT_DEPLETED"
 msgstr "Te quedaste sin energía."
 
 msgid "DUNGEON_COMPLETED_REWARDS"
-msgstr "Mazmorra completa: +{total} de XP de nivel, +{reputation} de reputación"
+msgstr "Mazmorra completa: +{total} de XP de nivel, +{reputation} de reputación."
 
 msgid "COMBAT_DEATH_SEQUEL"
 msgstr "Perdiste {penalty} de vida máxima hasta que subas de nivel."
@@ -356,10 +356,10 @@ msgid "FIGHT_VICTORY_TITLE"
 msgstr "¡Victoria!"
 
 msgid "FIGHT_VICTORY_DEFEATED"
-msgstr "Enemigo vencido: %s"
+msgstr "Enemigo vencido: %s."
 
 msgid "FIGHT_VICTORY_EXPERIENCE"
-msgstr "+%s de XP de expedición"
+msgstr "+%s de XP de expedición."
 
 msgid "FIGHT_VICTORY_RUN_TOTAL"
 msgstr "XP de expedición acumulada: %s. Retirate desde la entrada o completá la mazmorra para sumarla a tu XP de nivel."
@@ -660,10 +660,10 @@ msgstr "Elegí tu clase en Progresión."
 # Map taps (DNG-33): feedback when a tapped cell cannot be walked to
 
 msgid "MAP_TAP_WALL"
-msgstr "Eso es una pared"
+msgstr "Eso es una pared."
 
 msgid "MAP_TAP_UNREACHABLE"
-msgstr "No podés llegar a esa sala"
+msgstr "No podés llegar a esa sala."
 
 msgid "ENCOUNTER_ATTACK_PIERCING"
 msgstr "−%s armadura"
@@ -778,3 +778,16 @@ msgstr "Última vida: una muerte más, o abandonar una mazmorra, borra a este h�
 
 msgid "TUTORIAL_PREVIOUS"
 msgstr "Anterior"
+
+# DNG-55 UI polish leftovers: abandon dialog with the resulting penalty total
+
+msgid "CONFIRM_ABANDON_MESSAGE_WITH_TOTAL"
+msgstr "Abandonar cuenta como una muerte: perdés tu XP de expedición ({experience}) y {penalty} de vida máxima más (en total −{total}) hasta subir de nivel."
+
+# DNG-55 retest: low-life warning with the resulting penalty total
+
+msgid "LOW_LIFE_MESSAGE_WITH_TOTAL"
+msgstr "Si llega a 0, la expedición termina, perdés toda tu XP de expedición (ahora {experience}) y {penalty} de vida máxima más (en total −{total}) hasta que subas de nivel."
+
+msgid "LOW_LIFE_MESSAGE_NO_EXPERIENCE_WITH_TOTAL"
+msgstr "Si llega a 0, la expedición termina, perdés toda la XP de expedición que ganes y {penalty} de vida máxima más (en total −{total}) hasta que subas de nivel."

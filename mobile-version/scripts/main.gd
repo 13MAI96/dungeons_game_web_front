@@ -12,6 +12,7 @@ const Tutorial := preload("res://scripts/tutorial.gd")
 ## Fight feedback (DNG-13): plain-language log entries, the log widget and floating numbers.
 const CombatFeedback := preload("res://scripts/combat_feedback.gd")
 const FightLog := preload("res://scripts/fight_log.gd")
+const TextWrap := preload("res://scripts/text_wrap.gd")
 ## One button per unlocked attack in the encounter, above Flee (DNG-25).
 const AttackButtons := preload("res://scripts/attack_buttons.gd")
 const DamageNumbers := preload("res://scripts/damage_numbers.gd")
@@ -86,6 +87,11 @@ const LOW_LIFE_MESSAGE_NO_EXPERIENCE_KEY := "LOW_LIFE_MESSAGE_NO_EXPERIENCE"
 ## Variant used when the next death would take maximum life to 0 and delete the save (DNG-38):
 ## it says plainly that the hero would be lost (placeholder {life}).
 const LOW_LIFE_MESSAGE_LAST_LIFE_KEY := "LOW_LIFE_MESSAGE_LAST_LIFE"
+## Variants of LOW_LIFE_MESSAGE / LOW_LIFE_MESSAGE_NO_EXPERIENCE used when a death penalty is
+## already active (DNG-55): like the abandon dialog they also state the resulting total,
+## "... and 2 more maximum life (−6 in total) until you level up." ({penalty}, {total}).
+const LOW_LIFE_MESSAGE_WITH_TOTAL_KEY := "LOW_LIFE_MESSAGE_WITH_TOTAL"
+const LOW_LIFE_MESSAGE_NO_EXPERIENCE_WITH_TOTAL_KEY := "LOW_LIFE_MESSAGE_NO_EXPERIENCE_WITH_TOTAL"
 ## Opening sentence of every low-life warning with the life left ({amount}), and its singular
 ## variant for exactly 1 ("Te queda 1 de vida.", DNG-52).
 const LOW_LIFE_LEFT_KEY := "LOW_LIFE_LEFT"
@@ -192,6 +198,13 @@ const AD_PLACEHOLDER_KEY := "AD_PLACEHOLDER"
 const MONSTER_INFO_CLOSE_KEY := "ENCOUNTER_MONSTER_INFO_CLOSE"
 const CONFIRM_QUIT_TITLE_KEY := "CONFIRM_QUIT_TITLE"
 const CONFIRM_QUIT_MESSAGE_KEY := "CONFIRM_QUIT_MESSAGE"
+## Backdrop of the run results (dungeon completed, expedition ended, defeat): almost opaque,
+## the screen behind them no longer matters.
+const RESULT_SCRIM_COLOR := Color(UiTheme.BACKGROUND, 0.96)
+## Backdrop of the run-safety warnings (low life, low energy, turn back): the same dim as the
+## confirmation dialogs, so the map stays visible behind them (DNG-55). They reused the result
+## backdrop before, which showed the "Low life" dialog over an almost black screen.
+const RUN_WARNING_SCRIM_COLOR := UiTheme.SCRIM
 const CONFIRM_ABANDON_TITLE_KEY := "CONFIRM_ABANDON_TITLE"
 const CONFIRM_ABANDON_MESSAGE_KEY := "CONFIRM_ABANDON_MESSAGE"
 const RESULT_ABANDONED_MESSAGE_KEY := "RESULT_ABANDONED_MESSAGE"
@@ -200,6 +213,10 @@ const RESULT_ABANDONED_MESSAGE_KEY := "RESULT_ABANDONED_MESSAGE"
 ## maximum life to 0 and delete the save.
 const CONFIRM_ABANDON_ACCEPT_KEY := "CONFIRM_ABANDON_ACCEPT"
 const CONFIRM_ABANDON_MESSAGE_LAST_LIFE_KEY := "CONFIRM_ABANDON_MESSAGE_LAST_LIFE"
+## Abandon message when a death penalty is already active (DNG-55): it also states the resulting
+## total, "... and 8 more maximum life (−12 in total) until you level up." ({experience},
+## {penalty}, {total}).
+const CONFIRM_ABANDON_MESSAGE_WITH_TOTAL_KEY := "CONFIRM_ABANDON_MESSAGE_WITH_TOTAL"
 ## Explore with unspent level points (DNG-53 b): title, message ({points}) and its one-point
 ## variant, Spend (opens Progression) and Explore anyway (starts the run) button labels.
 const CONFIRM_UNSPENT_POINTS_TITLE_KEY := "CONFIRM_UNSPENT_POINTS_TITLE"
@@ -261,6 +278,8 @@ const HUB_HINT_CLASS_READY_KEY := "HUB_HINT_CLASS_READY"
 ## below, it says which stats a screen shows; the display order always comes from
 ## StatOrder.CANONICAL through StatOrder.select() (DNG-19).
 const ALLOCATABLE_STATS := ["life", "energy", "mana", "armor", "strength", "speed"]
+## Space (px) between the Level Up list (rows, life penalty hint) and its vertical scrollbar (DNG-55).
+const ALLOCATION_SCROLLBAR_GAP := 10
 const DIRECTION_ICON_PATHS := {
 	"left": "res://assets/icons/arrow_left.svg",
 	"right": "res://assets/icons/arrow_right.svg",
@@ -476,6 +495,10 @@ var map_player_marker: Panel
 ## Cell size (px) the map was last drawn with; lets a HUD resize redraw the map only when the
 ## size it computes changed (DNG-47).
 var map_rendered_cell_size := 0
+## True while a deferred map refit is scheduled, so a frame with many layout changes refits once (DNG-55).
+var map_refit_queued := false
+## True while a deferred _restore_screen_rects() is scheduled (DNG-55).
+var screen_rect_restore_queued := false
 ## Caption under the Rest/Retreat row that says why Retreat is disabled (DNG-17) and how far
 ## the entrance is in steps and energy (DNG-29).
 var retreat_hint_label: Label
@@ -1055,16 +1078,29 @@ func _handle_back() -> void:
 ## System back on the dungeon map: asks before abandoning (not during a fight, nor while the
 ## run is already ending). Abandoning counts as a death (DNG-54), so the dialog states the run XP
 ## and the maximum life it costs, or that the hero would be lost when this is the last life.
+## With a penalty already active it also states the total after this death (DNG-55).
 func _request_abandon_expedition() -> void:
 	if dungeon.is_empty() or dungeon_exit_pending or not active_monster_location.is_empty():
 		return
-	var message_key := CONFIRM_ABANDON_MESSAGE_LAST_LIFE_KEY if next_death_deletes_save() else CONFIRM_ABANDON_MESSAGE_KEY
+	var added_penalty := CombatRules.get_death_life_penalty(player_state)
+	var current_penalty := CombatRules.get_life_penalty(player_state)
 	var message_args := {
 		"experience": int(player_state.get("dungeon_experience", 0)),
-		"penalty": CombatRules.get_death_life_penalty(player_state),
+		"penalty": added_penalty,
+		"total": current_penalty + added_penalty,
 	}
-	_show_confirmation(CONFIRM_ABANDON_TITLE_KEY, message_key, Callable(self, "_abandon_expedition"),
+	_show_confirmation(CONFIRM_ABANDON_TITLE_KEY, _abandon_message_key(current_penalty), Callable(self, "_abandon_expedition"),
 		CONFIRM_ABANDON_ACCEPT_KEY, {"message_args": message_args})
+
+## Message key of the abandon dialog: the last-life message when this death would delete the
+## save (DNG-38), the message with the resulting total when a death penalty is already active
+## (`current_penalty` > 0, DNG-55), otherwise the plain message with the penalty it adds.
+func _abandon_message_key(current_penalty: int) -> String:
+	if next_death_deletes_save():
+		return CONFIRM_ABANDON_MESSAGE_LAST_LIFE_KEY
+	if current_penalty > 0:
+		return CONFIRM_ABANDON_MESSAGE_WITH_TOTAL_KEY
+	return CONFIRM_ABANDON_MESSAGE_KEY
 
 ## Leaves the dungeon from any cell as a death (DNG-54): the same exit as life reaching 0 (run
 ## XP lost, death penalty on maximum life, save deleted when maximum life reaches 0), only the
@@ -1331,6 +1367,9 @@ func _render_map() -> void:
 			map_cells.append(cell)
 	# The map is redrawn after every move, kill and load, so the counter follows the dungeon.
 	_update_monsters_left()
+	# Callers update the HUD and the actions after drawing the map, so the sizes it measured may
+	# be stale: check them again at the end of the frame (DNG-55).
+	_queue_map_refit()
 
 ## True for the entrance cell once the player has seen it (always, since every run starts there).
 func _is_visible_entrance(location: Dictionary) -> bool:
@@ -1890,10 +1929,15 @@ func _show_explore_message(message: String) -> void:
 	_refresh_explore_feedback()
 
 ## Feedback label under the map: only the message of the last action. Why Rest is disabled is
-## shown inside the Rest button (DNG-36), so it does not read like a stale message.
+## shown inside the Rest button (DNG-36), so it does not read like a stale message. A message
+## that would wrap only its last word ("…restaurados al / máximo.") breaks before its last two
+## words instead (DNG-55); the label calls this again when its width changes.
 func _refresh_explore_feedback() -> void:
-	if is_instance_valid(explore_feedback):
-		explore_feedback.text = explore_message
+	if not is_instance_valid(explore_feedback):
+		return
+	var margins := explore_feedback.get_theme_stylebox("normal").get_minimum_size().x
+	explore_feedback.text = TextWrap.avoid_orphan_word(explore_message, explore_feedback.get_theme_font("font"),
+		explore_feedback.get_theme_font_size("font_size"), explore_feedback.size.x - margins)
 
 ## Shows the Rest reason inside the disabled Rest button and moves the button label up to make
 ## room for it; with no reason the button looks as before (DNG-36).
@@ -2151,16 +2195,29 @@ func _build_low_life_warning() -> Dictionary:
 	if not _is_at_or_below_percent(current_life, CombatRules.get_effective_max_life(player_state), LOW_LIFE_WARNING_PERCENT):
 		return {}
 	var dungeon_experience := int(player_state.get("dungeon_experience", 0))
-	var key := LOW_LIFE_MESSAGE_KEY if dungeon_experience > 0 else LOW_LIFE_MESSAGE_NO_EXPERIENCE_KEY
-	if next_death_deletes_save():
-		# DNG-38: losing the run XP and some maximum life no longer matters; the hero would be lost.
-		key = LOW_LIFE_MESSAGE_LAST_LIFE_KEY
-	# {penalty}: the maximum life a death would cost now (DNG-35), from the rule, not a fixed number.
-	var consequences := tr(key).format({"experience": dungeon_experience, "penalty": CombatRules.get_death_life_penalty(player_state)})
+	var current_penalty := CombatRules.get_life_penalty(player_state)
+	# {penalty}: the maximum life a death would cost now (DNG-35), from the rule, not a fixed number;
+	# {total}: the whole penalty after that death, stated when one is already active (DNG-55).
+	var added_penalty := CombatRules.get_death_life_penalty(player_state)
+	var consequences := tr(_low_life_message_key(dungeon_experience, current_penalty)).format({
+		"experience": dungeon_experience,
+		"penalty": added_penalty,
+		"total": current_penalty + added_penalty,
+	})
 	var risk := "%s %s" % [_amount_left_sentence(LOW_LIFE_LEFT_KEY, LOW_LIFE_LEFT_ONE_KEY, current_life), consequences]
 	var can_rest := CombatRules.get_rest_block_reason(player_state) == ""
 	var advice := tr(LOW_LIFE_ADVICE_REST_KEY if can_rest else LOW_LIFE_ADVICE_NO_REST_KEY)
 	return {"title": tr(LOW_LIFE_TITLE_KEY), "message": _join_lines([risk, advice]), "flags": [LOW_LIFE_WARNED_FLAG]}
+
+## Message key of the low-life warning: the last-life message when the next death would delete
+## the save (DNG-38); otherwise the run XP variant (or the one for no run XP yet), in its form
+## with the resulting total when a death penalty is already active (`current_penalty` > 0, DNG-55).
+func _low_life_message_key(dungeon_experience: int, current_penalty: int) -> String:
+	if next_death_deletes_save():
+		return LOW_LIFE_MESSAGE_LAST_LIFE_KEY
+	if dungeon_experience > 0:
+		return LOW_LIFE_MESSAGE_WITH_TOTAL_KEY if current_penalty > 0 else LOW_LIFE_MESSAGE_KEY
+	return LOW_LIFE_MESSAGE_NO_EXPERIENCE_WITH_TOTAL_KEY if current_penalty > 0 else LOW_LIFE_MESSAGE_NO_EXPERIENCE_KEY
 
 ## True when dying now would take maximum life to 0, so the save would be deleted (DNG-38).
 ## Asks CombatRules.apply_death_sequel() itself on a copy of the player, so this check can never
@@ -2220,7 +2277,8 @@ func _show_run_warning(title: String, message: String) -> void:
 	if is_instance_valid(fight_victory_modal) and fight_victory_modal.visible:
 		run_warning_after_victory = {"title": title, "message": message}
 		return
-	_show_game_result(title, message)
+	# The run goes on after a warning, so the map stays visible, dimmed (DNG-55).
+	_show_game_result(title, message, RUN_WARNING_SCRIM_COLOR)
 
 ## True while one of the in-run safety warnings (turn back, low life, low energy) is open. They
 ## use the result modal but are not run results: tools/playtest_bot.gd dismisses them and plays on.
@@ -2329,6 +2387,9 @@ func _build_runtime_ui() -> void:
 	_add_stat_help_popup()
 	_add_fight_victory_modal()
 	_add_ad_slot()
+	_watch_screen_rects()
+	# The map message is laid out for the label width (no orphan word, DNG-55).
+	explore_feedback.resized.connect(_refresh_explore_feedback)
 
 # --- App shell: safe area + reserved ad slot -------------------------------------------------
 
@@ -2367,6 +2428,35 @@ func _get_content_size(include_ad: bool = true) -> Vector2:
 	var insets := _compute_safe_insets()
 	var ad_height := get_ad_reserved_height() if include_ad else 0.0
 	return Vector2(size.x - insets["left"] - insets["right"], size.y - insets["top"] - insets["bottom"] - ad_height)
+
+## Every screen checks its rect again when it is resized (DNG-55); the exploration screen also
+## when its HUD, action area or map area are resized (_on_explore_layout_resized). A screen whose
+## content is briefly taller than the window (a freshly built wrapping label) grows past the
+## window; if the insets are applied at that moment (any dialog calls _apply_layout_insets()),
+## the screen kept the grown rect after its content shrank: the HUD sat above the top edge and
+## the arrows, Rest and Retreat below the bottom one. Its own minimum_size_changed signal does
+## not fire in that case, so the children's resizes are what reveal it.
+func _watch_screen_rects() -> void:
+	for view: Control in [main_menu_view, new_game_view, dungeon_explore_view, monster_encounter_view, settings_view, level_allocation_view]:
+		if is_instance_valid(view):
+			view.resized.connect(_queue_screen_rect_restore)
+
+## Schedules one _restore_screen_rects() at the end of the frame; further requests share it.
+func _queue_screen_rect_restore() -> void:
+	if screen_rect_restore_queued:
+		return
+	screen_rect_restore_queued = true
+	call_deferred("_restore_screen_rects")
+
+## Puts every screen back inside the safe area when its rect no longer matches it (a screen that
+## grew while its content was too tall and kept that size after the content shrank).
+func _restore_screen_rects() -> void:
+	screen_rect_restore_queued = false
+	var expected := _get_content_size()
+	for view: Control in [main_menu_view, new_game_view, dungeon_explore_view, monster_encounter_view, settings_view, level_allocation_view]:
+		if is_instance_valid(view) and view.visible and not view.size.is_equal_approx(expected) and view.get_combined_minimum_size().y <= expected.y:
+			_apply_layout_insets()
+			return
 
 func _apply_layout_insets() -> void:
 	safe_insets = _compute_safe_insets()
@@ -2489,8 +2579,12 @@ func _add_action_confirmation() -> void:
 	confirmation_accept_button.pressed.connect(Callable(self, "_confirm_pending_action"))
 	actions.add_child(confirmation_accept_button)
 
+## Builds the result modal. It serves two kinds of dialog: run results (dungeon completed,
+## expedition ended, defeat) with the almost opaque RESULT_SCRIM_COLOR, and the in-run safety
+## warnings (low life, low energy, turn back) that dim the map like every other dialog
+## (RUN_WARNING_SCRIM_COLOR, DNG-55); _show_game_result() picks the backdrop.
 func _add_game_result_modal() -> void:
-	var modal := _create_modal("GameResultModal", Color(UiTheme.BACKGROUND, 0.96))
+	var modal := _create_modal("GameResultModal", RESULT_SCRIM_COLOR)
 	game_result_modal = modal["root"]
 	var content: VBoxContainer = modal["content"]
 	content.name = "ResultPanel"
@@ -2504,9 +2598,12 @@ func _add_game_result_modal() -> void:
 	game_result_continue_button.pressed.connect(Callable(self, "_hide_game_result"))
 	content.add_child(game_result_continue_button)
 
-func _show_game_result(title: String, message: String) -> void:
+## Shows the result modal with `title` and `message` over `scrim_color`: by default the almost
+## opaque backdrop of a run result; run-safety warnings pass RUN_WARNING_SCRIM_COLOR.
+func _show_game_result(title: String, message: String, scrim_color: Color = RESULT_SCRIM_COLOR) -> void:
 	game_result_title.text = title
 	game_result_message.text = message
+	game_result_modal.color = scrim_color
 	game_result_modal.visible = true
 	_apply_layout_insets()
 
@@ -2681,18 +2778,33 @@ func _add_explore_hud() -> void:
 	exploration_stats_container.name = "ExplorationStats"
 	exploration_stats_container.add_theme_constant_override("separation", 4)
 	card.add_child(exploration_stats_container)
-	explore_hud.resized.connect(_on_explore_hud_resized)
+	explore_hud.resized.connect(_on_explore_layout_resized)
+	# The action area and the map area settle too (DNG-55): a map drawn while either measured a
+	# stale size stayed small, with empty space around it, because only the HUD triggered a refit.
+	($DungeonExploreView/ExploreActions as Control).resized.connect(_on_explore_layout_resized)
+	($DungeonExploreView/MapArea as Control).resized.connect(_on_explore_layout_resized)
 
-## The map cell size depends on the HUD height, which is only right once the layout has settled:
-## a freshly built penalty hint (DNG-46) wraps word by word until it gets its width, so a map
-## drawn on entry measured a far too tall HUD and came out at about half size (DNG-47). When the
-## HUD settles, the map is redrawn (deferred, outside the container sort) if its size changed.
-func _on_explore_hud_resized() -> void:
+## The map cell size depends on the HUD and action area heights, which are only right once the
+## layout has settled: a freshly built penalty hint (DNG-46) wraps word by word until it gets its
+## width, so a map drawn on entry measured a far too tall HUD and came out at about half size
+## (DNG-47). When the HUD, the action area or the map area itself changes size (DNG-55), the map
+## is redrawn (deferred, outside the container sort) if the cell size it allows changed.
+func _on_explore_layout_resized() -> void:
+	_queue_map_refit()
+	_queue_screen_rect_restore()
+
+## Schedules one _refit_map_to_layout() at the end of the frame (deferred, outside the container
+## sort); further requests in the same frame share it.
+func _queue_map_refit() -> void:
+	if map_refit_queued:
+		return
+	map_refit_queued = true
 	call_deferred("_refit_map_to_layout")
 
 ## Redraws the visible map when the cell size the current layout allows differs from the drawn one.
 func _refit_map_to_layout() -> void:
-	if not dungeon_explore_view.visible or dungeon.is_empty():
+	map_refit_queued = false
+	if not is_instance_valid(dungeon_explore_view) or not dungeon_explore_view.visible or dungeon.is_empty():
 		return
 	if _get_map_cell_size() != map_rendered_cell_size:
 		_render_map()
@@ -2862,11 +2974,18 @@ func _add_level_allocation_view() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	layout.add_child(scroll)
 	allocation_scroll = scroll
+	# Right gutter between the list and the vertical scrollbar (DNG-55): without it the + buttons
+	# and the right-aligned life penalty hint touched the bar. Rows and hint share the same edge.
+	var gutter := MarginContainer.new()
+	gutter.name = "ScrollbarGutter"
+	gutter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gutter.add_theme_constant_override("margin_right", ALLOCATION_SCROLLBAR_GAP)
+	scroll.add_child(gutter)
 	var panel := VBoxContainer.new()
 	panel.name = "AllocationPanel"
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.add_theme_constant_override("separation", 10)
-	scroll.add_child(panel)
+	gutter.add_child(panel)
 
 	# The class section comes first (DNG-50): at the bottom, under every stat description, the
 	# class choice was effectively hidden.
@@ -3047,14 +3166,18 @@ func _populate_stat_bars(container: Control, stat_keys: Array, source: Dictionar
 	for stat_key: String in StatOrder.select(stat_keys):
 		container.add_child(_create_stat_bar(stat_key, source, compact))
 		if stat_key == "life" and CombatRules.get_life_penalty(source) > 0:
-			container.add_child(_create_life_penalty_hint(source))
+			container.add_child(_create_life_penalty_hint(source, container.size.x))
 
 ## Small caption under the life bar while deaths lower maximum life (DNG-46):
 ## "(max −4 until level up)" / "(máx. −4 hasta subir de nivel)". The bar already shows the reduced
 ## maximum ("6/6"); this says how much is missing and when it comes back. Named "LifePenaltyHint".
-func _create_life_penalty_hint(source: Dictionary) -> Label:
+## `width` is the width of the column it goes into: the label starts with it (DNG-55), because a
+## wrapping label measures its height at its current width and a fresh one has width 0, so it
+## first reported one word per line (a HUD 500 px too tall for a frame).
+func _create_life_penalty_hint(source: Dictionary, width: float) -> Label:
 	var hint := Label.new()
 	hint.name = "LifePenaltyHint"
+	hint.size = Vector2(width, 0.0)
 	hint.text = get_life_penalty_hint_text(source)
 	hint.add_theme_font_size_override("font_size", UiTheme.FONT_STAT)
 	hint.add_theme_color_override("font_color", UiTheme.DANGER.lightened(0.25))
@@ -3267,7 +3390,7 @@ func _rebuild_allocation_rows(reserved_points: int, remaining: int) -> void:
 		# Same life reading as the hub (DNG-50): the maximum after the death penalty plus the hint
 		# saying how much is missing until the next level up.
 		if stat_key == "life" and CombatRules.get_life_penalty(player_state) > 0:
-			allocation_buttons_container.add_child(_create_life_penalty_hint(player_state))
+			allocation_buttons_container.add_child(_create_life_penalty_hint(player_state, allocation_buttons_container.size.x))
 
 ## One Level Up row: preview stat bar (with the staged points applied), "+N" staged label and
 ## the − / + buttons.

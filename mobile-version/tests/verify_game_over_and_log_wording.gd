@@ -55,6 +55,11 @@ const PENALTY_PHRASE := {
 	"en": "%d maximum life until you level up",
 	"es": "%d de vida máxima hasta que subas de nivel",
 }
+## The same with a penalty already active (DNG-55): the added life and the resulting total.
+const PENALTY_WITH_TOTAL_PHRASE := {
+	"en": "%d more maximum life (−%d in total) until you level up",
+	"es": "%d de vida máxima más (en total −%d) hasta que subas de nivel",
+}
 ## Expected player hit and critical lines for Aimed Strike (2 damage) on a Giant Scorpion.
 const EXPECTED_HIT_LINES := {
 	"en": {"hit": "Your Aimed Strike: 2 damage to Giant Scorpion", "critical": "Your Aimed Strike: 2 critical damage to Giant Scorpion"},
@@ -223,7 +228,8 @@ func _check_line_shown_in_full(main: Control, locale: String, line: String, outc
 	var failure := ""
 	if not line.contains(shown_attack) or not line.contains(str(LONG_DAMAGE)):
 		failure = "(%s) \"%s\" should name the attack and the damage." % [locale, line]
-	elif not newest.visible or sentence.text != line:
+	# The label may break the sentence before its last two words (no orphan word, DNG-55).
+	elif not newest.visible or sentence.text.replace("\n", " ") != line:
 		failure = "(%s) \"%s\" should be shown as the newest log entry." % [locale, line]
 	elif sentence.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING or sentence.get_visible_line_count() < lines:
 		failure = "(%s) \"%s\" should be shown in full, never cut with an ellipsis." % [locale, line]
@@ -292,9 +298,13 @@ func _check_last_life_warning(locale: String) -> bool:
 		if warning.is_empty() or says_last_life != rule_deletes:
 			_free_main(main)
 			return _fail("(%s) With %d maximum life and 1 life left the low-life warning should %s \"%s\", got \"%s\"." % [locale, effective_max_life, "say" if rule_deletes else "not say", LAST_LIFE_PHRASE[locale], message])
-		if not rule_deletes and not message.contains(PENALTY_PHRASE[locale] % penalty):
+		var current_penalty := CombatRules.get_life_penalty(main.player_state)
+		var expected_phrase: String = PENALTY_PHRASE[locale] % penalty
+		if current_penalty > 0:
+			expected_phrase = PENALTY_WITH_TOTAL_PHRASE[locale] % [penalty, current_penalty + penalty]
+		if not rule_deletes and not message.contains(expected_phrase):
 			_free_main(main)
-			return _fail("(%s) The usual low-life warning should still say \"%s\", got \"%s\"." % [locale, PENALTY_PHRASE[locale] % penalty, message])
+			return _fail("(%s) The usual low-life warning should say \"%s\", got \"%s\"." % [locale, expected_phrase, message])
 		if message.contains("{"):
 			_free_main(main)
 			return _fail("(%s) The low-life warning has an unfilled placeholder: \"%s\"." % [locale, message])
