@@ -505,7 +505,7 @@ msgid "TUTORIAL_ENERGY_TITLE"
 msgstr "Energy"
 
 msgid "TUTORIAL_ENERGY_BODY"
-msgstr "Everything in the dungeon costs energy (yellow bar): %s per step, %s per fight round (each attack button shows its cost), %s per flee attempt and %s to open a treasure. If your energy reaches 0, the expedition ends."
+msgstr "Everything in the dungeon costs energy (yellow bar): %s per step, %s per fight round (each attack button shows its cost), %s per flee attempt and %s to open a treasure. When your armor blocks a monster's attack, you recover %s energy (up to %s times per fight). If your energy reaches 0, the expedition ends."
 
 msgid "TUTORIAL_EXPERIENCE_TITLE"
 msgstr "Run XP"
@@ -565,7 +565,7 @@ msgid "STAT_MANA_HELP"
 msgstr "Magic power. Rest costs %s mana, and some attacks also cost mana."
 
 msgid "STAT_ARMOR_HELP"
-msgstr "Protection. The higher it is, the higher the d20 roll an attacker needs to hit."
+msgstr "Protection. The higher it is, the higher the d20 roll an attacker needs to hit. When it blocks a monster's attack, you recover %s energy, up to %s times per fight."
 
 msgid "STAT_STRENGTH_HELP"
 msgstr "Attack power. It lowers the roll you need to get past the enemy's armor and adds 1 damage for every 2 points above %s."
@@ -615,6 +615,9 @@ msgstr "Blocked"
 msgid "COMBAT_OUTCOME_FLEE_FAILED"
 msgstr "No escape"
 
+msgid "COMBAT_OUTCOME_ENERGY_REFUND"
+msgstr "Energy"
+
 msgid "COMBAT_LOG_PLAYER_HIT"
 msgstr "Your {attack}: {damage} damage to {monster}"
 
@@ -641,6 +644,10 @@ msgstr "{monster}'s {attack}: bounced off your armor"
 
 msgid "COMBAT_LOG_FLEE_FAILED"
 msgstr "You tried to flee, but {monster} blocked your way"
+
+# Armor block refund line in the fight log (DNG-37)
+msgid "COMBAT_LOG_ARMOR_ENERGY_REFUND"
+msgstr "Armor blocked the hit: +{energy} energy."
 
 msgid "LEVEL_HINT_START_POINTS"
 msgstr "You start with %s points to spend. Each new level gives %s more."
@@ -724,7 +731,7 @@ msgid "CLASS_GROWTH_LINE"
 msgstr "Per point: %s"
 
 msgid "CLASS_AUTO_LINE"
-msgstr "Every {every} levels, free: {stats}"
+msgstr "Every {every} levels, free (next at level {next}): {stats}"
 
 msgid "CLASS_CHOOSE_BUTTON"
 msgstr "Choose %s"
@@ -746,6 +753,20 @@ msgstr "Class chosen! Your points now grow as a %s."
 
 msgid "HUB_LEVEL_WITH_CLASS"
 msgstr "Level {level} · {class}"
+
+# Class passives (DNG-56): CLASS_PASSIVE_<effect> on the class cards, amounts from data/player_abilities.json
+
+msgid "CLASS_PASSIVE_MANA_RECOVERY"
+msgstr "Passive from level {level}: {ability}, +{amount} mana after every fight round (up to your maximum)."
+
+msgid "CLASS_PASSIVE_ARMOR_BOOST"
+msgstr "Passive from level {level}: {ability}, +{amount} armor in fights."
+
+msgid "CLASS_PASSIVE_ENERGY_RECOVERY"
+msgstr "Passive from level {level}: {ability}, +{amount} energy after every fight you win (up to your maximum)."
+
+msgid "FIGHT_VICTORY_PASSIVE_ENERGY"
+msgstr "{ability}: +{amount} energy."
 
 # Abandon counts as a death (DNG-54) and small UX gaps (DNG-53)
 

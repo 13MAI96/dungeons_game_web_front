@@ -12,7 +12,9 @@ Behaviour is specified with **OpenSpec** before it is implemented.
 - D20 combat: bounded accuracy and dodge, data-driven critical thresholds, resource costs, flee, and a choice of
   unlocked attacks every round (e.g. Strike or the harder-to-dodge Aimed Strike).
 - Player classes, abilities and level-up point allocation; experience is provisional during a run and
-  committed only when the player completes the dungeon or retreats.
+  committed only when the player completes the dungeon or retreats. From level 10 each class has a passive
+  (Mage Mana Shell, Knight Shield Wall, Thief Quick Hands) whose amount is `passive_amount` in
+  `data/player_abilities.json`.
 
 ## Project layout
 
@@ -53,6 +55,7 @@ tools/run_tests.sh                                                # all tests
 godot --headless --path . -s res://tests/verify_combat_rules.gd   # single test
 godot --headless --path . -s res://tools/analyze_balance.gd       # balance report
 godot --headless --path . -s res://tools/playtest.gd -- runs=80 games=6   # automated play-through metrics
+godot --headless --path . -s res://tools/playtest.gd -- runs=150 games=4 class=knight dir=user://pt_knight   # one class only
 tools/run_android.sh --logs                                       # build, install, launch, stream logs
 ```
 

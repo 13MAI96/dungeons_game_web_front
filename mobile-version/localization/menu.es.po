@@ -505,7 +505,7 @@ msgid "TUTORIAL_ENERGY_TITLE"
 msgstr "Energía"
 
 msgid "TUTORIAL_ENERGY_BODY"
-msgstr "Todo en la mazmorra gasta energía (barra amarilla): %s por paso, %s por ronda de combate (cada ataque muestra su costo), %s por intento de huida y %s por abrir un tesoro. Si tu energía llega a 0, la expedición termina."
+msgstr "Todo en la mazmorra gasta energía (barra amarilla): %s por paso, %s por ronda de combate (cada ataque muestra su costo), %s por intento de huida y %s por abrir un tesoro. Cuando tu armadura bloquea el ataque de un monstruo, recuperás %s de energía (hasta %s veces por combate). Si tu energía llega a 0, la expedición termina."
 
 msgid "TUTORIAL_EXPERIENCE_TITLE"
 msgstr "XP de expedición"
@@ -565,7 +565,7 @@ msgid "STAT_MANA_HELP"
 msgstr "Poder mágico. Descansar cuesta %s de maná, y algunos ataques también gastan maná."
 
 msgid "STAT_ARMOR_HELP"
-msgstr "Protección. Cuanto más alta, mayor es la tirada d20 que necesita el atacante para acertarte."
+msgstr "Protección. Cuanto más alta, mayor es la tirada d20 que necesita el atacante para acertarte. Cuando bloquea el ataque de un monstruo, recuperás %s de energía, hasta %s veces por combate."
 
 msgid "STAT_STRENGTH_HELP"
 msgstr "Poder de ataque. Baja la tirada que necesitás para superar la armadura enemiga y suma 1 de daño por cada 2 puntos por encima de %s."
@@ -615,6 +615,9 @@ msgstr "Bloqueado"
 msgid "COMBAT_OUTCOME_FLEE_FAILED"
 msgstr "Sin escape"
 
+msgid "COMBAT_OUTCOME_ENERGY_REFUND"
+msgstr "Energía"
+
 msgid "COMBAT_LOG_PLAYER_HIT"
 msgstr "Tu {attack}: {damage} de daño a {monster}"
 
@@ -641,6 +644,10 @@ msgstr "{attack} de {monster}: rebotó en tu armadura"
 
 msgid "COMBAT_LOG_FLEE_FAILED"
 msgstr "Intentaste huir, pero {monster} te cerró el paso"
+
+# Armor block refund line in the fight log (DNG-37)
+msgid "COMBAT_LOG_ARMOR_ENERGY_REFUND"
+msgstr "La armadura bloqueó el golpe: +{energy} de energía."
 
 msgid "LEVEL_HINT_START_POINTS"
 msgstr "Empezás con %s puntos para repartir. Cada nivel nuevo te da %s más."
@@ -724,7 +731,7 @@ msgid "CLASS_GROWTH_LINE"
 msgstr "Por punto: %s"
 
 msgid "CLASS_AUTO_LINE"
-msgstr "Cada {every} niveles, gratis: {stats}"
+msgstr "Cada {every} niveles, gratis (el próximo en el nivel {next}): {stats}"
 
 msgid "CLASS_CHOOSE_BUTTON"
 msgstr "Elegir %s"
@@ -746,6 +753,20 @@ msgstr "¡Clase elegida! Ahora tus puntos rinden como %s."
 
 msgid "HUB_LEVEL_WITH_CLASS"
 msgstr "Nivel {level} · {class}"
+
+# Class passives (DNG-56): CLASS_PASSIVE_<effect> on the class cards, amounts from data/player_abilities.json
+
+msgid "CLASS_PASSIVE_MANA_RECOVERY"
+msgstr "Pasiva desde el nivel {level}: {ability}, +{amount} de maná después de cada ronda de combate (hasta tu máximo)."
+
+msgid "CLASS_PASSIVE_ARMOR_BOOST"
+msgstr "Pasiva desde el nivel {level}: {ability}, +{amount} de armadura en los combates."
+
+msgid "CLASS_PASSIVE_ENERGY_RECOVERY"
+msgstr "Pasiva desde el nivel {level}: {ability}, +{amount} de energía después de cada combate que ganás (hasta tu máximo)."
+
+msgid "FIGHT_VICTORY_PASSIVE_ENERGY"
+msgstr "{ability}: +{amount} de energía."
 
 # Abandon counts as a death (DNG-54) and small UX gaps (DNG-53)
 

@@ -78,6 +78,9 @@ static func _get_description_arguments(stat_key: String) -> Array:
 			return [str(CombatRules.ENERGY_MOVE_COST), str(CombatRules.ENERGY_ATTACK_COST)]
 		"mana":
 			return [str(CombatRules.REST_MANA_COST)]
+		"armor":
+			# Energy an armor block gives back and how many times per fight (DNG-37).
+			return [str(CombatRules.ARMOR_BLOCK_ENERGY_REFUND), str(CombatRules.ARMOR_BLOCK_REFUNDS_PER_FIGHT)]
 		"strength":
 			return [str(CombatRules.STRENGTH_DAMAGE_BASELINE)]
 		"experience":

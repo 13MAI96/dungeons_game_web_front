@@ -126,14 +126,14 @@ func _check_options_on_top_with_descriptions() -> bool:
 			var growth := CombatRules.get_stat_growth_for_player({"selected_class": class_id}, stat_key)
 			if not text.contains("%s +%d" % [main.StatHelp.get_stat_name(stat_key), growth]):
 				return _fail("The %s card should list %s +%d per point (got '%s')." % [class_id, stat_key, growth, text], main)
-		if not text.contains("Every 2 levels, free:"):
+		if not text.contains("Every 2 levels, free (next at level 12):"):
 			return _fail("The %s card should state its free bonus every 2 levels (got '%s')." % [class_id, text], main)
 	var mage := _description(main, "MageClassOption")
-	if not mage.contains("New attack: Arcane Spark (2 damage, ignores 10 armor, costs 2 mana).") or not mage.contains("Every 2 levels, free: Mana +4"):
+	if not mage.contains("New attack: Arcane Spark (2 damage, ignores 10 armor, costs 2 mana).") or not mage.contains("Every 2 levels, free (next at level 12): Mana +4"):
 		return _fail("The Mage card should describe Arcane Spark and its +4 mana every 2 levels (got '%s')." % mage, main)
-	if _description(main, "KnightClassOption").contains("New attack") or not _description(main, "KnightClassOption").contains("Every 2 levels, free: Life +5 · Armor +2"):
+	if _description(main, "KnightClassOption").contains("New attack") or not _description(main, "KnightClassOption").contains("Every 2 levels, free (next at level 12): Life +5 · Armor +2"):
 		return _fail("The Knight card should list no new attack and +5 life / +2 armor every 2 levels.", main)
-	if not _description(main, "ThiefClassOption").contains("Every 2 levels, free: Energy +5 · Speed +1"):
+	if not _description(main, "ThiefClassOption").contains("Every 2 levels, free (next at level 12): Energy +5 · Speed +1"):
 		return _fail("The Thief card should list +5 energy / +1 speed every 2 levels.", main)
 	_free_main(main)
 	return true

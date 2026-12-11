@@ -33,6 +33,20 @@ const ATTACK_BLOCKED_NO_ENERGY := "no_energy"
 const ATTACK_BLOCKED_NO_MANA := "no_mana"
 ## Ability `type` of the abilities the player can pick in a fight (DNG-25).
 const ABILITY_TYPE_ATTACK := "attack"
+## Ability `type` of the class passives (DNG-56): never picked, always on once unlocked (level
+## and class, see get_active_passives()). What each one does is its `effects` entry, how much is
+## its PASSIVE_AMOUNT_FIELD.
+const ABILITY_TYPE_PASSIVE := "passive"
+## Ability field with the size of a passive's effect (e.g. 2 armor), kept in the data so balance
+## can be tuned in data/player_abilities.json.
+const PASSIVE_AMOUNT_FIELD := "passive_amount"
+## Passive effects (DNG-56). Mana Shell: +amount mana after every fight round. Shield Wall:
+## +amount armor while fighting (both ways: the monster's attacks and the player's counted armor
+## only matter in fights). Quick Hands: +amount energy after every fight the player wins.
+## Recoveries are capped at the maximum.
+const PASSIVE_EFFECT_MANA_RECOVERY := "mana_recovery"
+const PASSIVE_EFFECT_ARMOR_BOOST := "armor_boost"
+const PASSIVE_EFFECT_ENERGY_RECOVERY := "energy_recovery"
 ## Dying in a dungeon (life at 0) takes this percentage of the current maximum life (rounded up,
 ## at least 1). The loss stacks over several deaths and is fully recovered on the next level up;
 ## if it brings maximum life to 0 the save is deleted. The help and warning texts read this value
@@ -41,6 +55,17 @@ const DEATH_MAX_LIFE_PENALTY_PERCENT := 10
 ## Percentage of maximum life, energy and mana a sanctuary restores on every visit (full restore,
 ## unlimited uses per run). The tutorial reads it so the text never drifts from the rule.
 const SANCTUARY_RESTORE_PERCENT := 100
+## Armor block refund (DNG-37): every fight round costs energy even when nothing lands, so armour
+## builds survived but ran out of energy. When the player's armour fully blocks a monster's attack
+## (the attack roll did not beat the armour, see apply_armor_block_refund()), the player recovers
+## this much energy, never above the maximum energy...
+const ARMOR_BLOCK_ENERGY_REFUND := 1
+## ...at most this many times per fight (one encounter with one monster; it starts again when the
+## player meets that monster again, see start_fight()). Owner decision: start with 3 and tune only
+## when the playtest bot shows a clear need.
+const ARMOR_BLOCK_REFUNDS_PER_FIGHT := 3
+## Monster runtime field counting the armor block refunds already given in the current fight.
+const ARMOR_BLOCK_REFUNDS_FIELD := "armor_block_refunds"
 const LEVEL_UP_POINTS := 3
 const INITIAL_PROGRESSION_POINTS := 5
 ## Player level at which the class choice unlocks (also used by the Level Up and hub hints).
@@ -125,10 +150,12 @@ const FALLBACK_PLAYER_ABILITIES := [
 	{"id": "guarded_rest", "name": "Guarded Rest", "unlock_level": 1, "type": "self_effect", "active": true, "damage": 0, "critical_threshold": 20, "critical_damage_percent": 0, "energy_cost": 0, "mana_cost": REST_MANA_COST, "class_requirements": [], "simple_skill_group": "", "effects": ["rest"]},
 	{"id": "heavy_attack", "name": "Heavy Attack", "unlock_level": 5, "type": "attack", "active": true, "damage": 4, "critical_threshold": 19, "critical_damage_percent": 50, "energy_cost": 2, "mana_cost": 0, "armor_piercing": HEAVY_ATTACK_FALLBACK_ARMOR_PIERCING, "strength_bonus_multiplier": 2, "class_requirements": [], "simple_skill_group": "", "effects": []},
 	{"id": "arcane_spark", "name": "Arcane Spark", "unlock_level": 10, "type": "attack", "active": true, "damage": 2, "critical_threshold": 19, "critical_damage_percent": 10, "energy_cost": 1, "mana_cost": 2, "armor_piercing": ARCANE_SPARK_FALLBACK_ARMOR_PIERCING, "class_requirements": ["mage"], "simple_skill_group": "level_10_simple", "effects": []},
-	{"id": "mana_shell", "name": "Mana Shell", "unlock_level": 10, "type": "passive", "active": false, "damage": 0, "critical_threshold": 20, "critical_damage_percent": 0, "energy_cost": 0, "mana_cost": 0, "class_requirements": ["mage"], "simple_skill_group": "level_10_simple", "effects": ["mana_recovery"]},
-	{"id": "shield_wall", "name": "Shield Wall", "unlock_level": 10, "type": "passive", "active": false, "damage": 0, "critical_threshold": 20, "critical_damage_percent": 0, "energy_cost": 0, "mana_cost": 0, "class_requirements": ["knight"], "simple_skill_group": "level_10_simple", "effects": ["armor_boost"]},
-	{"id": "quick_hands", "name": "Quick Hands", "unlock_level": 10, "type": "passive", "active": false, "damage": 0, "critical_threshold": 20, "critical_damage_percent": 0, "energy_cost": 0, "mana_cost": 0, "class_requirements": ["thief"], "simple_skill_group": "level_10_simple", "effects": ["energy_recovery"]},
+	{"id": "mana_shell", "name": "Mana Shell", "unlock_level": 10, "type": "passive", "active": false, "damage": 0, "critical_threshold": 20, "critical_damage_percent": 0, "energy_cost": 0, "mana_cost": 0, "class_requirements": ["mage"], "simple_skill_group": "level_10_simple", "effects": ["mana_recovery"], "passive_amount": 1},
+	{"id": "shield_wall", "name": "Shield Wall", "unlock_level": 10, "type": "passive", "active": false, "damage": 0, "critical_threshold": 20, "critical_damage_percent": 0, "energy_cost": 0, "mana_cost": 0, "class_requirements": ["knight"], "simple_skill_group": "level_10_simple", "effects": ["armor_boost"], "passive_amount": 2},
+	{"id": "quick_hands", "name": "Quick Hands", "unlock_level": 10, "type": "passive", "active": false, "damage": 0, "critical_threshold": 20, "critical_damage_percent": 0, "energy_cost": 0, "mana_cost": 0, "class_requirements": ["thief"], "simple_skill_group": "level_10_simple", "effects": ["energy_recovery"], "passive_amount": 1},
 ]
+## (The passive amounts above are the DNG-56 starting values: Mana Shell 1, Shield Wall 2,
+## Quick Hands 1; keep them in sync with the data file.)
 ## Copy of data/player_classes.json used when the file cannot be read. Armor growth keeps the
 ## class proportion to the base +2 (DNG-27): Mage half (1), Thief equal (2), Knight double (4).
 const FALLBACK_PLAYER_CLASSES := [
@@ -400,6 +427,8 @@ static func attempt_flee(player: Dictionary, location: Dictionary, flee_roll: fl
 		"monster_attack_effects": [],
 		# Life the monster's counterattack took from the player (0 when it did not hit).
 		"counterattack_damage": 0,
+		# Energy given back because the player's armour blocked the counterattack (DNG-37).
+		"armor_energy_refund": 0,
 		"message_key": "ENCOUNTER_FLEE_SUCCESS",
 	}
 	_consume_energy(player, ENERGY_MOVE_COST)
@@ -437,6 +466,7 @@ static func attempt_flee(player: Dictionary, location: Dictionary, flee_roll: fl
 		_damage_actor(player, int(counter["damage"]))
 	else:
 		result["monster_attack_effects"] = []
+	result["armor_energy_refund"] = apply_armor_block_refund(player, monster, counter)
 	location["content"] = monster
 	result["player_defeated"] = _is_depleted(player)
 	return result
@@ -475,6 +505,8 @@ static func attack_monster(player: Dictionary, location: Dictionary, attack_roll
 		# (0 when that attack did not hit). Reported for the fight feedback; rules are unchanged.
 		"player_attack_damage": 0,
 		"counterattack_damage": 0,
+		# Energy given back because the player's armour blocked the counterattack (DNG-37).
+		"armor_energy_refund": 0,
 		"message_key": "COMBAT_MISS",
 	}
 	if location.is_empty() or not location.has("content"):
@@ -543,7 +575,9 @@ static func attack_monster(player: Dictionary, location: Dictionary, attack_roll
 			_damage_actor(player, int(counter["damage"]))
 		else:
 			result["monster_attack_effects"] = []
+		result["armor_energy_refund"] = apply_armor_block_refund(player, monster, counter)
 
+	_apply_round_passives(player, result)  # Mana Shell, Quick Hands (DNG-56).
 	location["content"] = monster
 	result["player_defeated"] = int(player.get("current_life", 0)) <= 0
 	return result
@@ -797,6 +831,42 @@ static func get_effective_max_life(player: Dictionary) -> int:
 static func get_life_penalty(player: Dictionary) -> int:
 	return maxi(0, int(player.get("life_sequel_penalty", 0)))
 
+## Starts a new fight with the monster at `location` (DNG-37): clears the count of armor block
+## refunds, so every encounter allows ARMOR_BLOCK_REFUNDS_PER_FIGHT again (also when the player
+## fled and comes back to the same monster). main.gd calls it when the player steps on a monster
+## or fights a fled monster again; resuming a saved fight keeps the count.
+static func start_fight(location: Dictionary) -> void:
+	var monster: Variant = location.get("content", null)
+	if monster is Dictionary:
+		(monster as Dictionary).erase(ARMOR_BLOCK_REFUNDS_FIELD)
+
+## True when `counter` (a resolve_attack() result of a monster attacking the player) was fully
+## blocked by armour: a non-critical attack whose d20 roll did not beat the armour check of
+## get_required_attack_roll() (the rules' "miss", logged as "bounced off your armor"), so it took
+## no life. A dodge does not count: that attack beat the armour and the player's dodge roll avoided
+## it. A critical always lands, so it is never a block.
+static func is_armor_block(counter: Dictionary) -> bool:
+	return bool(counter.get("miss", false)) and not bool(counter.get("critical", false)) and not bool(counter.get("hit", false))
+
+## Armor block refund (DNG-37): when `counter` is an armour block (is_armor_block()) and the fight
+## with `monster` has given fewer than ARMOR_BLOCK_REFUNDS_PER_FIGHT refunds, gives the player
+## ARMOR_BLOCK_ENERGY_REFUND energy (never above the maximum energy). Returns the energy really
+## recovered: 0 when it was not a block, the cap was reached or energy was already full (a refund
+## of 0 does not use up one of the fight's refunds).
+static func apply_armor_block_refund(player: Dictionary, monster: Dictionary, counter: Dictionary) -> int:
+	if not is_armor_block(counter):
+		return 0
+	var refunds_given := int(monster.get(ARMOR_BLOCK_REFUNDS_FIELD, 0))
+	if refunds_given >= ARMOR_BLOCK_REFUNDS_PER_FIGHT:
+		return 0
+	var energy_before := int(player.get("current_energy", 0))
+	var recovered := mini(ARMOR_BLOCK_ENERGY_REFUND, int(player.get("energy", 0)) - energy_before)
+	if recovered <= 0:
+		return 0
+	player["current_energy"] = energy_before + recovered
+	monster[ARMOR_BLOCK_REFUNDS_FIELD] = refunds_given + 1
+	return recovered
+
 static func _roll_twenty(value: float) -> int:
 	if value >= 0.0:
 		return clampi(roundi(value), 1, 20)
@@ -917,6 +987,59 @@ static func get_unlocked_attack(player: Dictionary, attack_id: String) -> Dictio
 			return attack
 	return {}
 
+# --- Class passives (DNG-56) -----------------------------------------------------------------
+
+## Passive abilities the player has right now: every "passive" ability whose level, class and
+## simple-skill conditions the player meets (see get_available_player_abilities()). Derived from
+## level and class like get_unlocked_attacks(), so old saves get them too. Monsters (no class)
+## and players without a class have none.
+static func get_active_passives(player: Dictionary) -> Array[Dictionary]:
+	var passives: Array[Dictionary] = []
+	if String(player.get("selected_class", "")) == "":
+		return passives  # Every passive needs a class: skip loading the data (monsters, low levels).
+	for ability: Dictionary in get_available_player_abilities(player):
+		if String(ability.get("type", "")) == ABILITY_TYPE_PASSIVE:
+			passives.append(ability)
+	return passives
+
+## Total PASSIVE_AMOUNT_FIELD of the player's active passives with the effect `effect_id`
+## (PASSIVE_EFFECT_*), or 0 when none applies.
+static func get_passive_amount(player: Dictionary, effect_id: String) -> int:
+	var amount := 0
+	for passive: Dictionary in get_active_passives(player):
+		if _get_effect_ids(passive).has(effect_id):
+			amount += maxi(0, int(passive.get(PASSIVE_AMOUNT_FIELD, 0)))
+	return amount
+
+## Data name of the player's active passive with `effect_id` ("Mana Shell"), or "" without one.
+## The UI translates it with LocalizedNames.ability() for its messages.
+static func get_passive_name(player: Dictionary, effect_id: String) -> String:
+	for passive: Dictionary in get_active_passives(player):
+		if _get_effect_ids(passive).has(effect_id):
+			return String(passive.get("name", ""))
+	return ""
+
+## Applies the passives that trigger at the end of a fight round to `player` and records what
+## they really gave in `round_result` (an attack_monster() result):
+## - "passive_mana_restored": Mana Shell mana after every round (capped at maximum mana);
+## - "passive_energy_restored": Quick Hands energy when the round won the fight (capped at
+##   maximum energy).
+## Both are 0 when the passive is missing or the stat was already full.
+static func _apply_round_passives(player: Dictionary, round_result: Dictionary) -> void:
+	round_result["passive_mana_restored"] = _recover_stat(player, "mana", get_passive_amount(player, PASSIVE_EFFECT_MANA_RECOVERY))
+	var energy_amount := get_passive_amount(player, PASSIVE_EFFECT_ENERGY_RECOVERY) if bool(round_result.get("monster_defeated", false)) else 0
+	round_result["passive_energy_restored"] = _recover_stat(player, "energy", energy_amount)
+
+## Adds `amount` to `current_<stat_name>`, capped at the `stat_name` maximum, and returns the
+## points really added (0 when already full or `amount` <= 0).
+static func _recover_stat(player: Dictionary, stat_name: String, amount: int) -> int:
+	if amount <= 0:
+		return 0
+	var current_key := "current_%s" % stat_name
+	var before := int(player.get(current_key, 0))
+	player[current_key] = maxi(before, mini(before + amount, int(player.get(stat_name, 0))))
+	return int(player[current_key]) - before
+
 static func _get_first_attack(actor: Dictionary, fallback: Dictionary) -> Dictionary:
 	var attacks: Array = actor.get("attacks", [])
 	if attacks.is_empty():
@@ -1029,8 +1152,10 @@ static func _get_simple_ability_key(ability: Dictionary) -> String:
 		return "level_%s" % str(int(ability.get("unlock_level", 1)))
 	return ""
 
+## Armour counted in a fight roll: the actor's armour plus Shield Wall (DNG-56) for a Knight
+## from level 10. Only fight rolls read it, so the bonus exists only during fights.
 static func _get_armor(actor: Dictionary) -> int:
-	return int(actor.get("current_armor", actor.get("armor", 0)))
+	return int(actor.get("current_armor", actor.get("armor", 0))) + get_passive_amount(actor, PASSIVE_EFFECT_ARMOR_BOOST)
 
 static func _get_strength(actor: Dictionary) -> int:
 	return int(actor.get("current_strength", actor.get("strength", 0)))

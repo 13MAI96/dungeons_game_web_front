@@ -122,8 +122,11 @@ func _close(completed: bool) -> void:
 static func _get_body_arguments(page_id: String) -> Array:
 	match page_id:
 		"energy":
+			# Costs (step, fight round, flee, treasure), then the armor block refund and its
+			# per-fight cap (DNG-37).
 			return [str(CombatRules.ENERGY_MOVE_COST), str(CombatRules.ENERGY_ATTACK_COST),
-				str(CombatRules.ENERGY_MOVE_COST), str(CombatRules.ENERGY_QUEST_COST)]
+				str(CombatRules.ENERGY_MOVE_COST), str(CombatRules.ENERGY_QUEST_COST),
+				str(CombatRules.ARMOR_BLOCK_ENERGY_REFUND), str(CombatRules.ARMOR_BLOCK_REFUNDS_PER_FIGHT)]
 		"experience":
 			# Level XP bonus per monster when the dungeon is completed (DNG-52).
 			return [str(CombatRules.DUNGEON_COMPLETION_XP_PER_MONSTER)]

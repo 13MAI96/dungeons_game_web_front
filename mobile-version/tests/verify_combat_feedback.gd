@@ -183,7 +183,11 @@ func _check_outcome_labels() -> bool:
 		var player_before := _player_life(main)
 		_fight_round(main, case["rolls"], case["rolls"])
 		var tags := _log_tags(main)
-		if tags != [case["tag"], case["tag"]]:
+		var expected_tags: Array[String] = [case["tag"], case["tag"]]
+		# The player's armour blocked the Bite: the refund line follows it (DNG-37).
+		if case["rolls"] == ROLLS_BLOCKED:
+			expected_tags.append("Energy")
+		if tags != expected_tags:
 			_free_main(main)
 			return _fail("Rolls %s should tag both attacks %s, got %s." % [case["rolls"], case["tag"], tags])
 		if String(case["word"]) != "":
@@ -197,7 +201,7 @@ func _check_outcome_labels() -> bool:
 	_start_encounter(main, _create_rat())
 	_fight_round(main, ROLLS_DODGED, ROLLS_BLOCKED)
 	var texts: Array[String] = main.fight_log.get_entry_texts()
-	if texts != ["Your Strike: Rat dodged it", "Rat's Bite: bounced off your armor"]:
+	if texts != ["Your Strike: Rat dodged it", "Rat's Bite: bounced off your armor", "Armor blocked the hit: +1 energy."]:
 		_free_main(main)
 		return _fail("Dodge and block log lines should explain what happened in plain words, got %s." % [texts])
 	_free_main(main)
@@ -210,7 +214,8 @@ func _check_log_keeps_last_entries_and_resets() -> bool:
 	await process_frame
 	_start_encounter(main, _create_rat())
 	var expected: Array[String] = []
-	# Three rounds: hit/hit, critical/critical, hit/blocked -> 6 entries, the first 2 dropped.
+	# Three rounds: hit/hit, critical/critical, hit/blocked (+ the armour block refund line, DNG-37)
+	# -> 7 entries, the first 3 dropped.
 	for round: Array in [[ROLLS_HIT, ROLLS_HIT], [ROLLS_CRITICAL, ROLLS_CRITICAL], [ROLLS_HIT, ROLLS_BLOCKED]]:
 		var monster_before := _monster_life(main)
 		var player_before := _player_life(main)
@@ -223,6 +228,8 @@ func _check_log_keeps_last_entries_and_resets() -> bool:
 		else:
 			expected.append("Your Strike: %d damage to Rat" % dealt)
 			expected.append("Rat's Bite: %d damage to you" % taken if round[1] == ROLLS_HIT else "Rat's Bite: bounced off your armor")
+			if round[1] == ROLLS_BLOCKED:
+				expected.append("Armor blocked the hit: +1 energy.")
 	expected = expected.slice(expected.size() - FightLog.MAX_ENTRIES)
 	var texts: Array[String] = main.fight_log.get_entry_texts()
 	if texts != expected:
@@ -294,7 +301,8 @@ func _check_spanish_text() -> bool:
 	var expected: Array[String] = ["Tu Golpe: %d de daño a Rata" % dealt, "Mordida de Rata: te hizo %d de daño" % taken]
 	_fight_round(main, ROLLS_DODGED, ROLLS_BLOCKED)
 	var floats: Array[String] = main.damage_numbers.get_active_texts()
-	var no_damage_texts: Array[String] = main.fight_log.get_entry_texts().slice(2)
+	# The blocked Bite adds the armour refund line (DNG-37): 5 entries, the log keeps the last 4.
+	var no_damage_texts: Array[String] = main.fight_log.get_entry_texts().slice(1)
 	_fight_round(main, ROLLS_CRITICAL, ROLLS_CRITICAL)
 	var critical_float: String = main.damage_numbers.get_active_texts()[-1]
 	_free_main(main)
@@ -302,7 +310,7 @@ func _check_spanish_text() -> bool:
 	TranslationServer.set_locale("en")
 	if texts != expected or tags != ["Impacto", "Impacto"]:
 		return _fail("Spanish fight log should be %s tagged Impacto, got %s %s." % [expected, texts, tags])
-	if no_damage_texts != ["Tu Golpe: Rata esquivó el ataque", "Mordida de Rata: rebotó en tu armadura"]:
+	if no_damage_texts != ["Tu Golpe: Rata esquivó el ataque", "Mordida de Rata: rebotó en tu armadura", "La armadura bloqueó el golpe: +1 de energía."]:
 		return _fail("Spanish dodge/block lines are wrong: %s" % [no_damage_texts])
 	if not floats.has("Esquivado") or not floats.has("Bloqueado"):
 		return _fail("Spanish floating words should be Esquivado and Bloqueado, got %s." % [floats])

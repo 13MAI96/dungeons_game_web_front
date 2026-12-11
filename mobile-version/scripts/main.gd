@@ -130,6 +130,8 @@ const FIGHT_VICTORY_TITLE_KEY := "FIGHT_VICTORY_TITLE"
 const FIGHT_VICTORY_DEFEATED_KEY := "FIGHT_VICTORY_DEFEATED"
 const FIGHT_VICTORY_EXPERIENCE_KEY := "FIGHT_VICTORY_EXPERIENCE"
 const FIGHT_VICTORY_RUN_TOTAL_KEY := "FIGHT_VICTORY_RUN_TOTAL"
+## Victory line when Quick Hands gave energy for the win (DNG-56): "Quick Hands: +1 energy.".
+const FIGHT_VICTORY_PASSIVE_ENERGY_KEY := "FIGHT_VICTORY_PASSIVE_ENERGY"
 const MONSTER_INFO_KEY := "ENCOUNTER_MONSTER_INFO"
 const MONSTER_ATTACKS_TITLE_KEY := "ENCOUNTER_MONSTER_ATTACKS_TITLE"
 const MONSTER_ATTACK_LINE_KEY := "ENCOUNTER_MONSTER_ATTACK_LINE"
@@ -1266,6 +1268,8 @@ func move_player(direction: String) -> void:
 		return
 
 	if DungeonGenerator.is_monster_alive(current_location):
+		# A new fight: its armor block refunds start again (DNG-37). Resuming a saved fight does not.
+		CombatRules.start_fight(current_location)
 		_show_monster_encounter(current_location)
 	_warn_about_run_safety()
 	_persist_run_checkpoint()
@@ -1705,6 +1709,7 @@ func _map_walk_step_raised_event() -> bool:
 func _reengage_fled_monster() -> void:
 	if not active_monster_location.is_empty() or not DungeonGenerator.is_monster_alive(current_location):
 		return
+	CombatRules.start_fight(current_location)  # A new fight: armor block refunds start again (DNG-37).
 	_show_monster_encounter(current_location)
 	_persist_run_checkpoint()
 
@@ -1851,7 +1856,7 @@ func _fight(attack_id: String = "") -> void:
 			return
 		_show_dungeon_explore_view()
 		_show_explore_message("")
-		_show_fight_victory(defeated_monster, experience_gained)
+		_show_fight_victory(defeated_monster, experience_gained, int(result.get("passive_energy_restored", 0)))
 		_warn_about_run_safety()  # Waits for the victory screen to be dismissed.
 		_persist_run_checkpoint()
 		return
@@ -2637,10 +2642,10 @@ func _add_fight_victory_modal() -> void:
 	content.add_child(fight_victory_continue_button)
 
 ## Shows the victory result for `monster` over the exploration map.
-func _show_fight_victory(monster: Dictionary, experience_gained: int) -> void:
+func _show_fight_victory(monster: Dictionary, experience_gained: int, passive_energy_restored: int = 0) -> void:
 	run_warning_after_victory = {}
 	fight_victory_title.text = tr(FIGHT_VICTORY_TITLE_KEY)
-	fight_victory_message.text = _format_victory_lines(monster, experience_gained, true)
+	fight_victory_message.text = _format_victory_lines(monster, experience_gained, true, passive_energy_restored)
 	fight_victory_continue_button.text = tr(RESULT_CONTINUE_KEY)
 	fight_victory_modal.visible = true
 	_apply_layout_insets()
@@ -2657,10 +2662,15 @@ func _hide_fight_victory() -> void:
 ## Victory text: the defeated monster and the experience gained (omitted when zero). With
 ## `include_run_total`, adds the provisional dungeon experience and how to keep it, which only
 ## matters while the run continues (the completion result already reports what was kept).
-func _format_victory_lines(monster: Dictionary, experience_gained: int, include_run_total: bool) -> String:
+## `passive_energy_restored` > 0 adds the Quick Hands line (DNG-56), e.g. "Quick Hands: +1 energy.":
+## the fight screen closes on a win, so its log could not show it.
+func _format_victory_lines(monster: Dictionary, experience_gained: int, include_run_total: bool, passive_energy_restored: int = 0) -> String:
 	var lines: Array = [tr(FIGHT_VICTORY_DEFEATED_KEY) % _translated_monster_name(monster)]
 	if experience_gained > 0:
 		lines.append(tr(FIGHT_VICTORY_EXPERIENCE_KEY) % str(experience_gained))
+	if passive_energy_restored > 0:
+		var passive_name := CombatRules.get_passive_name(player_state, CombatRules.PASSIVE_EFFECT_ENERGY_RECOVERY)
+		lines.append(tr(FIGHT_VICTORY_PASSIVE_ENERGY_KEY).format({"ability": LocalizedNames.ability(passive_name), "amount": passive_energy_restored}))
 	if include_run_total:
 		lines.append(tr(FIGHT_VICTORY_RUN_TOTAL_KEY) % str(int(player_state.get("dungeon_experience", 0))))
 	return _join_lines(lines)
@@ -3483,8 +3493,12 @@ const CLASS_CHOICE_HINT_KEY := "LEVEL_CLASS_CHOICE_HINT"
 const CLASS_ROLE_PREFIX := "CLASS_ROLE_"
 ## "Per point: Life +7 · Energy +4 · …", the class's growth per allocated point.
 const CLASS_GROWTH_LINE_KEY := "CLASS_GROWTH_LINE"
-## "Every {every} levels, free: {stats}", the class's automatic level-up bonus.
+## "Every {every} levels, free (next at level {next}): {stats}", the class's automatic level-up
+## bonus and the next level that gives it.
 const CLASS_AUTO_LINE_KEY := "CLASS_AUTO_LINE"
+## Prefix of the class passive line, one key per effect (DNG-56): CLASS_PASSIVE_<EFFECT>, e.g.
+## CLASS_PASSIVE_MANA_RECOVERY "Passive from level {level}: {ability}, +{amount} mana …".
+const CLASS_PASSIVE_PREFIX := "CLASS_PASSIVE_"
 ## "New attack: {attack} ({damage} damage, ignores {piercing} armor, {mana} mana)".
 const CLASS_ATTACK_LINE_KEY := "CLASS_ATTACK_LINE"
 ## Button under each class option: "Choose %s".
@@ -3599,11 +3613,12 @@ func _create_class_description(player_class: Dictionary) -> Label:
 ## - its role (CLASS_ROLE_<ID>);
 ## - the attacks it unlocks (abilities of type "attack" that require the class, e.g. Arcane
 ##   Spark for the Mage) with damage, armor ignored and mana cost;
+## - its level-10 passive (Mana Shell, Shield Wall, Quick Hands, DNG-56) with its amount;
 ## - the stat gained per allocated point (CombatRules.get_stat_growth_for_player());
 ## - the free automatic bonus every N levels (each automatic point gives the base
-##   CombatRules.STAT_GROWTH of its stat, as CombatRules._apply_stat_increments() does).
-## Passive class abilities (Mana Shell, Shield Wall, Quick Hands) are not listed: their effects
-## are not implemented in the combat rules yet.
+##   CombatRules.STAT_GROWTH of its stat, as CombatRules._apply_stat_increments() does, e.g.
+##   Mage "mana": 1 -> Mana +4) and the next level that gives it (see
+##   _get_next_class_bonus_level()).
 func _get_class_description_lines(player_class: Dictionary) -> Array[String]:
 	var class_id := String(player_class.get("id", ""))
 	var lines: Array[String] = []
@@ -3617,6 +3632,7 @@ func _get_class_description_lines(player_class: Dictionary) -> Array[String]:
 			"piercing": CombatRules.get_armor_piercing(attack),
 			"mana": int(attack.get("mana_cost", 0)),
 		}))
+	lines.append_array(_get_class_passive_lines(class_id))
 	var as_class := {"selected_class": class_id}
 	var growth: Array[String] = []
 	for stat_key: String in StatOrder.select(ALLOCATABLE_STATS):
@@ -3629,7 +3645,37 @@ func _get_class_description_lines(player_class: Dictionary) -> Array[String]:
 		var bonuses: Array[String] = []
 		for stat_key: String in StatOrder.select(increments.keys()):
 			bonuses.append(_format_stat_gain(stat_key, int(CombatRules.STAT_GROWTH.get(stat_key, 0)) * int(increments[stat_key])))
-		lines.append(tr(CLASS_AUTO_LINE_KEY).format({"every": every, "stats": CLASS_STAT_SEPARATOR.join(bonuses)}))
+		lines.append(tr(CLASS_AUTO_LINE_KEY).format({"every": every, "next": _get_next_class_bonus_level(every), "stats": CLASS_STAT_SEPARATOR.join(bonuses)}))
+	return lines
+
+## Next level at which a class with a free bonus every `every` levels gets it. The rule
+## (CombatRules.convert_available_level_ups()) grants it on reaching a level that is a multiple
+## of `every`, and only with a class chosen; the class is chosen at level 10 or later, so the
+## first bonus is the next multiple above the current level (level 10 -> 12, 12 -> 14).
+func _get_next_class_bonus_level(every: int) -> int:
+	var level := int(player_state.get("level", 1))
+	return (level / every + 1) * every
+
+## Passive lines of `class_id` (DNG-56), one per passive ability that requires the class:
+## "Passive from level 10: Mana Shell, +1 mana after every fight round (up to your maximum)."
+## The text comes from the passive's first effect (CLASS_PASSIVE_<EFFECT>), the amount from its
+## CombatRules.PASSIVE_AMOUNT_FIELD and the level from its unlock_level. A passive with an
+## effect that has no text is skipped.
+func _get_class_passive_lines(class_id: String) -> Array[String]:
+	var lines: Array[String] = []
+	for ability: Dictionary in CombatRules.load_player_abilities():
+		var requirements: Array = ability.get("class_requirements", [])
+		var effects: Array = ability.get("effects", [])
+		if String(ability.get("type", "")) != CombatRules.ABILITY_TYPE_PASSIVE or not requirements.has(class_id) or effects.is_empty():
+			continue
+		var key := CLASS_PASSIVE_PREFIX + String(effects[0]).to_upper()
+		if tr(key) == key:
+			continue
+		lines.append(tr(key).format({
+			"level": int(ability.get("unlock_level", CombatRules.CLASS_CHOICE_LEVEL)),
+			"ability": LocalizedNames.ability(String(ability.get("name", ""))),
+			"amount": int(ability.get(CombatRules.PASSIVE_AMOUNT_FIELD, 0)),
+		}))
 	return lines
 
 ## Active attacks reserved for `class_id` (their class_requirements name it), in data order.

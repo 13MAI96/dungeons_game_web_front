@@ -10,6 +10,38 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
+## 2026-12-11 — Mobile: armor blocks refund energy (DNG-37)
+### Changes
+- Owner decision (b): when the player's armour fully blocks a monster's attack, the player recovers 1 energy (`CombatRules.ARMOR_BLOCK_ENERGY_REFUND`), never above maximum energy, at most 3 times per fight (`ARMOR_BLOCK_REFUNDS_PER_FIGHT`). Armour builds survived but ran out of energy because every fight round costs 1 energy whether anything lands or not.
+- "Fully blocks" = a non-critical monster attack whose d20 roll did not beat the armour check (`get_required_attack_roll()`, the rules' "miss", logged "bounced off your armor"); `CombatRules.is_armor_block()`. A dodge is not a block (that attack beat the armour), and armour has no damage reduction, so an attack that gets past it deals full damage and refunds nothing. Applies to the monster's reply in a round and to its attack after a failed flee.
+- The per-fight count lives on the monster (`armor_block_refunds`); `CombatRules.start_fight()` clears it when the player steps on a monster or fights a fled monster again (`main.gd`). Resuming a saved fight keeps it. A refund of 0 (energy already full) does not use the cap.
+- Fight log line after the blocked attack: "Armor blocked the hit: +1 energy." / "La armadura bloqueó el golpe: +1 de energía." (tag "Energy" / "Energía", no floating number, same orphan-word wrapping as every log line). No line once the cap is reached.
+- Armor stat help and the tutorial energy page explain the refund with the real numbers (EN/ES).
+- Playtest bot reads the round past the refund line and reports `armor_refunds`. Playtest (`runs=80 games=6`, 480 runs) before → after: default completed 76.7 → 74.8 %, died 2.9 → 2.7 %, out of energy 1.3 → 1.0 % (unchanged within noise); armored completed 27.9 → 30.4 %, out of energy 29.6 → 14.2 %, avg level 17.3 → 20.0; tank out of energy 68.5 → 62.3 %, avg level 6.8 → 8.2. Cap kept at 3 (see the change's design.md).
+- New test `verify_armor_energy_refund` (refund on full block and after a failed flee, none on a hit, critical or dodge, cap per fight resets next fight, max-energy cap, EN/ES log line, help and tutorial). `verify_combat_feedback`, `verify_monster_encounter_transition` (expect the refund line after a blocked bite), `verify_attack_selection`, `verify_dungeon_failure_exit` (the monster's reply is now dodged so the energy figures stay the attack's own cost) and `verify_first_run_tutorial` updated; `verify_balance` unchanged. OpenSpec change `armor-block-energy-refund`.
+### Issues
+- The Life + Armor only build (`tank`) still runs out of energy in most runs from level 5: it lacks damage (about 14 rounds per kill), which a larger cap would not fix.
+- The Armor help is also shown for monster armour, where the refund sentence does not apply.
+- Not yet checked on a phone (the refund line makes a round three log entries).
+
+## 2026-12-11 — Mobile: class passive abilities (DNG-56)
+### Changes
+- The three level-10 class passives in `data/player_abilities.json` now work (owner decision); the amount is a new `passive_amount` field of each ability (also in the `CombatRules` fallback copy). Active from the ability's `unlock_level` (10) for its class only; derived from level and class, so old saves get them with no save change:
+  - Mage **Mana Shell** (`mana_recovery`): +1 mana after every fight round the player attacks in, capped at maximum mana.
+  - Knight **Shield Wall** (`armor_boost`): +2 armor counted in the fight rolls against the Knight (`CombatRules._get_armor()`); the armor stat and the stat bars are unchanged.
+  - Thief **Quick Hands** (`energy_recovery`): +1 energy after every won fight, capped at maximum energy. It comes before the depletion check, so a kill with the last energy point no longer ends the Thief's run.
+- New `CombatRules.get_active_passives()`, `get_passive_amount()`, `get_passive_name()`; `attack_monster()` results carry `passive_mana_restored` and `passive_energy_restored`.
+- Feedback: the victory result adds "Quick Hands: +1 energy." / "Manos rápidas: +1 de energía." (the fight screen closes on a win, so the fight log could not show it). Mana Shell has no fight-log line: one per round would fill half of the four-entry log; the mana bar shows it.
+- Class cards (Level Up, also the chosen class card) describe the passive: "Passive from level 10: Shield Wall, +2 armor in fights." / "Pasiva desde el nivel 10: Muro de escudos, +2 de armadura en los combates." (`CLASS_PASSIVE_<EFFECT>`).
+- Class card free bonus checked against the rule: `convert_available_level_ups()` gives `automatic_increments[stat]` x the base `STAT_GROWTH[stat]` (not the class growth) on reaching a multiple of 2 with a class chosen, so Mage `"mana": 1` is +4 mana, Knight +5 life +2 armor, Thief +5 energy +1 speed: the numbers were right. The class is chosen after level 10 is converted, so the first bonus is at level 12; the line now says it: "Every 2 levels, free (next at level 12): Mana +4" / "Cada 2 niveles, gratis (el próximo en el nivel 12): Maná +4".
+- Playtest bot: `class=<id>` option in `tools/playtest.gd` to measure one class.
+- New test `verify_class_passives` (class and level gating, amounts, caps, Shield Wall rolls, victory line EN/ES, card texts, card free bonus measured against a real level up); `verify_class_choice_ui` and `verify_attack_selection` (Mana Shell refilled the Arcane Spark mana) updated. OpenSpec change `class-passives`.
+- Playtest per class (`tools/playtest.gd -- runs=50 games=3 class=<id>`; Mage seed 1, Knight and Thief seeds 1-3), level-10+ runs, before -> after: Mage completed 86.2 % -> 95.8 %, died 2.1 % -> 1.1 %, out of energy 1.1 % -> 0 %; Knight completed 81.4 % -> 77.8 %, died 0 % -> 0.8 %, out of energy 3.7 % -> 5.4 %; Thief completed 84.5 % -> 84.5 %, died 2.7 % -> 3.0 %, out of energy 0 % -> 0 %. No game over in any run. The bot runs are not reproducible run for run (the unchanged level 1-9 bands also differ between the two runs by a few runs), so the Knight dip is within that noise; amounts kept as proposed. `tools/analyze_balance.gd` is class-agnostic and printed the same report before and after.
+### Issues
+- Not yet checked on a phone: the class cards are one line longer (two in Spanish).
+- The fight panel shows the Knight's armor without the Shield Wall +2; only the class card explains it.
+- OpenSpec change not validated/archived (CLI missing, DNG-24).
+
 ## 2026-12-09 — Mobile: UI polish leftovers (`44be765`, DNG-55)
 ### Changes
 - Punctuation rule (EN/ES): message lines end with a full stop (every line of a dialog body, even "+4 run XP.", and the sentence messages under the map); labels do not (titles, buttons, hints, stat values, outcome tags, fight-log entries, the Rest amount list). Full stops added to "Treasure! +12 run XP, +3 energy." / "¡Tesoro! … +3 de energía.", "It was a trap: −2 life." / "Era una trampa: −2 de vida.", the sanctuary message, "That's a wall." / "Eso es una pared.", "Can't reach that room." / "No podés llegar a esa sala.", "Enemy defeated: Rat." / "Enemigo vencido: Rata.", "+4 run XP." / "+4 de XP de expedición." and "Dungeon complete: …" / "Mazmorra completa: …".

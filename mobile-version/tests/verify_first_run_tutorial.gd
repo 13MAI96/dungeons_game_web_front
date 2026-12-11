@@ -224,7 +224,7 @@ func _check_rule_numbers_in_text() -> bool:
 		bodies[String(Tutorial.PAGES[index]["id"])] = body
 	_free_main(main)
 	var energy := String(bodies["energy"])
-	var expected_energy := tr("TUTORIAL_ENERGY_BODY") % [str(CombatRules.ENERGY_MOVE_COST), str(CombatRules.ENERGY_ATTACK_COST), str(CombatRules.ENERGY_MOVE_COST), str(CombatRules.ENERGY_QUEST_COST)]
+	var expected_energy := tr("TUTORIAL_ENERGY_BODY") % [str(CombatRules.ENERGY_MOVE_COST), str(CombatRules.ENERGY_ATTACK_COST), str(CombatRules.ENERGY_MOVE_COST), str(CombatRules.ENERGY_QUEST_COST), str(CombatRules.ARMOR_BLOCK_ENERGY_REFUND), str(CombatRules.ARMOR_BLOCK_REFUNDS_PER_FIGHT)]
 	if energy != expected_energy:
 		return _fail("The energy page should show the step and fight-round costs from CombatRules.")
 	if not String(bodies["rest"]).contains("%d mana" % CombatRules.REST_MANA_COST) \

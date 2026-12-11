@@ -27,7 +27,9 @@ const TEST_SETTINGS_PATH := "user://verify_attack_selection.cfg"
 const SCREEN_SIZES := [Vector2i(1440, 3088), Vector2i(1080, 2220)]
 ## Forced rolls [attack, dodge] for a plain hit and the monster's reply rolls for a blocked bite.
 const ROLLS_HIT := [15.0, 1.0]
-const ROLLS_MONSTER_BLOCKED := [1.0, 1.0]
+## The monster's bite beats the player's armour and is dodged: no damage and, unlike an armour
+## block, no energy refund (DNG-37), so each round's energy change is the attack's own cost.
+const ROLLS_MONSTER_DODGED := [19.0, 20.0]
 ## Frames a tap test waits at most for the input cooldown to run out.
 const MAX_COOLDOWN_FRAMES := 600
 
@@ -114,12 +116,12 @@ func _start_encounter(main: Control, player: Dictionary, monster: Dictionary) ->
 	main.current_location = location
 	main._show_monster_encounter(location)
 
-## Forces the next round: the player's attack hits and the monster's bite is blocked.
+## Forces the next round: the player's attack hits and the player dodges the monster's bite.
 func _force_hit_round(main: Control) -> void:
 	main.next_attack_roll = ROLLS_HIT[0]
 	main.next_dodge_roll = ROLLS_HIT[1]
-	main.next_counter_roll = ROLLS_MONSTER_BLOCKED[0]
-	main.next_player_dodge_roll = ROLLS_MONSTER_BLOCKED[1]
+	main.next_counter_roll = ROLLS_MONSTER_DODGED[0]
+	main.next_player_dodge_roll = ROLLS_MONSTER_DODGED[1]
 
 ## Sends a real tap (press and release) at the centre of `control`.
 func _tap(control: Control) -> void:
@@ -403,6 +405,9 @@ func _check_layout_fits_and_stays() -> bool:
 	await process_frame
 	var player := _player(10, "mage")
 	player["current_mana"] = 2  # One Arcane Spark, then its reason appears.
+	# Maximum mana 1: Mana Shell (DNG-56, +1 mana per round) refills at most to 1, so the second
+	# Arcane Spark stays unaffordable and its reason shows.
+	player["mana"] = 1
 	player["current_energy"] = 99
 	_start_encounter(main, player, _create_monster())
 	var original_size := get_root().size

@@ -22,7 +22,9 @@ func _verify_energy_depletion_exits_dungeon() -> void:
 	await process_frame
 
 	root.next_attack_roll = 5.0
-	root.next_counter_roll = 0.0
+	# The player dodges the reply: an armour block would refund 1 energy (DNG-37) and keep the run going.
+	root.next_counter_roll = 19.0
+	root.next_player_dodge_roll = 20.0
 	root._fight()
 	await process_frame
 

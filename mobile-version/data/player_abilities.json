@@ -99,7 +99,8 @@
     "simple_skill_group": "level_10_simple",
     "effects": [
       "mana_recovery"
-    ]
+    ],
+    "passive_amount": 1
   },
   {
     "id": "shield_wall",
@@ -118,7 +119,8 @@
     "simple_skill_group": "level_10_simple",
     "effects": [
       "armor_boost"
-    ]
+    ],
+    "passive_amount": 2
   },
   {
     "id": "quick_hands",
@@ -137,6 +139,7 @@
     "simple_skill_group": "level_10_simple",
     "effects": [
       "energy_recovery"
-    ]
+    ],
+    "passive_amount": 1
   }
 ]

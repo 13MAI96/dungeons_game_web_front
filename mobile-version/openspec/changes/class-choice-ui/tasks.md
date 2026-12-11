@@ -12,4 +12,4 @@
 - [ ] 2.3 Manual check on a phone: drag scrolling on Level Up, class cards fit at 1440x3088 (English and Spanish)
 
 ## 3. Follow-up (not in this change)
-- [ ] 3.1 Implement or remove the passive class abilities (Mana Shell, Shield Wall, Quick Hands): their effects do nothing today
+- [x] 3.1 Implement or remove the passive class abilities (Mana Shell, Shield Wall, Quick Hands): implemented in change `class-passives` (DNG-56)

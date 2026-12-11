@@ -23,6 +23,9 @@ extends RefCounted
 ##              the only thing that makes an attack fail this way, so the player sees "Blocked")
 ## There is no separate "miss" outcome in the rules, so none is shown.
 ##
+## Besides the attacks, a round may log the energy the player's armour gave back after blocking
+## the monster's attack (OUTCOME_ENERGY_REFUND, DNG-37); it has no float and deals no damage.
+##
 ## Every function is static and reads translations through TranslationServer, so it works
 ## without a scene and in tests.
 
@@ -34,6 +37,10 @@ const OUTCOME_DODGED := "dodged"
 const OUTCOME_BLOCKED := "blocked"
 ## Not an attack outcome: the log line for a flee attempt that failed (before the counterattack).
 const OUTCOME_FLEE_FAILED := "flee_failed"
+## Not an attack outcome: the log line after a monster attack the player's armour blocked, when
+## it gave energy back (DNG-37, CombatRules.apply_armor_block_refund()). No line once the fight's
+## refunds are used up (the result then reports 0).
+const OUTCOME_ENERGY_REFUND := "energy_refund"
 
 const TARGET_MONSTER := "monster"
 const TARGET_PLAYER := "player"
@@ -49,6 +56,7 @@ const OUTCOME_LABEL_KEYS := {
 	OUTCOME_DODGED: "COMBAT_OUTCOME_DODGED",
 	OUTCOME_BLOCKED: "COMBAT_OUTCOME_BLOCKED",
 	OUTCOME_FLEE_FAILED: "COMBAT_OUTCOME_FLEE_FAILED",
+	OUTCOME_ENERGY_REFUND: "COMBAT_OUTCOME_ENERGY_REFUND",
 }
 ## Fight log sentence for each outcome of the player's attack. Placeholders: {monster},
 ## {attack} and {damage} (named, so each language can order them freely).
@@ -72,6 +80,8 @@ const MONSTER_ATTACK_TEXT_KEYS := {
 	OUTCOME_BLOCKED: "COMBAT_LOG_MONSTER_BLOCKED",
 }
 const FLEE_FAILED_TEXT_KEY := "COMBAT_LOG_FLEE_FAILED"
+## Fight log sentence of the armor block refund; placeholder {energy} (DNG-37).
+const ENERGY_REFUND_TEXT_KEY := "COMBAT_LOG_ARMOR_ENERGY_REFUND"
 
 ## Outcome of the player's attack in an attack_monster() result.
 static func player_attack_outcome(result: Dictionary) -> String:
@@ -106,6 +116,7 @@ static func entries_for_attack(result: Dictionary, monster_data_name: String, pl
 	var counter_entry := _monster_attack_entry(result, monster_name)
 	if not counter_entry.is_empty():
 		entries.append(counter_entry)
+	_append_energy_refund_entry(entries, result)
 	return entries
 
 ## Fight log entries for one attempt_flee() result. A successful escape leaves the encounter, so
@@ -120,6 +131,7 @@ static func entries_for_flee(result: Dictionary, monster_data_name: String) -> A
 	var counter_entry := _monster_attack_entry(result, monster_name)
 	if not counter_entry.is_empty():
 		entries.append(counter_entry)
+	_append_energy_refund_entry(entries, result)
 	return entries
 
 ## Translated short label of an outcome ("Hit", "Critical!", "Dodged", "Blocked").
@@ -131,7 +143,7 @@ static func outcome_label(outcome: String) -> String:
 ## no float (the flee failure line).
 static func float_text(entry: Dictionary) -> String:
 	var outcome := String(entry.get("outcome", ""))
-	if outcome == OUTCOME_FLEE_FAILED:
+	if outcome == OUTCOME_FLEE_FAILED or outcome == OUTCOME_ENERGY_REFUND:
 		return ""
 	if not _deals_damage(outcome):
 		return outcome_label(outcome)
@@ -164,6 +176,16 @@ static func _monster_attack_entry(result: Dictionary, monster_name: String) -> D
 	var attack_name := LocalizedNames.ability(String(result.get("monster_attack_name", "")))
 	return _make_entry(outcome, TARGET_PLAYER, SOURCE_MONSTER, damage_taken,
 		_format(MONSTER_ATTACK_TEXT_KEYS[outcome], monster_name, attack_name, damage_taken))
+
+## Appends the armor block refund line ("Armor blocked the hit: +1 energy.") after the monster's
+## blocked attack when `result` reports energy given back (DNG-37). Nothing when it is 0 (not a
+## block, the fight's refunds are used up, or energy was already full).
+static func _append_energy_refund_entry(entries: Array[Dictionary], result: Dictionary) -> void:
+	var refund := int(result.get("armor_energy_refund", 0))
+	if refund <= 0:
+		return
+	entries.append(_make_entry(OUTCOME_ENERGY_REFUND, TARGET_PLAYER, SOURCE_PLAYER, 0,
+		TranslationServer.translate(ENERGY_REFUND_TEXT_KEY).format({"energy": str(refund)})))
 
 ## One fight log entry (see the header for the meaning of each field).
 static func _make_entry(outcome: String, target: String, source: String, damage: int, text: String) -> Dictionary:

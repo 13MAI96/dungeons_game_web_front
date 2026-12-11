@@ -18,7 +18,8 @@ const MAX_ACTIONS_PER_RUN := 3000
 ## Per-round counters the bot records from the fight log (DNG-27). They only observe the fight;
 ## the bot's decisions do not depend on them. "both_blocked" is a round where the player's
 ## attack and the monster's reply were both blocked by armour (no damage either way).
-const ROUND_COUNTER_KEYS := ["rounds", "player_blocked", "monster_blocked", "both_blocked"]
+## "armor_refunds" counts the rounds in which an armour block gave energy back (DNG-37).
+const ROUND_COUNTER_KEYS := ["rounds", "player_blocked", "monster_blocked", "both_blocked", "armor_refunds"]
 ## Stat order the bot spends level-up points in, per allocation strategy (cycled from the start
 ## on every Level Up visit). "default" is the original sensible player and is what
 ## tests/verify_balance.gd measures; the others exist to compare builds over the same seeds.
@@ -44,6 +45,9 @@ var main: Control
 var rng := RandomNumberGenerator.new()
 ## Key of ALLOCATION_ORDERS the bot uses when spending points.
 var allocation_strategy := "default"
+## Class id the bot picks at the class level (DNG-56: compare one class at a time, e.g. to
+## measure its level-10 passive); "" picks a random class, as before.
+var forced_class := ""
 
 ## `strategy` picks the point allocation (see ALLOCATION_ORDERS); unknown names fall back to default.
 func _init(scene_tree: SceneTree, strategy: String = "default") -> void:
@@ -59,7 +63,7 @@ func run_playtest(runs: int, games: int, random_seed: int, dir: String) -> Dicti
 		"runs": 0, "completed": 0, "retreated": 0, "energy_out": 0, "abandoned": 0, "died": 0,
 		"game_over": 0, "stuck": 0, "levels_reached": [], "runs_to_level": {}, "monsters_killed": 0,
 		"fights": 0, "flee_attempts": 0, "actions": 0,
-		"rounds": 0, "player_blocked": 0, "monster_blocked": 0, "both_blocked": 0,
+		"rounds": 0, "player_blocked": 0, "monster_blocked": 0, "both_blocked": 0, "armor_refunds": 0,
 		"treasures": 0, "treasure_traps": 0,
 	}
 	for game in games:
@@ -111,6 +115,7 @@ func run_playtest(runs: int, games: int, random_seed: int, dir: String) -> Dicti
 	_add_round_rates(totals)
 	totals["treasure_trap_rate"] = snappedf(float(totals["treasure_traps"]) / maxf(1.0, float(totals["treasures"])), 0.001)
 	totals["allocation"] = allocation_strategy
+	totals["class"] = forced_class if forced_class != "" else "random"
 	var levels: Array = totals["levels_reached"]
 	totals["avg_level"] = snappedf(float(levels.reduce(func(a, b): return a + b, 0)) / maxf(1.0, levels.size()), 0.01)
 	for key: String in totals["runs_to_level"]:
@@ -152,14 +157,18 @@ func _spend_points() -> void:
 		return
 	main._show_level_allocation_view()
 	if int(main.player_state.get("level", 1)) >= 10 and String(main.player_state.get("selected_class", "")) == "":
-		var classes: Array = CombatRules.load_player_classes()
-		main._select_player_class(String(classes[rng.randi_range(0, classes.size() - 1)].get("id", "")))
+		main._select_player_class(forced_class if forced_class != "" else _random_class_id())
 	var order: Array = ALLOCATION_ORDERS[allocation_strategy]
 	for i in points:
 		main._stage_level_point(order[i % order.size()])
 	main._confirm_level_allocation()
 	if not main.new_game_view.visible:
 		main._show_new_game_view()
+
+## Id of a random class from the class data (the bot's choice when no class is forced).
+func _random_class_id() -> String:
+	var classes: Array = CombatRules.load_player_classes()
+	return String(classes[rng.randi_range(0, classes.size() - 1)].get("id", ""))
 
 ## Settles timers the UI would wait for, so the bot never waits on real time.
 func _settle() -> void:
@@ -327,9 +336,13 @@ static func plan_attacks(player: Dictionary, monster: Dictionary, attacks: Array
 	return {"energy": energy, "choice": choice}
 
 ## Reads the round just fought from the fight log: the player's attack is the last entry when the
-## monster died, otherwise the second to last (the monster's reply is the last one).
+## monster died, otherwise the second to last (the monster's reply is the last one). An armor
+## block refund line (DNG-37) comes after the monster's reply: it is counted and set aside first.
 func _count_round(totals: Dictionary, monster_died: bool) -> void:
-	var entries: Array[Dictionary] = main.fight_log.entries
+	var entries: Array[Dictionary] = main.fight_log.entries.duplicate()
+	if not entries.is_empty() and String(entries[entries.size() - 1].get("outcome", "")) == CombatFeedback.OUTCOME_ENERGY_REFUND:
+		entries.pop_back()
+		totals["armor_refunds"] += 1
 	var round_size := 1 if monster_died else 2
 	if entries.size() < round_size:
 		return  # No attack happened (unaffordable); nothing to count.
