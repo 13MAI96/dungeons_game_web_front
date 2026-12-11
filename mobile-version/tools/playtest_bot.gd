@@ -337,12 +337,10 @@ static func plan_attacks(player: Dictionary, monster: Dictionary, attacks: Array
 
 ## Reads the round just fought from the fight log: the player's attack is the last entry when the
 ## monster died, otherwise the second to last (the monster's reply is the last one). An armor
-## block refund line (DNG-37) comes after the monster's reply: it is counted and set aside first.
+## block refund (DNG-37) is part of the monster's blocked reply entry (DNG-58,
+## CombatFeedback.energy_refund()), so it is counted from that entry.
 func _count_round(totals: Dictionary, monster_died: bool) -> void:
 	var entries: Array[Dictionary] = main.fight_log.entries.duplicate()
-	if not entries.is_empty() and String(entries[entries.size() - 1].get("outcome", "")) == CombatFeedback.OUTCOME_ENERGY_REFUND:
-		entries.pop_back()
-		totals["armor_refunds"] += 1
 	var round_size := 1 if monster_died else 2
 	if entries.size() < round_size:
 		return  # No attack happened (unaffordable); nothing to count.
@@ -353,6 +351,8 @@ func _count_round(totals: Dictionary, monster_died: bool) -> void:
 	totals["player_blocked"] += int(player_blocked)
 	totals["monster_blocked"] += int(monster_blocked)
 	totals["both_blocked"] += int(player_blocked and monster_blocked)
+	if not monster_died and CombatFeedback.energy_refund(entries[entries.size() - 1]) > 0:
+		totals["armor_refunds"] += 1
 
 ## Share (0..1) of the life the player can have right now: current life over the maximum life
 ## after the death sequel (CombatRules.get_effective_max_life(): `life` minus

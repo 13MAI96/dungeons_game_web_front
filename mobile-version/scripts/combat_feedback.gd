@@ -14,6 +14,8 @@ extends RefCounted
 ##   log colours the sentence by it, so the two sides read apart at a glance (DNG-49).
 ## - `damage` is the life the target lost (0 when the attack did no damage).
 ## - `text` is the translated sentence shown in the fight log.
+## - `energy_refund` (only on the monster's blocked attack) is the energy the player's armour gave
+##   back for that block (DNG-37); the sentence then ends with it (DNG-58, see below).
 ##
 ## Outcomes and how they map to CombatRules.resolve_attack():
 ##   critical - the attack roll reached the attack's critical threshold (always hits, extra damage)
@@ -23,8 +25,10 @@ extends RefCounted
 ##              the only thing that makes an attack fail this way, so the player sees "Blocked")
 ## There is no separate "miss" outcome in the rules, so none is shown.
 ##
-## Besides the attacks, a round may log the energy the player's armour gave back after blocking
-## the monster's attack (OUTCOME_ENERGY_REFUND, DNG-37); it has no float and deals no damage.
+## Armor block refund (DNG-37, DNG-58): when the player's armour blocks the monster's attack and
+## gives energy back, the refund is folded into that attack's own line ("Wolf's Bite: bounced off
+## your armor, +1 energy") instead of a separate line, so a round never takes more than two of the
+## log's four lines.
 ##
 ## Every function is static and reads translations through TranslationServer, so it works
 ## without a scene and in tests.
@@ -37,10 +41,9 @@ const OUTCOME_DODGED := "dodged"
 const OUTCOME_BLOCKED := "blocked"
 ## Not an attack outcome: the log line for a flee attempt that failed (before the counterattack).
 const OUTCOME_FLEE_FAILED := "flee_failed"
-## Not an attack outcome: the log line after a monster attack the player's armour blocked, when
-## it gave energy back (DNG-37, CombatRules.apply_armor_block_refund()). No line once the fight's
-## refunds are used up (the result then reports 0).
-const OUTCOME_ENERGY_REFUND := "energy_refund"
+## Entry field with the energy an armour block gave back (DNG-58): set on the monster's blocked
+## attack when CombatRules.apply_armor_block_refund() reported more than 0.
+const ENTRY_ENERGY_REFUND := "energy_refund"
 
 const TARGET_MONSTER := "monster"
 const TARGET_PLAYER := "player"
@@ -56,7 +59,6 @@ const OUTCOME_LABEL_KEYS := {
 	OUTCOME_DODGED: "COMBAT_OUTCOME_DODGED",
 	OUTCOME_BLOCKED: "COMBAT_OUTCOME_BLOCKED",
 	OUTCOME_FLEE_FAILED: "COMBAT_OUTCOME_FLEE_FAILED",
-	OUTCOME_ENERGY_REFUND: "COMBAT_OUTCOME_ENERGY_REFUND",
 }
 ## Fight log sentence for each outcome of the player's attack. Placeholders: {monster},
 ## {attack} and {damage} (named, so each language can order them freely).
@@ -80,8 +82,10 @@ const MONSTER_ATTACK_TEXT_KEYS := {
 	OUTCOME_BLOCKED: "COMBAT_LOG_MONSTER_BLOCKED",
 }
 const FLEE_FAILED_TEXT_KEY := "COMBAT_LOG_FLEE_FAILED"
-## Fight log sentence of the armor block refund; placeholder {energy} (DNG-37).
-const ENERGY_REFUND_TEXT_KEY := "COMBAT_LOG_ARMOR_ENERGY_REFUND"
+## Fight log sentence of a monster attack the player's armour blocked and that gave energy back
+## (DNG-37, DNG-58): the blocked sentence plus the refund, placeholders {monster}, {attack} and
+## {energy}. Used instead of MONSTER_ATTACK_TEXT_KEYS[OUTCOME_BLOCKED] for that attack only.
+const MONSTER_BLOCKED_REFUND_TEXT_KEY := "COMBAT_LOG_MONSTER_BLOCKED_REFUND"
 
 ## Outcome of the player's attack in an attack_monster() result.
 static func player_attack_outcome(result: Dictionary) -> String:
@@ -116,7 +120,6 @@ static func entries_for_attack(result: Dictionary, monster_data_name: String, pl
 	var counter_entry := _monster_attack_entry(result, monster_name)
 	if not counter_entry.is_empty():
 		entries.append(counter_entry)
-	_append_energy_refund_entry(entries, result)
 	return entries
 
 ## Fight log entries for one attempt_flee() result. A successful escape leaves the encounter, so
@@ -131,7 +134,6 @@ static func entries_for_flee(result: Dictionary, monster_data_name: String) -> A
 	var counter_entry := _monster_attack_entry(result, monster_name)
 	if not counter_entry.is_empty():
 		entries.append(counter_entry)
-	_append_energy_refund_entry(entries, result)
 	return entries
 
 ## Translated short label of an outcome ("Hit", "Critical!", "Dodged", "Blocked").
@@ -143,7 +145,7 @@ static func outcome_label(outcome: String) -> String:
 ## no float (the flee failure line).
 static func float_text(entry: Dictionary) -> String:
 	var outcome := String(entry.get("outcome", ""))
-	if outcome == OUTCOME_FLEE_FAILED or outcome == OUTCOME_ENERGY_REFUND:
+	if outcome == OUTCOME_FLEE_FAILED:
 		return ""
 	if not _deals_damage(outcome):
 		return outcome_label(outcome)
@@ -167,25 +169,33 @@ static func _outcome_from_flags(critical: bool, hit: bool, dodged: bool) -> Stri
 		return OUTCOME_DODGED
 	return OUTCOME_BLOCKED
 
-## Entry for the monster's attack in a result, or {} when the monster did not attack.
+## Entry for the monster's attack in a result, or {} when the monster did not attack. A blocked
+## attack that gave energy back (`armor_energy_refund` > 0) reads "Wolf's Bite: bounced off your
+## armor, +1 energy" and carries ENTRY_ENERGY_REFUND (DNG-58). A block without a refund (the
+## fight's refunds are used up, or energy was already full) keeps the plain blocked sentence.
 static func _monster_attack_entry(result: Dictionary, monster_name: String) -> Dictionary:
 	var outcome := monster_attack_outcome(result)
 	if outcome == "":
 		return {}
 	var damage_taken := int(result.get("counterattack_damage", 0)) if _deals_damage(outcome) else 0
 	var attack_name := LocalizedNames.ability(String(result.get("monster_attack_name", "")))
+	var refund := int(result.get("armor_energy_refund", 0)) if outcome == OUTCOME_BLOCKED else 0
+	if refund > 0:
+		var refund_entry := _make_entry(outcome, TARGET_PLAYER, SOURCE_MONSTER, 0,
+			TranslationServer.translate(MONSTER_BLOCKED_REFUND_TEXT_KEY).format({
+				"monster": monster_name,
+				"attack": attack_name,
+				"energy": str(refund),
+			}))
+		refund_entry[ENTRY_ENERGY_REFUND] = refund
+		return refund_entry
 	return _make_entry(outcome, TARGET_PLAYER, SOURCE_MONSTER, damage_taken,
 		_format(MONSTER_ATTACK_TEXT_KEYS[outcome], monster_name, attack_name, damage_taken))
 
-## Appends the armor block refund line ("Armor blocked the hit: +1 energy.") after the monster's
-## blocked attack when `result` reports energy given back (DNG-37). Nothing when it is 0 (not a
-## block, the fight's refunds are used up, or energy was already full).
-static func _append_energy_refund_entry(entries: Array[Dictionary], result: Dictionary) -> void:
-	var refund := int(result.get("armor_energy_refund", 0))
-	if refund <= 0:
-		return
-	entries.append(_make_entry(OUTCOME_ENERGY_REFUND, TARGET_PLAYER, SOURCE_PLAYER, 0,
-		TranslationServer.translate(ENERGY_REFUND_TEXT_KEY).format({"energy": str(refund)})))
+## Energy the player's armour gave back in a fight log entry (DNG-58): ENTRY_ENERGY_REFUND, 0 for
+## every entry that is not a blocked monster attack with a refund.
+static func energy_refund(entry: Dictionary) -> int:
+	return int(entry.get(ENTRY_ENERGY_REFUND, 0))
 
 ## One fight log entry (see the header for the meaning of each field).
 static func _make_entry(outcome: String, target: String, source: String, damage: int, text: String) -> Dictionary:

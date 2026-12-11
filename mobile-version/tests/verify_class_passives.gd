@@ -2,7 +2,7 @@ extends SceneTree
 ## Verifies the class-passives change (DNG-56):
 ## - each level-10 passive (Mana Shell, Shield Wall, Quick Hands) is active only for its class and
 ##   only from its unlock level, with the amount from data/player_abilities.json;
-## - Mana Shell gives +amount mana after every fight round, capped at maximum mana;
+## - Mana Shell gives +amount mana after every fight round the player attacks in, capped at maximum mana;
 ## - Shield Wall counts +amount armor in the fight rolls against the Knight;
 ## - Quick Hands gives +amount energy only when the round wins the fight, capped at maximum
 ##   energy, and the victory result says so ("Quick Hands: +1 energy.");
@@ -255,12 +255,12 @@ func _check_victory_line() -> bool:
 func _check_class_cards_describe_passives() -> bool:
 	var expected := {
 		"en": {
-			"Mage": "Passive from level 10: Mana Shell, +%d mana after every fight round (up to your maximum)." % _data_amount("mana_shell"),
+			"Mage": "Passive from level 10: Mana Shell, +%d mana after each round you attack (up to your maximum)." % _data_amount("mana_shell"),
 			"Knight": "Passive from level 10: Shield Wall, +%d armor in fights." % _data_amount("shield_wall"),
 			"Thief": "Passive from level 10: Quick Hands, +%d energy after every fight you win (up to your maximum)." % _data_amount("quick_hands"),
 		},
 		"es": {
-			"Mage": "Pasiva desde el nivel 10: Escudo de maná, +%d de maná después de cada ronda de combate (hasta tu máximo)." % _data_amount("mana_shell"),
+			"Mage": "Pasiva desde el nivel 10: Escudo de maná, +%d de maná después de cada ronda en la que atacás (hasta tu máximo)." % _data_amount("mana_shell"),
 			"Knight": "Pasiva desde el nivel 10: Muro de escudos, +%d de armadura en los combates." % _data_amount("shield_wall"),
 			"Thief": "Pasiva desde el nivel 10: Manos rápidas, +%d de energía después de cada combate que ganás (hasta tu máximo)." % _data_amount("quick_hands"),
 		},

@@ -40,7 +40,8 @@ const ABILITY_TYPE_PASSIVE := "passive"
 ## Ability field with the size of a passive's effect (e.g. 2 armor), kept in the data so balance
 ## can be tuned in data/player_abilities.json.
 const PASSIVE_AMOUNT_FIELD := "passive_amount"
-## Passive effects (DNG-56). Mana Shell: +amount mana after every fight round. Shield Wall:
+## Passive effects (DNG-56). Mana Shell: +amount mana after every fight round the player attacks
+## in (a flee attempt is not one, DNG-58). Shield Wall:
 ## +amount armor while fighting (both ways: the monster's attacks and the player's counted armor
 ## only matter in fights). Quick Hands: +amount energy after every fight the player wins.
 ## Recoveries are capped at the maximum.

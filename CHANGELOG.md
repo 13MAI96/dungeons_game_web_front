@@ -10,6 +10,28 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
+## 2026-12-11 — Mobile: class passive and armor refund polish (DNG-58)
+### Changes
+- Fight panel armor (a): the player's armor bar in a fight shows the armor the fight rolls use, Shield Wall included, as the usual "current/max" value (a level-10+ Knight with 16 armor reads "18/18"); the hub, HUD and Level Up keep the base stat and `player_state` is unchanged (`main.gd` `get_fight_player_stat_source()`). Tapping that bar adds "Shield Wall adds +2 armor in fights; this bar already counts it." (EN/ES) to the Armor help, so the higher number is explained. Chosen over a separate "+2" label because it keeps the bar layout and value column of every other bar and shows the number that really counts in the fight.
+- Mage card (b): "+1 mana after each round you attack (up to your maximum)." / "+1 de maná después de cada ronda en la que atacás (hasta tu máximo).", matching the rule (a flee attempt gives no mana).
+- Armor help (c): split into `STAT_ARMOR_HELP` (base) and `STAT_ARMOR_REFUND_HELP`; a monster's armor bar shows only the base sentence. `StatHelp.attach()` / `show_stat()` / `get_stat_description()` take a help context per bar (`HELP_CONTEXT_MONSTER`, `HELP_CONTEXT_FIGHT_ARMOR_BONUS`).
+- Fight log (d): the armor block refund is folded into the blocked monster attack's line, "Rat's Bite: bounced off your armor, +1 energy" / "Mordida de Rata: rebotó en tu armadura, +1 de energía" (`COMBAT_LOG_MONSTER_BLOCKED_REFUND`), so a round with a refund takes two lines instead of three. The separate "Energy" entry (`OUTCOME_ENERGY_REFUND`, `COMBAT_LOG_ARMOR_ENERGY_REFUND`, `COMBAT_OUTCOME_ENERGY_REFUND`) is removed; the blocked entry carries `energy_refund` (`CombatFeedback.energy_refund()`) and keeps the fight log's `TextWrap.avoid_orphan_word()` layout. No final full stop, like every other attack line. The playtest bot counts `armor_refunds` from that entry.
+- New test `verify_passive_refund_polish` (a–d in EN and ES); `verify_armor_energy_refund`, `verify_combat_feedback`, `verify_monster_encounter_transition` and `verify_class_passives` updated. OpenSpec change `passive-refund-polish`.
+### Issues
+- Not yet checked on a phone (Knight fight armor and the longer blocked line in Spanish). Headless, on the narrowest target phone (1080×2220) every monster's own refund line fits two log lines; the longest Spanish one ("Mordida de telaraña de Araña gigante: rebotó en tu armadura, +1 de energía") is close to the limit, so a longer future monster or attack name could need a third line.
+- OpenSpec CLI not installed: `passive-refund-polish` is not validated or archived (archive after `armor-block-energy-refund` and `class-passives`).
+
+## 2026-12-11 — Mobile: no orphan words in dialogs and tutorial (DNG-57)
+### Changes
+- Dialog bodies, tutorial pages and other multi-line wrapping texts no longer leave a single word alone on the last line of a paragraph (EN/ES). Before, only the fight log and the map message had the DNG-55 fix.
+- `scripts/text_wrap.gd`: new `avoid_orphan_words()` (per paragraph, any number of lines) that asks the text server for the Label's own line breaks (`wrapped_lines()`), so it matches the phone build without ICU data; it inserts a line break before the last word of the line above only when the line count stays the same, and never touches a paragraph that fits on one line. `set_label_text(label, text)` keeps the original text as the label's source and lays it out again on every resize; language changes already set the texts again.
+- Uses it: confirmation dialog body (new game, back to menu, abandon, choose class, unspent points…), result modal body (Low life / Low energy / Turn back warnings and run results), fight victory, tutorial page body (also in the tallest-page height), stat help description, class cards and class choice hint, Level Up stat guide and hints, hub hints, monster attack list.
+- New test `verify_orphan_word_dialogs` (S23 width, EN/ES: confirmations, warnings, results, victory, every tutorial page, every stat help, class cards; checks the label's real layout with `get_character_bounds()`, no added line, fitting paragraphs unchanged, re-layout after a resize and a language change; 5 EN and 9 ES texts would have had an orphan word). OpenSpec change `orphan-word-dialogs`.
+### Issues
+- Titles (dialog and tutorial page titles), buttons and the damage overlay text are not covered; the fight log and map message keep the DNG-55 `avoid_orphan_word()`.
+- A label whose text is set directly (not through `TextWrap.set_label_text()`) is only fixed on its next resize.
+- Not yet checked on a phone.
+
 ## 2026-12-11 — Mobile: armor blocks refund energy (`61788e9`, DNG-37)
 ### Changes
 - Owner decision (b): when the player's armour fully blocks a monster's attack, the player recovers 1 energy (`CombatRules.ARMOR_BLOCK_ENERGY_REFUND`), never above maximum energy, at most 3 times per fight (`ARMOR_BLOCK_REFUNDS_PER_FIGHT`). Armour builds survived but ran out of energy because every fight round costs 1 energy whether anything lands or not.

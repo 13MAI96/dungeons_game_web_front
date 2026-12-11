@@ -767,7 +767,7 @@ func _update_hub_last_life_warning() -> void:
 	if not is_instance_valid(hub_last_life_warning_label):
 		return
 	var on_last_life := session_active and next_death_deletes_save()
-	hub_last_life_warning_label.text = tr(HUB_LAST_LIFE_WARNING_KEY) if on_last_life else ""
+	TextWrap.set_label_text(hub_last_life_warning_label, tr(HUB_LAST_LIFE_WARNING_KEY) if on_last_life else "")
 	hub_last_life_warning_label.visible = on_last_life
 
 ## True once the player has picked a class (from level CombatRules.CLASS_CHOICE_LEVEL on).
@@ -793,7 +793,7 @@ func _update_hub_progression_hint() -> void:
 	if not is_instance_valid(hub_progression_hint_label):
 		return
 	var hint := _get_hub_progression_hint_text()
-	hub_progression_hint_label.text = hint
+	TextWrap.set_label_text(hub_progression_hint_label, hint)
 	hub_progression_hint_label.visible = hint != ""
 
 func _connect_navigation_signals() -> void:
@@ -896,12 +896,13 @@ func _show_confirmation(title_key: String, message_key: String, action: Callable
 ## Translates the open confirmation's texts from confirmation_text_keys. With no confirmation
 ## open, the labels are cleared and the buttons get their default labels. The title and message
 ## get the dialog's "text_args", the message also its "message_args" (see _show_confirmation()).
+## The message never leaves a single word alone on its last line (TextWrap, DNG-57).
 func _refresh_confirmation_text() -> void:
 	var args: Dictionary = confirmation_text_keys.get("args", {})
 	confirmation_title.text = tr(String(confirmation_text_keys["title"])) if confirmation_text_keys.has("title") else ""
 	var message := tr(String(confirmation_text_keys["message"])) if confirmation_text_keys.has("message") else ""
 	var message_args: Dictionary = args.merged(confirmation_text_keys.get("message_args", {}) as Dictionary)
-	confirmation_message.text = message.format(message_args) if not message_args.is_empty() else message
+	TextWrap.set_label_text(confirmation_message, message.format(message_args) if not message_args.is_empty() else message)
 	if not args.is_empty():
 		confirmation_title.text = confirmation_title.text.format(args)
 	confirmation_accept_button.text = tr(String(confirmation_text_keys.get("accept", CONFIRM_ACCEPT_KEY)))
@@ -1773,10 +1774,39 @@ func _update_monster_encounter() -> void:
 	_fit_monster_name_font()
 	monster_stats.visible = false
 	encounter_player_stats.visible = false
-	_populate_stat_bars(monster_stat_bars, MONSTER_STATS, _normalize_monster_stat_source(monster), true)
-	_populate_stat_bars(encounter_player_stat_bars, ENCOUNTER_PLAYER_STATS, player_state, true)
+	# The monster's bars leave the player-only help sentences out (DNG-58 c).
+	_populate_stat_bars(monster_stat_bars, MONSTER_STATS, _normalize_monster_stat_source(monster), true,
+		{StatHelp.HELP_CONTEXT_MONSTER: true})
+	# The player's bars show the armour the fight rolls use, Shield Wall included (DNG-58 a).
+	_populate_stat_bars(encounter_player_stat_bars, ENCOUNTER_PLAYER_STATS, get_fight_player_stat_source(), true,
+		_get_fight_player_help_context())
 	_update_monster_info_button()
 	_update_fight_availability()
+
+## Player stats as the fight panel shows them (DNG-58 a): a copy of player_state whose armour
+## (current and maximum) includes the armour a class passive adds in fights (Shield Wall: a
+## level-10+ Knight with 16 armor reads "18/18"), the same value CombatRules._get_armor() uses in
+## the fight rolls. Only the fight panel reads it; the hub and Level Up keep the base stat.
+func get_fight_player_stat_source() -> Dictionary:
+	var fight_armor_bonus := CombatRules.get_passive_amount(player_state, CombatRules.PASSIVE_EFFECT_ARMOR_BOOST)
+	if fight_armor_bonus <= 0:
+		return player_state
+	var source := player_state.duplicate()
+	source["armor"] = int(player_state.get("armor", 0)) + fight_armor_bonus
+	source["current_armor"] = int(player_state.get("current_armor", player_state.get("armor", 0))) + fight_armor_bonus
+	return source
+
+## Stat help context of the player's bars on the fight panel (DNG-58 a): with a fight armour
+## bonus, the Armor help names it ("Shield Wall adds +2 armor in fights; this bar already counts
+## it."), so the higher number than on the hub is explained. {} without a bonus.
+func _get_fight_player_help_context() -> Dictionary:
+	var fight_armor_bonus := CombatRules.get_passive_amount(player_state, CombatRules.PASSIVE_EFFECT_ARMOR_BOOST)
+	if fight_armor_bonus <= 0:
+		return {}
+	return {
+		StatHelp.HELP_CONTEXT_FIGHT_ARMOR_BONUS: fight_armor_bonus,
+		StatHelp.HELP_CONTEXT_FIGHT_ARMOR_BONUS_NAME: CombatRules.get_passive_name(player_state, CombatRules.PASSIVE_EFFECT_ARMOR_BOOST),
+	}
 
 ## Encounter header "<name> Lv. <level>" whose level never wraps apart from its "Lv." / "Nv."
 ## prefix: the space before the number becomes a non-breaking space (DNG-48).
@@ -2604,10 +2634,11 @@ func _add_game_result_modal() -> void:
 	content.add_child(game_result_continue_button)
 
 ## Shows the result modal with `title` and `message` over `scrim_color`: by default the almost
-## opaque backdrop of a run result; run-safety warnings pass RUN_WARNING_SCRIM_COLOR.
+## opaque backdrop of a run result; run-safety warnings pass RUN_WARNING_SCRIM_COLOR. The message
+## never leaves a single word alone on the last line of a paragraph (TextWrap, DNG-57).
 func _show_game_result(title: String, message: String, scrim_color: Color = RESULT_SCRIM_COLOR) -> void:
 	game_result_title.text = title
-	game_result_message.text = message
+	TextWrap.set_label_text(game_result_message, message)
 	game_result_modal.color = scrim_color
 	game_result_modal.visible = true
 	_apply_layout_insets()
@@ -2641,11 +2672,12 @@ func _add_fight_victory_modal() -> void:
 	fight_victory_continue_button.pressed.connect(Callable(self, "_hide_fight_victory"))
 	content.add_child(fight_victory_continue_button)
 
-## Shows the victory result for `monster` over the exploration map.
+## Shows the victory result for `monster` over the exploration map (message laid out without a
+## single last word on a line of its own, TextWrap, DNG-57).
 func _show_fight_victory(monster: Dictionary, experience_gained: int, passive_energy_restored: int = 0) -> void:
 	run_warning_after_victory = {}
 	fight_victory_title.text = tr(FIGHT_VICTORY_TITLE_KEY)
-	fight_victory_message.text = _format_victory_lines(monster, experience_gained, true, passive_energy_restored)
+	TextWrap.set_label_text(fight_victory_message, _format_victory_lines(monster, experience_gained, true, passive_energy_restored))
 	fight_victory_continue_button.text = tr(RESULT_CONTINUE_KEY)
 	fight_victory_modal.visible = true
 	_apply_layout_insets()
@@ -3162,19 +3194,20 @@ func _create_stat_guide_entry(stat_key: String) -> VBoxContainer:
 	heading_row.add_child(heading)
 	var description := _create_label("Description", &"CaptionLabel")
 	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	description.text = StatHelp.get_stat_description(stat_key)
+	TextWrap.set_label_text(description, StatHelp.get_stat_description(stat_key))
 	entry.add_child(description)
 	return entry
 
 ## Rebuilds `container` with one stat bar per stat of `stat_keys`, in the canonical stat order
 ## (DNG-19), reading the values from `source` (player state or a normalized monster).
 ## While a death penalty is active, the life row is followed by the penalty hint (DNG-46).
-func _populate_stat_bars(container: Control, stat_keys: Array, source: Dictionary, compact: bool) -> void:
+## `help_context` goes to every bar's stat help (whose bars they are, DNG-58; see StatHelp).
+func _populate_stat_bars(container: Control, stat_keys: Array, source: Dictionary, compact: bool, help_context: Dictionary = {}) -> void:
 	for child: Node in container.get_children():
 		container.remove_child(child)
 		child.free()
 	for stat_key: String in StatOrder.select(stat_keys):
-		container.add_child(_create_stat_bar(stat_key, source, compact))
+		container.add_child(_create_stat_bar(stat_key, source, compact, help_context))
 		if stat_key == "life" and CombatRules.get_life_penalty(source) > 0:
 			container.add_child(_create_life_penalty_hint(source, container.size.x))
 
@@ -3209,7 +3242,8 @@ func get_life_penalty_hint_text(source: Dictionary) -> String:
 ## The value sits outside the bar, right-aligned in a fixed-width column (DNG-18), so it is
 ## always drawn on the plain row background and reads the same at any fill level.
 ## The row is named "<Stat>StatBar" and remembers its stat key in the STAT_KEY_META meta.
-func _create_stat_bar(stat_key: String, source: Dictionary, compact: bool) -> HBoxContainer:
+## `help_context` is passed to the stat help popup (whose bar it is, DNG-58; see StatHelp).
+func _create_stat_bar(stat_key: String, source: Dictionary, compact: bool, help_context: Dictionary = {}) -> HBoxContainer:
 	var current: int = _get_current_stat(source, stat_key)
 	var maximum: int = max(1, _get_max_stat(source, stat_key))
 	var clamped_current: int = clampi(current, 0, maximum)
@@ -3255,7 +3289,7 @@ func _create_stat_bar(stat_key: String, source: Dictionary, compact: bool) -> HB
 	row.add_child(_create_stat_value_label(current, maximum))
 	# Tapping the bar (icon, label, bar or value) explains the stat in the shared popup.
 	if is_instance_valid(stat_help_popup):
-		stat_help_popup.attach(row, stat_key, stat_color)
+		stat_help_popup.attach(row, stat_key, stat_color, help_context)
 	return row
 
 ## The "current/max" number of a stat row (DNG-18). Light text on the row background, right
@@ -3480,9 +3514,9 @@ func _get_allocation_class_hint_text() -> String:
 func _update_allocation_hints() -> void:
 	if not is_instance_valid(allocation_points_hint_label):
 		return
-	allocation_points_hint_label.text = _get_allocation_points_hint_text()
+	TextWrap.set_label_text(allocation_points_hint_label, _get_allocation_points_hint_text())
 	allocation_points_hint_label.visible = allocation_points_hint_label.text != ""
-	allocation_class_hint_label.text = _get_allocation_class_hint_text()
+	TextWrap.set_label_text(allocation_class_hint_label, _get_allocation_class_hint_text())
 	allocation_class_hint_label.visible = allocation_class_hint_label.text != ""
 
 # --- Class choice (DNG-50, DNG-51) -----------------------------------------------------------
@@ -3548,7 +3582,7 @@ func _create_class_choice_header() -> VBoxContainer:
 	title.add_theme_color_override("font_color", UiTheme.ACCENT_BRIGHT)
 	header.add_child(title)
 	var hint := _create_label("ClassChoiceHint", &"CaptionLabel")
-	hint.text = tr(CLASS_CHOICE_HINT_KEY) % str(CombatRules.CLASS_CHOICE_LEVEL)
+	TextWrap.set_label_text(hint, tr(CLASS_CHOICE_HINT_KEY) % str(CombatRules.CLASS_CHOICE_LEVEL))
 	header.add_child(hint)
 	return header
 
@@ -3601,11 +3635,12 @@ func _create_class_card(node_name: String, border_color: Color) -> PanelContaine
 	card.add_child(content)
 	return card
 
-## Caption with the description lines of `player_class`, one per line.
+## Caption with the description lines of `player_class`, one per line; no line wraps a single
+## word alone (TextWrap, DNG-57).
 func _create_class_description(player_class: Dictionary) -> Label:
 	var description := _create_label("ClassDescription", &"CaptionLabel")
 	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	description.text = "\n".join(_get_class_description_lines(player_class))
+	TextWrap.set_label_text(description, "\n".join(_get_class_description_lines(player_class)))
 	return description
 
 ## What a class really does, built from data/player_classes.json and player_abilities.json so
@@ -3657,7 +3692,7 @@ func _get_next_class_bonus_level(every: int) -> int:
 	return (level / every + 1) * every
 
 ## Passive lines of `class_id` (DNG-56), one per passive ability that requires the class:
-## "Passive from level 10: Mana Shell, +1 mana after every fight round (up to your maximum)."
+## "Passive from level 10: Mana Shell, +1 mana after each round you attack (up to your maximum)."
 ## The text comes from the passive's first effect (CLASS_PASSIVE_<EFFECT>), the amount from its
 ## CombatRules.PASSIVE_AMOUNT_FIELD and the level from its unlock_level. A passive with an
 ## effect that has no text is skipped.
@@ -4111,7 +4146,7 @@ func _show_monster_info() -> void:
 		])
 	if lines.is_empty():
 		lines.append(tr("ENCOUNTER_MONSTER_NO_ATTACKS"))
-	monster_info_text.text = "\n".join(lines)
+	TextWrap.set_label_text(monster_info_text, "\n".join(lines))
 	monster_info_modal.visible = true
 
 func _hide_monster_info() -> void:

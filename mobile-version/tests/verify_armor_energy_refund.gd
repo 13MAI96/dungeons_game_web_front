@@ -8,8 +8,9 @@ extends SceneTree
 ##    needed but the attack still landed and took life), on a critical, or on a dodge.
 ## 3. The refunds stop at the per-fight cap and start again in the next fight (start_fight()).
 ## 4. The refund never raises energy above the maximum (and a refund of 0 does not use the cap).
-## 5. The fight log shows "Armor blocked the hit: +1 energy." / "La armadura bloqueó el golpe:
-##    +1 de energía." after the blocked attack, and no line once the cap is reached.
+## 5. The fight log folds the refund into the blocked attack's line (DNG-58): "Rat's Bite: bounced
+##    off your armor, +1 energy" / "Mordida de Rata: rebotó en tu armadura, +1 de energía", and
+##    the plain blocked line once the cap is reached.
 ## 6. The Armor help and the tutorial energy page explain the refund with the real numbers.
 ##
 ## Forced rolls (CombatRules.attack_monster arguments), Rat (armour 4, 999 life) vs a new player
@@ -132,11 +133,11 @@ func _fight_round(main: Control, counter: Array) -> void:
 	main._fight()
 	main._hide_damage_overlay()
 
-## Sentences of the fight log entries that are armor block refund lines, oldest first.
+## Sentences of the fight log entries that report an armor block refund, oldest first.
 func _refund_lines(main: Control) -> Array[String]:
 	var lines: Array[String] = []
 	for entry: Dictionary in main.fight_log.entries:
-		if String(entry.get("outcome", "")) == CombatFeedback.OUTCOME_ENERGY_REFUND:
+		if CombatFeedback.energy_refund(entry) > 0:
 			lines.append(String(entry.get("text", "")))
 	return lines
 
@@ -250,12 +251,12 @@ func _check_never_above_max_energy() -> bool:
 		return _fail("After a blocked round at full energy, energy should be back at %d, got %d." % [maximum, player["current_energy"]])
 	return true
 
-## The fight log adds the refund line (EN and ES, ending with a full stop) after the blocked
-## attack, and stops adding it once the fight's refunds are used up.
+## The blocked attack's log line carries the refund (EN and ES, DNG-58), and the plain blocked
+## line comes back once the fight's refunds are used up.
 func _check_fight_log_line() -> bool:
 	var expected_lines := {
-		"en": "Armor blocked the hit: +%d energy." % CombatRules.ARMOR_BLOCK_ENERGY_REFUND,
-		"es": "La armadura bloqueó el golpe: +%d de energía." % CombatRules.ARMOR_BLOCK_ENERGY_REFUND,
+		"en": "Rat's Bite: bounced off your armor, +%d energy" % CombatRules.ARMOR_BLOCK_ENERGY_REFUND,
+		"es": "Mordida de Rata: rebotó en tu armadura, +%d de energía" % CombatRules.ARMOR_BLOCK_ENERGY_REFUND,
 	}
 	for locale: String in expected_lines:
 		var main := _new_main()
@@ -266,25 +267,24 @@ func _check_fight_log_line() -> bool:
 		_fight_round(main, COUNTER_BLOCKED)
 		var entries: Array[Dictionary] = main.fight_log.entries
 		var last: Dictionary = entries[entries.size() - 1]
-		if String(last.get("outcome", "")) != CombatFeedback.OUTCOME_ENERGY_REFUND or String(last.get("text", "")) != expected_lines[locale]:
+		if String(last.get("outcome", "")) != CombatFeedback.OUTCOME_BLOCKED or String(last.get("text", "")) != expected_lines[locale]:
 			_free_main(main)
-			return _fail("[%s] The last log entry should be the refund line %s, got %s." % [locale, expected_lines[locale], last])
-		var previous: Dictionary = entries[entries.size() - 2]
-		if String(previous.get("outcome", "")) != CombatFeedback.OUTCOME_BLOCKED:
+			return _fail("[%s] The last log entry should be the blocked attack with the refund %s, got %s." % [locale, expected_lines[locale], last])
+		if entries.size() != 2:
 			_free_main(main)
-			return _fail("[%s] The refund line should follow the blocked attack, got %s." % [locale, previous])
-		if CombatFeedback.float_text(last) != "":
+			return _fail("[%s] A round with a refund should take 2 log entries, got %d." % [locale, entries.size()])
+		if CombatFeedback.float_text(last) != CombatFeedback.outcome_label(CombatFeedback.OUTCOME_BLOCKED):
 			_free_main(main)
-			return _fail("The refund line should not float a number over the portrait.")
+			return _fail("The blocked attack with a refund should still float the outcome word.")
 		# The remaining refunds of this fight, then one more blocked round: no new refund line.
 		for i in CombatRules.ARMOR_BLOCK_REFUNDS_PER_FIGHT - 1:
 			_fight_round(main, COUNTER_BLOCKED)
 		var energy_before := int(main.player_state["current_energy"])
 		_fight_round(main, COUNTER_BLOCKED)
 		var newest: Dictionary = main.fight_log.entries[main.fight_log.entries.size() - 1]
-		if String(newest.get("outcome", "")) != CombatFeedback.OUTCOME_BLOCKED:
+		if String(newest.get("outcome", "")) != CombatFeedback.OUTCOME_BLOCKED or CombatFeedback.energy_refund(newest) != 0:
 			_free_main(main)
-			return _fail("[%s] Past the cap the round should end with the blocked attack, no refund line: %s" % [locale, newest])
+			return _fail("[%s] Past the cap the round should end with the plain blocked attack: %s" % [locale, newest])
 		if int(main.player_state["current_energy"]) != energy_before - CombatRules.ENERGY_ATTACK_COST:
 			_free_main(main)
 			return _fail("[%s] Past the cap a blocked round should not refund energy." % locale)

@@ -565,7 +565,14 @@ msgid "STAT_MANA_HELP"
 msgstr "Poder mágico. Descansar cuesta %s de maná, y algunos ataques también gastan maná."
 
 msgid "STAT_ARMOR_HELP"
-msgstr "Protección. Cuanto más alta, mayor es la tirada d20 que necesita el atacante para acertarte. Cuando bloquea el ataque de un monstruo, recuperás %s de energía, hasta %s veces por combate."
+msgstr "Protección. Cuanto más alta, mayor es la tirada d20 que necesita el atacante para acertarte."
+
+# Armor help sentences shown only on the player's armor (DNG-58): the refund (DNG-37) and the fight bonus of Shield Wall
+msgid "STAT_ARMOR_REFUND_HELP"
+msgstr "Cuando bloquea el ataque de un monstruo, recuperás %s de energía, hasta %s veces por combate."
+
+msgid "STAT_ARMOR_FIGHT_BONUS_HELP"
+msgstr "{ability} suma +{amount} de armadura en los combates; esta barra ya lo cuenta."
 
 msgid "STAT_STRENGTH_HELP"
 msgstr "Poder de ataque. Baja la tirada que necesitás para superar la armadura enemiga y suma 1 de daño por cada 2 puntos por encima de %s."
@@ -615,9 +622,6 @@ msgstr "Bloqueado"
 msgid "COMBAT_OUTCOME_FLEE_FAILED"
 msgstr "Sin escape"
 
-msgid "COMBAT_OUTCOME_ENERGY_REFUND"
-msgstr "Energía"
-
 msgid "COMBAT_LOG_PLAYER_HIT"
 msgstr "Tu {attack}: {damage} de daño a {monster}"
 
@@ -645,9 +649,9 @@ msgstr "{attack} de {monster}: rebotó en tu armadura"
 msgid "COMBAT_LOG_FLEE_FAILED"
 msgstr "Intentaste huir, pero {monster} te cerró el paso"
 
-# Armor block refund line in the fight log (DNG-37)
-msgid "COMBAT_LOG_ARMOR_ENERGY_REFUND"
-msgstr "La armadura bloqueó el golpe: +{energy} de energía."
+# Monster attack blocked by the player's armor that gave energy back (DNG-37), one log line (DNG-58)
+msgid "COMBAT_LOG_MONSTER_BLOCKED_REFUND"
+msgstr "{attack} de {monster}: rebotó en tu armadura, +{energy} de energía"
 
 msgid "LEVEL_HINT_START_POINTS"
 msgstr "Empezás con %s puntos para repartir. Cada nivel nuevo te da %s más."
@@ -757,7 +761,7 @@ msgstr "Nivel {level} · {class}"
 # Class passives (DNG-56): CLASS_PASSIVE_<effect> on the class cards, amounts from data/player_abilities.json
 
 msgid "CLASS_PASSIVE_MANA_RECOVERY"
-msgstr "Pasiva desde el nivel {level}: {ability}, +{amount} de maná después de cada ronda de combate (hasta tu máximo)."
+msgstr "Pasiva desde el nivel {level}: {ability}, +{amount} de maná después de cada ronda en la que atacás (hasta tu máximo)."
 
 msgid "CLASS_PASSIVE_ARMOR_BOOST"
 msgstr "Pasiva desde el nivel {level}: {ability}, +{amount} de armadura en los combates."

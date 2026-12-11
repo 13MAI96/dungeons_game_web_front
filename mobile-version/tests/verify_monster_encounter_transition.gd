@@ -78,8 +78,8 @@ func _init() -> void:
 	# The fight log explains both attacks in plain language, with the damage dealt (DNG-13).
 	var log_texts: Array[String] = root.fight_log.get_entry_texts()
 	var expected_hit := "Your Strike: %d damage to Rat" % (4 - expected_life)
-	# The armour blocked the Bite, so the refund line follows it (DNG-37).
-	if log_texts != [expected_hit, "Rat's Bite: bounced off your armor", "Armor blocked the hit: +1 energy."]:
+	# The armour blocked the Bite and gave energy back, on the same line (DNG-37, DNG-58).
+	if log_texts != [expected_hit, "Rat's Bite: bounced off your armor, +1 energy"]:
 		push_error("Encounter should explain player and monster attack outcomes in the fight log, got %s." % [log_texts])
 		quit(1)
 		return

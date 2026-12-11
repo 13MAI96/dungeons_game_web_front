@@ -13,6 +13,7 @@ extends ColorRect
 const UiTheme := preload("res://scripts/ui_theme.gd")
 const CombatRules := preload("res://scripts/combat_rules.gd")
 const DungeonGenerator := preload("res://scripts/dungeon_generator.gd")
+const TextWrap := preload("res://scripts/text_wrap.gd")
 
 ## Emitted when the tutorial is dismissed. `completed` is true for Done, false for Skip/back.
 signal closed(completed: bool)
@@ -175,10 +176,12 @@ func _show_page() -> void:
 	done_button.visible = is_last
 
 ## Writes the heading, title and body of page `index`: the texts that change the card height.
+## The body is laid out without a single word on the last line of a paragraph (DNG-57); it is
+## laid out again when its width changes (TextWrap.set_label_text()).
 func _fill_page_texts(index: int) -> void:
 	heading_label.text = tr(TITLE_KEY)
 	page_title_label.text = tr(String(PAGES[index]["title"]))
-	body_label.text = get_page_body(index)
+	TextWrap.set_label_text(body_label, get_page_body(index))
 
 ## Sets the card height to that of its tallest page (at least CARD_MIN_HEIGHT), so Next, Previous
 ## and Done do not move while paging (DNG-53 d). Each page is measured by filling its texts and
