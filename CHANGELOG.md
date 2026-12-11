@@ -10,7 +10,7 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
-## 2026-12-11 — Mobile: armor blocks refund energy (DNG-37)
+## 2026-12-11 — Mobile: armor blocks refund energy (`61788e9`, DNG-37)
 ### Changes
 - Owner decision (b): when the player's armour fully blocks a monster's attack, the player recovers 1 energy (`CombatRules.ARMOR_BLOCK_ENERGY_REFUND`), never above maximum energy, at most 3 times per fight (`ARMOR_BLOCK_REFUNDS_PER_FIGHT`). Armour builds survived but ran out of energy because every fight round costs 1 energy whether anything lands or not.
 - "Fully blocks" = a non-critical monster attack whose d20 roll did not beat the armour check (`get_required_attack_roll()`, the rules' "miss", logged "bounced off your armor"); `CombatRules.is_armor_block()`. A dodge is not a block (that attack beat the armour), and armour has no damage reduction, so an attack that gets past it deals full damage and refunds nothing. Applies to the monster's reply in a round and to its attack after a failed flee.
@@ -24,7 +24,7 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - The Armor help is also shown for monster armour, where the refund sentence does not apply.
 - Not yet checked on a phone (the refund line makes a round three log entries).
 
-## 2026-12-11 — Mobile: class passive abilities (DNG-56)
+## 2026-12-11 — Mobile: class passive abilities (`61788e9`, DNG-56)
 ### Changes
 - The three level-10 class passives in `data/player_abilities.json` now work (owner decision); the amount is a new `passive_amount` field of each ability (also in the `CombatRules` fallback copy). Active from the ability's `unlock_level` (10) for its class only; derived from level and class, so old saves get them with no save change:
   - Mage **Mana Shell** (`mana_recovery`): +1 mana after every fight round the player attacks in, capped at maximum mana.
