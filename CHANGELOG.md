@@ -10,7 +10,7 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
-## 2026-12-11 — Mobile: class passive and armor refund polish (DNG-58)
+## 2026-12-11 — Mobile: class passive and armor refund polish (`e360a37`, DNG-58)
 ### Changes
 - Fight panel armor (a): the player's armor bar in a fight shows the armor the fight rolls use, Shield Wall included, as the usual "current/max" value (a level-10+ Knight with 16 armor reads "18/18"); the hub, HUD and Level Up keep the base stat and `player_state` is unchanged (`main.gd` `get_fight_player_stat_source()`). Tapping that bar adds "Shield Wall adds +2 armor in fights; this bar already counts it." (EN/ES) to the Armor help, so the higher number is explained. Chosen over a separate "+2" label because it keeps the bar layout and value column of every other bar and shows the number that really counts in the fight.
 - Mage card (b): "+1 mana after each round you attack (up to your maximum)." / "+1 de maná después de cada ronda en la que atacás (hasta tu máximo).", matching the rule (a flee attempt gives no mana).
@@ -21,7 +21,7 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Not yet checked on a phone (Knight fight armor and the longer blocked line in Spanish). Headless, on the narrowest target phone (1080×2220) every monster's own refund line fits two log lines; the longest Spanish one ("Mordida de telaraña de Araña gigante: rebotó en tu armadura, +1 de energía") is close to the limit, so a longer future monster or attack name could need a third line.
 - OpenSpec CLI not installed: `passive-refund-polish` is not validated or archived (archive after `armor-block-energy-refund` and `class-passives`).
 
-## 2026-12-11 — Mobile: no orphan words in dialogs and tutorial (DNG-57)
+## 2026-12-11 — Mobile: no orphan words in dialogs and tutorial (`e360a37`, DNG-57)
 ### Changes
 - Dialog bodies, tutorial pages and other multi-line wrapping texts no longer leave a single word alone on the last line of a paragraph (EN/ES). Before, only the fight log and the map message had the DNG-55 fix.
 - `scripts/text_wrap.gd`: new `avoid_orphan_words()` (per paragraph, any number of lines) that asks the text server for the Label's own line breaks (`wrapped_lines()`), so it matches the phone build without ICU data; it inserts a line break before the last word of the line above only when the line count stays the same, and never touches a paragraph that fits on one line. `set_label_text(label, text)` keeps the original text as the label's source and lays it out again on every resize; language changes already set the texts again.
