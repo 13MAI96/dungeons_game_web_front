@@ -10,7 +10,7 @@ All notable changes to this project, **newest first**. Each entry lists what cha
 - Known problems, or "None known."
 -->
 
-## 2026-12-11 — Mobile: AdMob banner ads with consent (DNG-22)
+## 2026-12-11 — Mobile: AdMob banner ads with consent (`3323c35`, DNG-22)
 ### Changes
 - Plugin: Poing Studios godot-admob-plugin **v5.1.0** (<https://github.com/poingstudios/godot-admob-plugin/releases/tag/v5.1.0>: `poing-godot-admob-v5.1.0.zip` in `addons/admob/`, unmodified; Android binaries from `android-template-v4.7.2.zip`, only the `ads` library committed in `addons/admob/android/bin/`, no mediation). Android plugin v2, Google Mobile Ads next-gen SDK 1.4.0.
 - Android export switched to a Gradle build (`gradle_build/use_gradle_build=true`, required by the plugin); INTERNET and ACCESS_NETWORK_STATE permissions on (the plugin's library also adds AD_ID). The Gradle template `android/` is git-ignored and installed by `tools/run_android.sh` / `tools/build_release.sh` when missing (`--install-android-build-template`); the plugin patches its `build.gradle` at every export. Plugin sample, C#, docs and editor assets excluded from the export.
