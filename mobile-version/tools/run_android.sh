@@ -15,7 +15,13 @@ if [ "$("$ADB" devices | grep -cw device)" -eq 0 ]; then
 fi
 
 mkdir -p "$(dirname "$APK")"
-"$GODOT" --headless --path . --export-debug "Android" "$APK"
+# The Android export is a Gradle build (AdMob plugin, DNG-22). The Gradle template in android/ is
+# git-ignored: install it from the Godot export templates when it is missing.
+TEMPLATE_FLAG=()
+if [ ! -f android/.build_version ]; then
+	TEMPLATE_FLAG=(--install-android-build-template)
+fi
+"$GODOT" --headless --path . "${TEMPLATE_FLAG[@]}" --export-debug "Android" "$APK"
 "$ADB" install -r "$APK"
 "$ADB" shell am force-stop "$PACKAGE"
 "$ADB" shell am start -n "$PACKAGE/com.godot.game.GodotAppLauncher" >/dev/null

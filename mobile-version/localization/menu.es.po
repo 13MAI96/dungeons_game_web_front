@@ -480,6 +480,9 @@ msgstr "Mareo"
 msgid "SETTINGS_HOW_TO_PLAY"
 msgstr "Cómo jugar"
 
+msgid "SETTINGS_PRIVACY_OPTIONS"
+msgstr "Opciones de privacidad"
+
 msgid "TUTORIAL_TITLE"
 msgstr "Cómo jugar"
 

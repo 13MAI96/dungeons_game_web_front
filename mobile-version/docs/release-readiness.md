@@ -65,18 +65,24 @@ Details: `docs/balance-tuning-2026-12-07.md`.
 - First-run "how to play" (energy loss forfeits run XP, rest costs mana, retreat only at entrance, death sequels can delete the save).
 - Localize monster / attack / class names; fix Spanish typos ("Dano" → "Daño").
 - Credits and asset licences (icons from SVG Repo — verify licence).
-- Ad slot: disable (`AdSlotConfig.enabled = false`) for 1.0 or integrate AdMob (needs consent flow, INTERNET permission, privacy policy update).
+- Ad slot: ✅ AdMob integrated (2026-12-11, DNG-22, OpenSpec change `admob-banner-ads`): Poing Studios plugin v5.1.0,
+  anchored adaptive banner on menu/hub/settings/level up only, Google UMP consent before any ad request, Settings →
+  Privacy options, INTERNET/ACCESS_NETWORK_STATE/AD_ID permissions, privacy policy draft (`docs/privacy-policy.md`).
+  Debug builds use Google's test IDs; release builds need the real IDs in `config/admob.cfg` (git-ignored) or the
+  `DUNGEONS_ADMOB_ANDROID_*` environment variables, otherwise they show no ads. See the README "Ads" section.
 
 ## Step 5 — Google Play
 
 | Item | Level |
 |---|---|
 | Play Console personal account (US$25), identity + phone + device verification | Blocker (owner) |
-| AAB build: install Godot Gradle build template, `use_gradle_build=true`, export format AAB, JDK 17, NDK 29.0.14206865 | Blocker |
+| AAB build: Gradle build template and `use_gradle_build=true` ✅ done (DNG-22, AdMob needs it); still to do: export format AAB, JDK 17, NDK 29.0.14206865 | Blocker |
 | Verify `PAGE_ALIGNMENT_16K` with bundletool | Required |
-| Privacy policy page (no data collected), linked in listing and in-game | Required |
+| Privacy policy page: the app now shows AdMob ads, so it is no longer "no data collected". Fill the TODOs (developer name, contact email, date) in `docs/privacy-policy.md`, publish it at a public URL, link it in the listing (and optionally in-game) | Required (owner) |
 | Listing EN/ES: name (30), short (80), full (4000), 512×512 icon, 1024×500 feature graphic, ≥ 2 phone screenshots (1080×1920) | Required |
-| App content: Data safety (none), IARC rating, audience 13+, Ads = No, Advertising ID = No | Required |
+| App content: **Ads = Yes ("Contains ads")**; **Advertising ID = Yes** (purpose: advertising, declared in App content → Advertising ID); **Data safety**: declare what the Google Mobile Ads SDK collects — device or other IDs (advertising ID), approximate location (from IP), app interactions / diagnostics; collected and shared with Google for advertising/analytics/fraud prevention; encrypted in transit; not required to use the app only where consent applies (see Google's guide "Data disclosure for Google Mobile Ads SDK"); IARC rating (answer the ads questions), audience 13+ (not designed for children: keep ads non-child-directed) | Required (owner) |
+| AdMob console (owner): create the app (link it to the Play listing once published) and an **anchored adaptive banner** ad unit; put both IDs in `config/admob.cfg` (or CI secrets) — never in the repo; publish the GDPR (European regulations) message in *Privacy & messaging*; add `app-ads.txt` on the developer website listed in Play; set the payments profile | Required (owner) |
+| Verify a release build with real IDs on a phone (banner shows, consent form in the EEA via a test device, Privacy options) before uploading; never click your own live ads (use test devices) | Required (owner) |
 | Internal test → closed test with ≥ 12 testers for 14 consecutive days → production access review (~7 days) | Blocker, ~3–4 weeks |
 | Back up the upload keystore (`~/.android/keystores/`) | Blocker |
 | Already compliant: target API 36, 64-bit, 16 KB alignment, edge-to-edge | Done |

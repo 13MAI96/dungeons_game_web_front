@@ -5,3 +5,12 @@ exports/
 *.translation
 *.tmp
 *.log
+
+# AdMob (DNG-22): real IDs stay local; only config/admob.example.cfg is committed.
+/config/admob.cfg
+# Gradle build template installed by Godot (`--install-android-build-template`, done by the
+# tools/ scripts when missing) and its build outputs. The template is unmodified, so nothing in
+# it needs committing; the AdMob plugin patches android/build/app/build.gradle at every export.
+/android/
+# AdMob plugin downloads (iOS binaries fetched on demand by the plugin in headless exports).
+/addons/admob/downloads/

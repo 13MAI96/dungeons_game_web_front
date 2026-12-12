@@ -1,0 +1,7 @@
+# Dungeons: the Android binaries the export needs (bin/package.gd and bin/ads/, from the
+# official android-template-v4.7.2.zip of plugin v5.1.0) are committed so a fresh checkout can
+# export offline with a pinned version. Mediation adapters are not used and stay out.
+/bin/*
+!/bin/package.gd
+!/bin/package.gd.uid
+!/bin/ads/

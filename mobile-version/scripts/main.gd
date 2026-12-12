@@ -4,6 +4,8 @@ const SaveGame := preload("res://scripts/save_game.gd")
 const SettingsStore := preload("res://scripts/settings_store.gd")
 const UiTheme := preload("res://scripts/ui_theme.gd")
 const AdSlotConfig := preload("res://scripts/ad_slot_config.gd")
+## AdMob banner and UMP consent (DNG-22): opens/collapses the ad slot and shows the banner.
+const AdBanner := preload("res://scripts/ad_banner.gd")
 const LocalizedNames := preload("res://scripts/localized_names.gd")
 const StatHelp := preload("res://scripts/stat_help.gd")
 ## Canonical stat order shared by every stat list on screen (DNG-19).
@@ -263,6 +265,8 @@ const DIRECTION_TOOLTIP_KEYS := {
 }
 ## Settings button that reopens the "how to play" tutorial.
 const SETTINGS_HOW_TO_PLAY_KEY := "SETTINGS_HOW_TO_PLAY"
+## Settings button that opens Google's privacy options form (shown only when UMP requires it).
+const SETTINGS_PRIVACY_OPTIONS_KEY := "SETTINGS_PRIVACY_OPTIONS"
 ## Treasure result lines; they take the real amounts as {xp}, {energy} and {life} (DNG-32).
 const TREASURE_SUCCESS_KEY := "COMBAT_QUEST_SUCCESS"
 const TREASURE_TRAP_KEY := "COMBAT_QUEST_TRAP"
@@ -485,6 +489,8 @@ var confirmation_text_keys: Dictionary = {}
 var pending_cancel_action: Callable
 var ad_slot: Panel
 var ad_slot_label: Label
+## Banner + consent controller (DNG-22); keeps AdSlotConfig in step with the real banner.
+var ad_banner: Node
 var current_screen: String = AdSlotConfig.SCREEN_MENU
 var safe_insets: Dictionary = {"left": 0.0, "top": 0.0, "right": 0.0, "bottom": 0.0}
 var explore_hud: MarginContainer
@@ -554,6 +560,8 @@ var stat_help_popup: StatHelp
 ## "How to play" overlay: shown on the first dungeon entry and from Settings.
 var tutorial_overlay: Tutorial
 var settings_tutorial_button: Button
+## Settings → Privacy options (DNG-22): visible only while UMP requires the entry point.
+var settings_privacy_button: Button
 ## Level Up card that lists what each allocatable stat does and its growth per point.
 var allocation_stat_guide: VBoxContainer
 ## Engine time (Time.get_ticks_msec) until which real taps are swallowed; see _start_input_cooldown().
@@ -611,6 +619,7 @@ func _ready() -> void:
 	theme = UiTheme.build()
 	$Background.color = UiTheme.BACKGROUND
 	_build_runtime_ui()
+	_start_ads()
 	_load_game_logo()
 	_apply_menu_text()
 	_apply_player_stats()
@@ -714,6 +723,8 @@ func _apply_menu_text() -> void:
 		settings_back_button.text = tr(SETTINGS_BACK_KEY)
 	if is_instance_valid(settings_tutorial_button):
 		settings_tutorial_button.text = tr(SETTINGS_HOW_TO_PLAY_KEY)
+	if is_instance_valid(settings_privacy_button):
+		settings_privacy_button.text = tr(SETTINGS_PRIVACY_OPTIONS_KEY)
 	if is_instance_valid(tutorial_overlay):
 		tutorial_overlay.refresh_texts()
 	if is_instance_valid(confirmation_accept_button):
@@ -1137,6 +1148,8 @@ func _activate_screen(view: Control, screen: String) -> void:
 		tutorial_overlay.dismiss_silently()
 	view.visible = true
 	current_screen = screen
+	if is_instance_valid(ad_banner):
+		ad_banner.set_screen(screen)
 	_apply_layout_insets()
 
 func _show_new_game_view() -> void:
@@ -2450,6 +2463,27 @@ func _compute_safe_insets() -> Dictionary:
 	insets["bottom"] = maxf(0.0, (window_size.y - safe.end.y) * scale.y)
 	return insets
 
+## Creates the banner controller (DNG-22) and starts consent + ads. On desktop, in the editor and
+## in tests there is no AdMob plugin: the controller collapses the slot and does nothing else.
+func _start_ads() -> void:
+	ad_banner = AdBanner.new()
+	ad_banner.name = "AdBanner"
+	add_child(ad_banner)
+	ad_banner.slot_changed.connect(_apply_layout_insets)
+	ad_banner.privacy_options_changed.connect(_on_privacy_options_changed)
+	ad_banner.set_screen(current_screen)
+	ad_banner.start()
+
+## Shows the Settings "Privacy options" button only while UMP requires it.
+func _on_privacy_options_changed(required: bool) -> void:
+	if is_instance_valid(settings_privacy_button):
+		settings_privacy_button.visible = required
+
+## Settings → Privacy options: Google's form to review or change the ad consent.
+func _open_privacy_options() -> void:
+	if is_instance_valid(ad_banner):
+		ad_banner.open_privacy_options()
+
 func is_ad_slot_visible() -> bool:
 	return is_instance_valid(ad_slot) and ad_slot.visible
 
@@ -2522,8 +2556,8 @@ func _set_inset_offsets(control: Control, left: float, top: float, right: float,
 	control.offset_right = -right
 	control.offset_bottom = -bottom
 
-## Bottom banner reservation. No SDK yet: debug builds show a labelled placeholder,
-## release builds an empty strip that a banner plugin will draw over.
+## Bottom banner reservation the native AdMob banner is drawn over (DNG-22). It is visible only
+## while a banner is loaded; debug builds label it, in case the banner is ever smaller.
 func _add_ad_slot() -> void:
 	ad_slot = Panel.new()
 	ad_slot.name = "AdSlot"
@@ -2768,6 +2802,11 @@ func _add_settings_view() -> void:
 	settings_tutorial_button = _create_button("HowToPlayButton")
 	settings_tutorial_button.pressed.connect(Callable(self, "_open_tutorial"))
 	panel.add_child(settings_tutorial_button)
+
+	settings_privacy_button = _create_button("PrivacyOptionsButton")
+	settings_privacy_button.pressed.connect(Callable(self, "_open_privacy_options"))
+	settings_privacy_button.visible = false
+	panel.add_child(settings_privacy_button)
 
 	settings_back_button = _create_button("BackButton")
 	settings_back_button.pressed.connect(Callable(self, "_show_main_menu_view"))

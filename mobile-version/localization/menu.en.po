@@ -480,6 +480,9 @@ msgstr "Dizziness"
 msgid "SETTINGS_HOW_TO_PLAY"
 msgstr "How to play"
 
+msgid "SETTINGS_PRIVACY_OPTIONS"
+msgstr "Privacy options"
+
 msgid "TUTORIAL_TITLE"
 msgstr "How to play"
 

@@ -20,10 +20,6 @@ config/quit_on_go_back=false
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
-[internationalization]
-
-locale/translations=PackedStringArray("res://localization/menu.en.po", "res://localization/menu.es.po")
-
 [display]
 
 window/size/viewport_width=390
@@ -31,6 +27,10 @@ window/size/viewport_height=844
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=1
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/admob/plugin.cfg", "res://addons/dungeons_admob_ids/plugin.cfg")
 
 [input]
 
@@ -40,10 +40,13 @@ tap={
 ]
 }
 
+[internationalization]
+
+locale/translations=PackedStringArray("res://localization/menu.en.po", "res://localization/menu.es.po")
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-shader_compiler/shader_cache/enabled=false
-
 textures/vram_compression/import_etc2_astc=true
+shader_compiler/shader_cache/enabled=false

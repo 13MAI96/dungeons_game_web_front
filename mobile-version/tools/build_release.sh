@@ -30,5 +30,11 @@ if [ ! -r "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH" ]; then
 fi
 
 mkdir -p "$(dirname "$OUTPUT")"
-"$GODOT" --headless --path . --export-release "Android" "$OUTPUT"
+# The Android export is a Gradle build (AdMob plugin, DNG-22). The Gradle template in android/ is
+# git-ignored: install it from the Godot export templates when it is missing.
+TEMPLATE_FLAG=()
+if [ ! -f android/.build_version ]; then
+	TEMPLATE_FLAG=(--install-android-build-template)
+fi
+"$GODOT" --headless --path . "${TEMPLATE_FLAG[@]}" --export-release "Android" "$OUTPUT"
 echo "Built $OUTPUT"

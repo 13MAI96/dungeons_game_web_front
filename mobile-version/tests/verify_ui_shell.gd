@@ -23,6 +23,10 @@ func _init() -> void:
 	main.settings_path = TEST_SETTINGS_PATH
 	get_root().add_child(main)
 	await process_frame
+	# Headless there is no AdMob plugin, so the banner controller collapses the slot (DNG-22).
+	# These checks cover the layout with a loaded banner: open the slot as a banner load would.
+	AdSlotConfig.enabled = true
+	main._apply_layout_insets()
 
 	if not _check_ad_slot():
 		return
